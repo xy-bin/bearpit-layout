@@ -52,7 +52,7 @@ const $ = s => document.querySelector(s);
 function persist() {
   try {
     localStorage.setItem(KEY, JSON.stringify({
-      v: 2, title, notice: noticeLines, points, marks
+      v: 3, title, notice: noticeLines, points, marks
     }));
   } catch (e) { /* 存储不可用 */ }
   if (window.kvSync) kvSync.push();
@@ -63,7 +63,10 @@ function load() {
     if (!raw) return;
     const o = JSON.parse(raw);
     if (!o) return;
-    if (Array.isArray(o.points) && o.points.length) points = clonePoints(o.points);
+    // v3 起坐标全部重测：旧存档只保留标注，点位用新版数据
+    if (Array.isArray(o.points) && o.points.length) {
+      points = Number(o.v) >= 3 ? clonePoints(o.points) : clonePoints(DEF.points);
+    }
     if (o.marks) marks = normalizeMarks(o.marks);
     if (typeof o.title === 'string') title = o.title;
     if (Array.isArray(o.notice)) noticeLines = o.notice.map(String);
@@ -75,11 +78,11 @@ const kvSync = window.makeKVSync ? window.makeKVSync({
   key: 'canyon',
   debounceMs: 1200,
   pollMs: 30000,
-  collect: () => ({ v: 2, title, notice: noticeLines, points, marks }),
+  collect: () => ({ v: 3, title, notice: noticeLines, points, marks }),
   apply: o => {
     try {
       if (!o || !Array.isArray(o.points)) return;
-      points = clonePoints(o.points);
+      points = Number(o.v) >= 3 ? clonePoints(o.points) : clonePoints(DEF.points);
       marks = normalizeMarks(o.marks || {});
       if (typeof o.title === 'string') title = o.title;
       if (Array.isArray(o.notice)) noticeLines = o.notice.map(String);
