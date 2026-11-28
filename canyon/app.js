@@ -1,0 +1,562 @@
+/* 峡谷会战部署 —— 地图建筑点位提醒标注工具 */
+'use strict';
+
+const KEY = 'canyon.layout.v1';
+const DEF = window.CANYON_DEFAULT || { points: [], phases: [], marks: {}, mapSize: 1824 };
+const MAP_SIZE = DEF.mapSize || 1824;
+const ZONE_NAMES = { left: '左岸S', right: '右岸[s]', south: '南岸[数]', center: '中央' };
+const KIND_NAMES = { castle: '城堡', tower: '塔', fort: '要塞', core: '中心据点' };
+const COLORS = ['red', 'orange', 'green', 'blue', 'gray'];
+
+let points = clonePoints(DEF.points);
+let marks = normalizeMarks(DEF.marks || {});
+let title = DEF.title || '峡谷会战 · 部署提醒标注';
+let noticeLines = Array.isArray(DEF.notice) ? DEF.notice.slice() : (DEF.notice ? String(DEF.notice).split('\n') : []);
+let selectedId = null;
+let activeZone = 'all';
+let searchText = '';
+
+function clonePoints(list) {
+  return (list || []).map(p => ({ id: p.id, label: p.label, zone: p.zone, kind: p.kind, x: Number(p.x) || 0, y: Number(p.y) || 0 }));
+}
+function normalizeMarks(o) {
+  const out = {};
+  Object.keys(o || {}).forEach(id => {
+    const m = o[id] || {};
+    out[id] = {
+      text: String(m.text || ''),
+      owner: String(m.owner || ''),
+      time: String(m.time || ''),
+      color: COLORS.indexOf(m.color) >= 0 ? m.color : 'gray',
+      done: !!m.done,
+      updated: m.updated || ''
+    };
+  });
+  return out;
+}
+function isEmptyMark(m) {
+  return !m || (!m.text && !m.owner && !m.time && !m.done);
+}
+
+const $ = s => document.querySelector(s);
+
+/* ============ 持久化 ============ */
+function persist() {
+  try {
+    localStorage.setItem(KEY, JSON.stringify({
+      v: 1, title, notice: noticeLines, points, marks
+    }));
+  } catch (e) { /* 存储不可用 */ }
+  if (window.kvSync) kvSync.push();
+}
+function load() {
+  try {
+    const raw = localStorage.getItem(KEY);
+    if (!raw) return;
+    const o = JSON.parse(raw);
+    if (!o) return;
+    if (Array.isArray(o.points) && o.points.length) points = clonePoints(o.points);
+    if (o.marks) marks = normalizeMarks(o.marks);
+    if (typeof o.title === 'string') title = o.title;
+    if (Array.isArray(o.notice)) noticeLines = o.notice.map(String);
+  } catch (e) { /* 忽略损坏存档 */ }
+}
+
+/* ============ 云端同步 ============ */
+const kvSync = window.makeKVSync ? window.makeKVSync({
+  key: 'canyon',
+  debounceMs: 1200,
+  pollMs: 30000,
+  collect: () => ({ v: 1, title, notice: noticeLines, points, marks }),
+  apply: o => {
+    try {
+      if (!o || !Array.isArray(o.points)) return;
+      points = clonePoints(o.points);
+      marks = normalizeMarks(o.marks || {});
+      if (typeof o.title === 'string') title = o.title;
+      if (Array.isArray(o.notice)) noticeLines = o.notice.map(String);
+      renderAll();
+    } catch (e) { /* 云端数据损坏 */ }
+  },
+  onStatus: t => { if (window.setCloudStatus) setCloudStatus(t); },
+  onLockExpired: () => { const b = $('#btnCloud'); if (b) b.textContent = '🔒 管理员'; }
+}) : null;
+window.kvSync = kvSync;
+
+function setupCloudUI() {
+  const btn = $('#btnCloud');
+  if (!btn || !kvSync) { if (btn) btn.hidden = true; return; }
+  btn.addEventListener('click', async () => {
+    if (kvSync.isUnlocked()) {
+      if (confirm('已解锁云端同步。要退出管理模式吗？')) {
+        window.KVStore.setPass('');
+        btn.textContent = '🔒 管理员';
+        $('#cloudStatus').textContent = '';
+        renderPoints();
+      }
+      return;
+    }
+    const p = prompt('输入管理口令（修改将实时同步）');
+    if (!p) return;
+    btn.disabled = true;
+    try {
+      const ok = await kvSync.unlock(p);
+      if (ok) {
+        btn.textContent = '🔓 已解锁';
+        renderPoints();
+        kvSync.push();
+      } else alert('口令不正确');
+    } catch (e) { alert(String(e.message || e)); }
+    btn.disabled = false;
+  });
+}
+function unlocked() { return !!(window.kvSync && kvSync.isUnlocked()); }
+
+/* ============ 渲染 ============ */
+function renderAll() {
+  $('#titleText').textContent = title;
+  $('#inNotice').value = noticeLines.join('\n');
+  renderPoints();
+  renderSide();
+  renderList();
+  renderPhases();
+  renderStats();
+}
+function renderStats() {
+  const n = Object.keys(marks).filter(id => !isEmptyMark(marks[id])).length;
+  $('#stats').textContent = points.length + ' 个建筑 · ' + n + ' 条标注';
+  $('#listCount').textContent = '共 ' + n + ' 条';
+}
+function renderPoints() {
+  const layer = $('#pointsLayer');
+  layer.textContent = '';
+  const wrap = $('#mapWrap');
+  wrap.classList.toggle('hide-labels', !$('#chkShowLabels').checked);
+  wrap.classList.toggle('hide-unmarked', $('#chkOnlyMarked').checked);
+
+  points.forEach(p => {
+    if (activeZone !== 'all' && p.zone !== activeZone) return;
+    const m = marks[p.id];
+    const marked = !!m && !isEmptyMark(m);
+    const el = document.createElement('div');
+    el.className = 'pin kind-' + (p.kind || 'castle') + (marked ? ' marked' : '') + (m && m.done ? ' done' : '') + (unlocked() ? ' drag-mode' : '');
+    el.dataset.id = p.id;
+    if (marked) el.dataset.color = m.color || 'gray';
+    el.style.left = (p.x / MAP_SIZE * 100).toFixed(3) + '%';
+    el.style.top = (p.y / MAP_SIZE * 100).toFixed(3) + '%';
+    el.title = p.label + ' · ' + (ZONE_NAMES[p.zone] || '') + (marked ? '\n' + (m.text || m.owner || '') : '');
+    const lab = document.createElement('span');
+    lab.className = 'pin-label';
+    lab.textContent = p.label;
+    el.appendChild(lab);
+    if (marked && m.text) {
+      const tip = document.createElement('span');
+      tip.className = 'pin-label';
+      tip.style.top = 'auto'; tip.style.bottom = '-15px';
+      tip.textContent = m.text.length > 12 ? m.text.slice(0, 11) + '…' : m.text;
+      tip.style.fontSize = '8px'; tip.style.fontWeight = '400';
+      el.appendChild(tip);
+    }
+    bindPinDrag(el, p);
+    el.addEventListener('click', e => {
+      if (el._didDrag) { el._didDrag = false; return; }
+      e.stopPropagation();
+      selectPoint(p.id);
+    });
+    layer.appendChild(el);
+  });
+}
+function renderSide() {
+  const p = points.find(x => x.id === selectedId);
+  if (!p) {
+    $('#sideEmpty').hidden = false;
+    $('#sideEditor').hidden = true;
+    return;
+  }
+  $('#sideEmpty').hidden = true;
+  $('#sideEditor').hidden = false;
+  $('#editLabel').textContent = p.label;
+  $('#editZone').textContent = (ZONE_NAMES[p.zone] || '') + ' · ' + (KIND_NAMES[p.kind] || '建筑');
+  const m = marks[p.id] || { text: '', owner: '', time: '', color: 'gray', done: false };
+  $('#inText').value = m.text || '';
+  $('#inOwner').value = m.owner || '';
+  $('#inTime').value = m.time || '';
+  $('#chkDone').checked = !!m.done;
+  document.querySelectorAll('.color-opt').forEach(b => b.classList.toggle('active', b.dataset.color === (m.color || 'gray')));
+}
+function renderList() {
+  const tb = $('#markTbody');
+  tb.textContent = '';
+  const q = searchText.trim().toLowerCase();
+  const rows = points.filter(p => {
+    const m = marks[p.id];
+    if (!m || isEmptyMark(m)) return false;
+    if (!q) return true;
+    return (p.label + ' ' + (ZONE_NAMES[p.zone] || '') + ' ' + m.text + ' ' + m.owner + ' ' + m.time).toLowerCase().indexOf(q) >= 0;
+  });
+  rows.forEach(p => {
+    const m = marks[p.id];
+    const tr = document.createElement('tr');
+    const td = (html, cls) => { const t = document.createElement('td'); if (cls) t.className = cls; t.innerHTML = html; return t; };
+
+    const labelTd = td('');
+    const labelSpan = document.createElement('span');
+    labelSpan.className = 'm-label'; labelSpan.textContent = p.label;
+    labelSpan.style.cursor = 'pointer';
+    labelSpan.title = '点击在地图上定位';
+    labelSpan.addEventListener('click', () => selectPoint(p.id));
+    labelTd.appendChild(labelSpan);
+    tr.appendChild(labelTd);
+
+    tr.appendChild(td(ZONE_NAMES[p.zone] || ''));
+    tr.appendChild(td('<span class="tag-dot ' + (m.color || 'none') + '"></span>' + ({ red:'攻坚', orange:'注意', green:'完成', blue:'支援', gray:'备注' }[m.color] || '备注')));
+    tr.appendChild(td(escapeHtml(m.text).replace(/\n/g, '<br>') || '<span style="color:#5a6a75">—</span>', 'm-text'));
+    tr.appendChild(td(escapeHtml(m.owner) || '—', 'm-owner'));
+    tr.appendChild(td(escapeHtml(m.time) || '—', 'm-time'));
+    tr.appendChild(td(m.done ? '<span class="done-badge">✓ 已完成</span>' : '<span style="color:#8fa9b8">待处理</span>', 'm-status'));
+
+    const opTd = document.createElement('td'); opTd.className = 'm-ops';
+    const edit = document.createElement('button');
+    edit.className = 'btn mini'; edit.textContent = '编辑';
+    edit.addEventListener('click', () => selectPoint(p.id));
+    const del = document.createElement('button');
+    del.className = 'btn mini danger'; del.textContent = '清除';
+    del.addEventListener('click', () => {
+      if (!confirm('清除 ' + p.label + ' 的标注？')) return;
+      delete marks[p.id]; persist(); renderAll();
+    });
+    opTd.append(edit, del);
+    tr.appendChild(opTd);
+    tb.appendChild(tr);
+  });
+  $('#emptyList').hidden = rows.length > 0;
+}
+function renderPhases() {
+  const box = $('#phaseGrid');
+  box.textContent = '';
+  (DEF.phases || []).forEach(ph => {
+    const d = document.createElement('div'); d.className = 'phase-item';
+    const h = document.createElement('h4'); h.textContent = ph.name;
+    const t = document.createElement('div'); t.className = 't'; t.textContent = ph.time;
+    const ul = document.createElement('ul');
+    (ph.items || []).forEach(it => {
+      const li = document.createElement('li');
+      const a = document.createElement('span'); a.textContent = it.label;
+      const b = document.createElement('b'); b.textContent = it.score;
+      li.append(a, b); ul.appendChild(li);
+    });
+    d.append(h, t, ul); box.appendChild(d);
+  });
+}
+function escapeHtml(s) {
+  return String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+}
+
+/* ============ 选择 / 编辑标注 ============ */
+function selectPoint(id) {
+  selectedId = id;
+  renderPoints();
+  renderSide();
+  const p = points.find(x => x.id === id);
+  if (p && window.innerWidth <= 1100) $('#sidePanel').scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+function saveMark() {
+  if (!selectedId) return;
+  marks[selectedId] = {
+    text: $('#inText').value.trim(),
+    owner: $('#inOwner').value.trim(),
+    time: $('#inTime').value || '',
+    color: (document.querySelector('.color-opt.active') || {}).dataset?.color || 'gray',
+    done: $('#chkDone').checked,
+    updated: new Date().toISOString()
+  };
+  if (isEmptyMark(marks[selectedId])) delete marks[selectedId];
+  persist();
+  renderAll();
+  toast('标注已保存');
+}
+function clearMark() {
+  if (!selectedId) return;
+  if (!marks[selectedId] || !confirm('清除当前建筑的标注？')) return;
+  delete marks[selectedId];
+  persist(); renderAll();
+}
+
+/* ============ 点位拖拽校准（仅管理员） ============ */
+function bindPinDrag(el, p) {
+  let dragging = false, sx = 0, sy = 0, ox = 0, oy = 0;
+  el.addEventListener('pointerdown', e => {
+    if (!unlocked()) return;
+    dragging = true; el._didDrag = false;
+    sx = e.clientX; sy = e.clientY; ox = p.x; oy = p.y;
+    el.setPointerCapture(e.pointerId);
+    el.classList.add('dragging');
+    e.preventDefault();
+  });
+  el.addEventListener('pointermove', e => {
+    if (!dragging) return;
+    const dx = e.clientX - sx, dy = e.clientY - sy;
+    if (Math.abs(dx) + Math.abs(dy) > 3) el._didDrag = true;
+    const rect = $('#mapWrap').getBoundingClientRect();
+    p.x = Math.max(0, Math.min(MAP_SIZE, ox + dx / rect.width * MAP_SIZE));
+    p.y = Math.max(0, Math.min(MAP_SIZE, oy + dy / rect.height * MAP_SIZE));
+    el.style.left = (p.x / MAP_SIZE * 100).toFixed(3) + '%';
+    el.style.top = (p.y / MAP_SIZE * 100).toFixed(3) + '%';
+  });
+  const end = () => {
+    if (!dragging) return;
+    dragging = false;
+    el.classList.remove('dragging');
+    if (el._didDrag) { persist(); }
+  };
+  el.addEventListener('pointerup', end);
+  el.addEventListener('pointercancel', end);
+}
+
+/* ============ 导出 CSV ============ */
+function timeStamp(d) {
+  const t = d || new Date();
+  const p = n => String(n).padStart(2, '0');
+  return '' + t.getFullYear() + p(t.getMonth() + 1) + p(t.getDate()) + '_' + p(t.getHours()) + p(t.getMinutes());
+}
+function download(name, content, mime) {
+  const blob = new Blob([content], { type: mime || 'text/plain;charset=utf-8' });
+  const a = document.createElement('a');
+  a.download = name; a.href = URL.createObjectURL(blob); a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 3000);
+}
+function exportCsv() {
+  const q = s => '"' + String(s == null ? '' : s).replace(/"/g, '""') + '"';
+  const lines = ['建筑编号,区域,建筑类型,标记,提醒内容,分配人,提醒时间,状态,坐标X,坐标Y'];
+  points.forEach(p => {
+    const m = marks[p.id];
+    if (!m || isEmptyMark(m)) return;
+    lines.push([
+      q(p.label), q(ZONE_NAMES[p.zone] || ''), q(KIND_NAMES[p.kind] || ''),
+      q(({ red:'攻坚', orange:'注意', green:'完成', blue:'支援', gray:'备注' }[m.color] || '备注')),
+      q(m.text), q(m.owner), q(m.time), q(m.done ? '已完成' : '待处理'),
+      Math.round(p.x), Math.round(p.y)
+    ].join(','));
+  });
+  download('峡谷会战部署标注_' + timeStamp() + '.csv', '\uFEFF' + lines.join('\r\n'), 'text/csv;charset=utf-8');
+  toast('CSV 已导出');
+}
+
+/* ============ 导出标注图片 ============ */
+function exportImage() {
+  const img = new Image();
+  img.onload = () => drawExport(img);
+  img.onerror = () => alert('地图图片加载失败，无法导出');
+  img.src = 'map.jpg?t=' + Date.now();
+}
+function drawExport(img) {
+  const W = MAP_SIZE;
+  const headH = noticeLines.length ? 46 + noticeLines.length * 30 : 46;
+  const footH = 34;
+  const H = W + headH + footH;
+  const scale = 1.5;
+  const c = document.createElement('canvas');
+  c.width = Math.round(W * scale); c.height = Math.round(H * scale);
+  const ctx = c.getContext('2d');
+  ctx.scale(scale, scale);
+  const FONT = '"Microsoft YaHei","PingFang SC",system-ui,sans-serif';
+
+  ctx.fillStyle = '#0e1c2a'; ctx.fillRect(0, 0, W, H);
+  ctx.fillStyle = '#dcecfb'; ctx.fillRect(0, 0, W, headH);
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.fillStyle = '#16324a'; ctx.font = '800 26px ' + FONT;
+  ctx.fillText(title, W / 2, 30);
+  let yy = 54;
+  noticeLines.forEach(s => {
+    ctx.fillStyle = '#8a2b2b'; ctx.font = '700 16px ' + FONT;
+    ctx.fillText(s, W / 2, yy); yy += 30;
+  });
+
+  ctx.drawImage(img, 0, headH, W, W);
+
+  /* 标注气泡 */
+  const CCOLOR = { red:'#ff5b5b', orange:'#ff9d42', green:'#3fd07f', blue:'#4aa8ff', gray:'#8fa0ad' };
+  points.forEach(p => {
+    const m = marks[p.id];
+    if (!m || isEmptyMark(m)) return;
+    const x = p.x, y = headH + p.y;
+    const col = CCOLOR[m.color] || CCOLOR.gray;
+    ctx.beginPath(); ctx.arc(x, y, p.kind === 'core' ? 22 : 15, 0, Math.PI * 2);
+    ctx.fillStyle = col; ctx.fill();
+    ctx.lineWidth = 3; ctx.strokeStyle = '#fff'; ctx.stroke();
+    if (m.done) {
+      ctx.beginPath(); ctx.arc(x + 14, y + 14, 9, 0, Math.PI * 2);
+      ctx.fillStyle = '#3fd07f'; ctx.fill(); ctx.strokeStyle = '#fff'; ctx.lineWidth = 2; ctx.stroke();
+      ctx.fillStyle = '#06160c'; ctx.font = '900 11px ' + FONT;
+      ctx.fillText('✓', x + 14, y + 15);
+    }
+    ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
+    ctx.font = '800 14px ' + FONT;
+    const label = p.label;
+    const tw = ctx.measureText(label).width;
+    ctx.fillStyle = 'rgba(0,0,0,.72)';
+    ctx.fillRect(x - tw / 2 - 5, y - 35, tw + 10, 18);
+    ctx.fillStyle = '#fff'; ctx.fillText(label, x - tw / 2, y - 26);
+
+    if (m.text) {
+      ctx.font = '600 13px ' + FONT;
+      const txt = m.text.length > 22 ? m.text.slice(0, 21) + '…' : m.text;
+      const w = ctx.measureText(txt).width;
+      const bx = Math.min(W - w - 14, x + 18);
+      ctx.fillStyle = 'rgba(8,16,24,.86)';
+      ctx.fillRect(bx, y - 9, w + 12, 20);
+      ctx.fillStyle = col; ctx.fillRect(bx, y - 9, 3, 20);
+      ctx.fillStyle = '#fff'; ctx.fillText(txt, bx + 7, y + 1);
+    }
+  });
+
+  ctx.fillStyle = '#8fa9b8'; ctx.font = '400 13px ' + FONT;
+  ctx.textAlign = 'left'; ctx.fillText('永誓盟 · 工具站 · 峡谷会战部署', 16, H - 16);
+  ctx.textAlign = 'right'; ctx.fillText(fmtLocal(), W - 16, H - 16);
+
+  const a = document.createElement('a');
+  a.download = '峡谷会战部署_' + timeStamp() + '.png';
+  a.href = c.toDataURL('image/png'); a.click();
+  toast('标注图片已导出');
+}
+function fmtLocal() {
+  const d = new Date();
+  const p = n => String(n).padStart(2, '0');
+  return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate()) + ' ' + p(d.getHours()) + ':' + p(d.getMinutes());
+}
+
+/* ============ 更新最新数据（云端优先，可撤销） ============ */
+function parseDefaultFromText(txt) {
+  const i = txt.indexOf('CANYON_DEFAULT =');
+  if (i < 0) return null;
+  const s = txt.indexOf('{', i);
+  if (s < 0) return null;
+  let depth = 0, inStr = false, esc = false, end = -1;
+  for (let k = s; k < txt.length; k++) {
+    const ch = txt[k];
+    if (inStr) {
+      if (esc) esc = false;
+      else if (ch === '\\') esc = true;
+      else if (ch === '"') inStr = false;
+      continue;
+    }
+    if (ch === '"') inStr = true;
+    else if (ch === '{') depth++;
+    else if (ch === '}') { depth--; if (!depth) { end = k; break; } }
+  }
+  if (end < 0) return null;
+  try { return JSON.parse(txt.slice(s, end + 1)); } catch (e) { return null; }
+}
+async function refreshData() {
+  const btn = $('#btnRefreshData');
+  const label = btn ? btn.textContent : '';
+  if (btn) { btn.disabled = true; btn.textContent = '获取中…'; }
+
+  if (window.KVStore && KVStore.ok()) {
+    try {
+      const row = await KVStore.load('canyon');
+      const p = row && row.payload;
+      if (p && Array.isArray(p.points)) {
+        if (btn) { btn.disabled = false; btn.textContent = label; }
+        const nm = Object.keys(p.marks || {}).filter(id => !isEmptyMark(p.marks[id])).length;
+        if (!confirm('将用云端实时数据覆盖当前内容（更新于 ' + fmtKVTime(row.updated_at, true) + '）：\n' +
+          '· ' + p.points.length + ' 个建筑 · ' + nm + ' 条标注' +
+          '\n\n当前内容将被替换，可点「撤销更新」恢复。继续？')) return;
+        backup();
+        points = clonePoints(p.points); marks = normalizeMarks(p.marks || {});
+        if (typeof p.title === 'string') title = p.title;
+        if (Array.isArray(p.notice)) noticeLines = p.notice.map(String);
+        renderAll();
+        $('#btnUndoRefresh').hidden = false;
+        alert('已更新为云端最新数据（' + fmtKVTime(row.updated_at, true) + '），可撤销');
+        return;
+      }
+    } catch (e) { /* 云端不可用，走默认数据 */ }
+  }
+
+  let data = null;
+  try {
+    const res = await fetch('default-data.js?t=' + Date.now(), { cache: 'no-store' });
+    if (res.ok) data = parseDefaultFromText(await res.text());
+  } catch (e) { /* ignore */ }
+  if (!data) data = DEF;
+  if (btn) { btn.disabled = false; btn.textContent = label; }
+  if (!data || !Array.isArray(data.points)) { alert('没有可用的点位数据'); return; }
+  if (!confirm('将用最新内置点位覆盖当前内容（保留标注）。\n当前点位位置将被替换，可点「撤销更新」恢复。继续？')) return;
+  backup();
+  points = clonePoints(data.points);
+  if (data.marks) marks = normalizeMarks(data.marks);
+  renderAll();
+  $('#btnUndoRefresh').hidden = false;
+  alert('已更新为最新内置数据（可撤销）');
+}
+function backup() {
+  try {
+    const cur = localStorage.getItem(KEY);
+    if (cur) localStorage.setItem(KEY + '.prev', cur);
+  } catch (e) { /* ignore */ }
+}
+function undoRefresh() {
+  let raw = null;
+  try { raw = localStorage.getItem(KEY + '.prev'); } catch (e) {}
+  if (!raw) { alert('没有可撤销的备份'); return; }
+  try { localStorage.setItem(KEY, raw); } catch (e) { alert('恢复失败'); return; }
+  load(); renderAll();
+  $('#btnUndoRefresh').hidden = true;
+  alert('已恢复到更新前的内容');
+}
+
+/* ============ 轻提示 ============ */
+let toastTimer = null;
+function toast(msg) {
+  let el = document.getElementById('_toast');
+  if (!el) {
+    el = document.createElement('div'); el.id = '_toast';
+    el.style.cssText = 'position:fixed;left:50%;bottom:26px;transform:translateX(-50%);background:rgba(10,20,30,.95);border:1px solid rgba(86,200,232,.4);color:#bfeaf7;padding:9px 18px;border-radius:999px;font-size:12.5px;z-index:9999;box-shadow:0 6px 20px rgba(0,0,0,.5)';
+    document.body.appendChild(el);
+  }
+  el.textContent = msg;
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => { el.style.display = 'none'; }, 1800);
+  el.style.display = 'block';
+}
+
+/* ============ 事件绑定 ============ */
+$('#inNotice').addEventListener('input', e => { noticeLines = e.target.value.split('\n').map(s => s.trim()).filter(Boolean); persist(); });
+$('#btnSaveMark').addEventListener('click', saveMark);
+$('#btnClearMark').addEventListener('click', clearMark);
+$('#btnCloseSide').addEventListener('click', () => { selectedId = null; renderSide(); renderPoints(); });
+document.querySelectorAll('.color-opt').forEach(b => b.addEventListener('click', () => {
+  document.querySelectorAll('.color-opt').forEach(x => x.classList.remove('active'));
+  b.classList.add('active');
+}));
+document.querySelectorAll('#zoneFilters .chip').forEach(b => b.addEventListener('click', () => {
+  document.querySelectorAll('#zoneFilters .chip').forEach(x => x.classList.remove('active'));
+  b.classList.add('active');
+  activeZone = b.dataset.zone;
+  renderPoints();
+}));
+$('#chkShowLabels').addEventListener('change', renderPoints);
+$('#chkOnlyMarked').addEventListener('change', renderPoints);
+$('#searchMark').addEventListener('input', e => { searchText = e.target.value; renderList(); });
+$('#btnExportCsv').addEventListener('click', exportCsv);
+$('#btnExport').addEventListener('click', exportImage);
+$('#btnRefreshData').addEventListener('click', refreshData);
+$('#btnUndoRefresh').addEventListener('click', undoRefresh);
+$('#btnClearAll').addEventListener('click', () => {
+  if (!Object.keys(marks).length) { toast('暂无标注'); return; }
+  if (!confirm('确定清空全部 ' + Object.keys(marks).length + ' 条标注？此操作不可撤销（除非重新更新数据）。')) return;
+  marks = {}; persist(); renderAll();
+});
+$('#btnResetPos').addEventListener('click', () => {
+  if (!unlocked()) { alert('请先点「🔒 管理员」解锁后再重置点位'); return; }
+  if (!confirm('恢复所有点位到默认位置？标注内容不受影响。')) return;
+  points = clonePoints(DEF.points); persist(); renderAll();
+});
+
+/* ============ 启动 ============ */
+load();
+renderAll();
+setupCloudUI();
+if (window.bindPublishButton) bindPublishButton(kvSync, $('#btnPublish'), $('#btnCloud'));
+if (window.initCloudSync) initCloudSync(kvSync, $('#btnCloud'));

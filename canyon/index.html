@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>峡谷会战部署 · 永誓盟工具站</title>
+<link rel="stylesheet" href="styles.css" />
+<link rel="stylesheet" href="../shared/topbar.css?v=20261128a" />
+</head>
+<body>
+
+<header class="topbar">
+  <div class="brand">
+    <div class="logo">峡</div>
+    <div class="brand-text">
+      <h1>峡谷会战部署</h1>
+      <div class="stats" id="stats"></div>
+    </div>
+  </div>
+  <div class="actions compact">
+    <div class="action-group">
+      <a class="btn ghost" href="../index.html" style="text-decoration:none">🏠 返回首页</a>
+    </div>
+    <div class="action-group">
+      <button class="btn ghost" id="btnExportCsv" title="导出所有标注为 CSV">导出CSV</button>
+      <button class="btn ghost" id="btnRefreshData" title="优先拉取云端实时数据覆盖当前内容（可撤销）">🔄 更新最新数据</button>
+      <button class="btn ghost" id="btnUndoRefresh" title="恢复到更新前的内容" hidden>↩ 撤销更新</button>
+    </div>
+    <div class="action-group">
+      <button class="btn primary" id="btnExport">导出标注图片</button>
+    </div>
+    <div class="action-group cloud-group">
+      <span class="cloud-status" id="cloudStatus"></span>
+      <button class="btn ghost" id="btnPublish" title="把当前标注立即发布到云端，所有盟友刷新即可看到">☁ 发布</button>
+      <button class="btn ghost" id="btnCloud" title="输入管理口令后，修改会实时同步到云端">🔒 管理员</button>
+    </div>
+  </div>
+</header>
+
+<main class="page">
+
+  <div class="card intro-card">
+    <div class="card-title"><span class="dot gold"></span><h3 id="titleText">峡谷会战 · 部署提醒标注</h3></div>
+    <div class="intro-row">
+      <label class="field grow">公告 / 备注（导出图片顶部，每行一条）<textarea id="inNotice" rows="2" spellcheck="false" placeholder="如：20:00 集合，进语音；准备阶段持续3分钟"></textarea></label>
+    </div>
+    <div class="hint-line">
+      <span class="badge-info">💡 使用方法</span>
+      点击地图上任意建筑 → 右侧弹出标注面板 → 填写提醒内容、分配人、图标颜色 → 自动保存到本机。管理员解锁后实时同步云端。
+      <span class="badge-warn">管理员解锁后可拖动点位校准位置</span>
+    </div>
+  </div>
+
+  <div class="workspace">
+    <section class="map-card card">
+      <div class="map-toolbar">
+        <div class="filter-group" id="zoneFilters">
+          <button class="chip active" data-zone="all">全部</button>
+          <button class="chip" data-zone="left">左岸 S</button>
+          <button class="chip" data-zone="right">右岸 [s]</button>
+          <button class="chip" data-zone="south">南岸 [数]</button>
+          <button class="chip" data-zone="center">中央</button>
+        </div>
+        <div class="map-tools">
+          <label class="switch"><input type="checkbox" id="chkShowLabels" checked /><span>显示编号</span></label>
+          <label class="switch"><input type="checkbox" id="chkOnlyMarked" /><span>只看已标注</span></label>
+          <button class="btn mini" id="btnResetPos" title="恢复所有点位到默认位置（需管理员解锁）">重置点位</button>
+        </div>
+      </div>
+      <div class="map-wrap" id="mapWrap">
+        <img id="mapImg" src="map.jpg" alt="峡谷会战大地图" draggable="false" />
+        <div class="points-layer" id="pointsLayer"></div>
+      </div>
+      <div class="legend-bar">
+        <span><i class="lg lg-red"></i>红色（攻坚/重点）</span>
+        <span><i class="lg lg-orange"></i>橙色（注意）</span>
+        <span><i class="lg lg-green"></i>绿色（已完成）</span>
+        <span><i class="lg lg-blue"></i>蓝色（支援）</span>
+        <span><i class="lg lg-gray"></i>灰色（仅备注）</span>
+      </div>
+    </section>
+
+    <aside class="side-card card" id="sidePanel">
+      <div class="side-empty" id="sideEmpty">
+        <div class="side-empty-icon">🎯</div>
+        <div>点击地图上的建筑<br />设置提醒标注</div>
+      </div>
+      <div id="sideEditor" hidden>
+        <div class="side-head">
+          <div>
+            <div class="side-label" id="editLabel">S1</div>
+            <div class="side-sub" id="editZone">左岸 · 城堡</div>
+          </div>
+          <button class="btn mini" id="btnCloseSide" title="关闭">✕</button>
+        </div>
+
+        <div class="side-body">
+          <label class="field">提醒内容<textarea id="inText" rows="4" spellcheck="false" placeholder="如：集结主力打这里，20:15 前到位"></textarea></label>
+          <label class="field">分配人 / 队伍<input id="inOwner" type="text" maxlength="40" spellcheck="false" placeholder="如：晚风队 / 兔子队" /></label>
+          <label class="field">提醒时间<input id="inTime" type="time" /></label>
+          <div class="field">
+            <span class="field-label">标记颜色</span>
+            <div class="color-grid" id="colorGrid">
+              <button type="button" class="color-opt" data-color="red"><i class="sw sw-red"></i>攻坚</button>
+              <button type="button" class="color-opt" data-color="orange"><i class="sw sw-orange"></i>注意</button>
+              <button type="button" class="color-opt" data-color="green"><i class="sw sw-green"></i>完成</button>
+              <button type="button" class="color-opt" data-color="blue"><i class="sw sw-blue"></i>支援</button>
+              <button type="button" class="color-opt" data-color="gray"><i class="sw sw-gray"></i>备注</button>
+            </div>
+          </div>
+          <label class="switch switch-row"><input type="checkbox" id="chkDone" /><span>标记为已完成</span></label>
+        </div>
+
+        <div class="side-foot">
+          <button class="btn ghost" id="btnClearMark">清除标注</button>
+          <button class="btn primary" id="btnSaveMark">保存标注</button>
+        </div>
+      </div>
+    </aside>
+  </div>
+
+  <div class="card list-card">
+    <div class="card-title"><span class="dot teal"></span><h3>标注汇总表</h3><span class="title-extra" id="listCount"></span></div>
+    <div class="list-tools">
+      <input id="searchMark" type="search" placeholder="🔍 搜索标注内容 / 分配人 / 编号" />
+      <button class="btn mini" id="btnClearAll" title="清空所有标注（需管理员解锁）">清空全部标注</button>
+    </div>
+    <div class="table-wrap">
+      <table class="mark-table">
+        <thead><tr><th>建筑</th><th>区域</th><th>标记</th><th>提醒内容</th><th>分配人</th><th>时间</th><th>状态</th><th>操作</th></tr></thead>
+        <tbody id="markTbody"></tbody>
+      </table>
+    </div>
+    <div class="empty-list" id="emptyList" hidden>暂无标注，点击地图建筑开始配置</div>
+  </div>
+
+  <details class="card phase-card">
+    <summary>📖 峡谷会战阶段与积分规则（原图说明）</summary>
+    <div class="phase-grid" id="phaseGrid"></div>
+  </details>
+
+</main>
+
+<footer class="footer">
+  <span>峡谷部署 · 提醒标注 · 数据保存在本机浏览器，解锁后同步云端</span>
+  <span class="sign"><a href="../index.html" style="color:inherit;text-decoration:none">← 永誓盟工具站</a></span>
+</footer>
+
+<link rel="stylesheet" href="../shared/cloud.css" />
+<script src="../shared/kv-store.js?v=20261128a"></script>
+<script src="default-data.js?v=20261128a"></script>
+<script src="app.js?v=20261128a"></script>
+</body>
+</html>
