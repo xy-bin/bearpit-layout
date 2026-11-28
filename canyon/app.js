@@ -4,7 +4,7 @@
 const KEY = 'canyon.layout.v1';
 const DEF = window.CANYON_DEFAULT || { points: [], phases: [], marks: {}, mapSize: 1824 };
 const MAP_SIZE = DEF.mapSize || 1824;
-const ZONE_NAMES = { left: '左岸S', right: '右岸[s]', south: '南岸[数]', center: '中央' };
+const ZONE_NAMES = { left: '左岸S', right: '右岸F', south: '下方I', center: '中央' };
 const KIND_NAMES = { castle: '城堡', tower: '塔', fort: '要塞', core: '中心据点' };
 const COLORS = ['red', 'orange', 'green', 'blue', 'gray'];
 
@@ -16,8 +16,16 @@ let selectedId = null;
 let activeZone = 'all';
 let searchText = '';
 
+/* 标签规范化：旧数据里右岸是 [sN]、下方是 [N]，统一改为 F+数字 / I+数字。
+   内部 id 保持不变（rN / nN），确保已有标注和坐标校准不丢失。 */
+function canonicalLabel(p) {
+  const id = String(p.id || '');
+  if (/^r\d+$/i.test(id)) return 'F' + id.slice(1);
+  if (/^n\d+$/i.test(id)) return 'I' + id.slice(1);
+  return p.label;
+}
 function clonePoints(list) {
-  return (list || []).map(p => ({ id: p.id, label: p.label, zone: p.zone, kind: p.kind, x: Number(p.x) || 0, y: Number(p.y) || 0 }));
+  return (list || []).map(p => ({ id: p.id, label: canonicalLabel(p), zone: p.zone, kind: p.kind, x: Number(p.x) || 0, y: Number(p.y) || 0 }));
 }
 function normalizeMarks(o) {
   const out = {};
@@ -44,7 +52,7 @@ const $ = s => document.querySelector(s);
 function persist() {
   try {
     localStorage.setItem(KEY, JSON.stringify({
-      v: 1, title, notice: noticeLines, points, marks
+      v: 2, title, notice: noticeLines, points, marks
     }));
   } catch (e) { /* 存储不可用 */ }
   if (window.kvSync) kvSync.push();
@@ -67,7 +75,7 @@ const kvSync = window.makeKVSync ? window.makeKVSync({
   key: 'canyon',
   debounceMs: 1200,
   pollMs: 30000,
-  collect: () => ({ v: 1, title, notice: noticeLines, points, marks }),
+  collect: () => ({ v: 2, title, notice: noticeLines, points, marks }),
   apply: o => {
     try {
       if (!o || !Array.isArray(o.points)) return;
