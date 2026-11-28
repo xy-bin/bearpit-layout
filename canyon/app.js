@@ -174,7 +174,7 @@ function renderPoints() {
       const tip = document.createElement('span');
       tip.className = 'pin-note';
       tip.style.color = TEXT_COLOR_HEX[m.textColor] || TEXT_COLOR_HEX.red;
-      tip.textContent = m.text.length > 12 ? m.text.slice(0, 11) + '…' : m.text;
+      tip.textContent = m.text;
       el.appendChild(tip);
     }
     bindPinDrag(el, p);
@@ -418,25 +418,34 @@ function drawExport(img) {
       ctx.fillText('✓', x + 14, y + 15);
     }
     ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
-    ctx.font = '800 14px ' + FONT;
-    const label = p.label;
-    const tw = ctx.measureText(label).width;
-    ctx.fillStyle = 'rgba(0,0,0,.72)';
-    ctx.fillRect(x - tw / 2 - 5, y - 35, tw + 10, 18);
-    ctx.fillStyle = '#fff'; ctx.fillText(label, x - tw / 2, y - 26);
+    ctx.font = '800 13px ' + FONT;
 
     if (m.text) {
-      ctx.font = '800 13px ' + FONT;
-      const txt = m.text.length > 22 ? m.text.slice(0, 21) + '…' : m.text;
-      const w = ctx.measureText(txt).width;
-      const bx = Math.min(W - w - 14, x + 18);
+      const lineH = 17, maxW = 190;
+      const lines = [];
+      String(m.text).split(/\r?\n/).forEach(raw => {
+        const s = raw.trim();
+        if (!s) { lines.push(''); return; }
+        let cur = '';
+        for (const ch of s) {
+          if (cur && ctx.measureText(cur + ch).width > maxW) { lines.push(cur); cur = ch; }
+          else cur += ch;
+        }
+        lines.push(cur);
+      });
+      const w = Math.max(24, ...lines.map(l => ctx.measureText(l).width));
+      const bx = Math.max(6, Math.min(W - w - 16, x - w / 2));
+      const by = y + 22;
+      const bh = lines.length * lineH + 8;
       ctx.fillStyle = 'rgba(8,16,24,.86)';
-      ctx.fillRect(bx, y - 9, w + 12, 20);
-      ctx.fillStyle = col; ctx.fillRect(bx, y - 9, 3, 20);
+      ctx.fillRect(bx, by, w + 12, bh);
+      ctx.fillStyle = col; ctx.fillRect(bx, by, 3, bh);
       ctx.shadowColor = 'rgba(0,0,0,.85)'; ctx.shadowBlur = 3;
       ctx.fillStyle = TEXT_COLOR_HEX[m.textColor] || TEXT_COLOR_HEX.red;
-      ctx.fillText(txt, bx + 7, y + 1);
+      ctx.textBaseline = 'top';
+      lines.forEach((l, i) => ctx.fillText(l, bx + 7, by + 4 + i * lineH));
       ctx.shadowBlur = 0; ctx.shadowColor = 'transparent';
+      ctx.textBaseline = 'middle';
     }
   });
 
