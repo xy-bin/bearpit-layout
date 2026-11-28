@@ -13,9 +13,13 @@ const TEXT_COLOR_HEX = { red:'#ff5b5b', orange:'#ff9d42', yellow:'#ffd65b', gree
 
 let points = clonePoints(DEF.points);
 let marks = normalizeMarks(DEF.marks || {});
+let arrows = normalizeArrows(DEF.arrows);
 let title = DEF.title || '峡谷会战 · 部署提醒标注';
 let noticeLines = Array.isArray(DEF.notice) ? DEF.notice.slice() : (DEF.notice ? String(DEF.notice).split('\n') : []);
 let selectedId = null;
+let quickColor = '';
+let drawMode = false;
+let drawing = null;
 let currentTextColor = 'red';
 let activeZone = 'all';
 let searchText = '';
@@ -39,7 +43,7 @@ function normalizeMarks(o) {
       text: String(m.text || ''),
       owner: String(m.owner || ''),
       time: String(m.time || ''),
-      color: COLORS.indexOf(m.color) >= 0 ? m.color : 'gray',
+      color: COLORS.indexOf(m.color) >= 0 ? m.color : '',
       textColor: TEXT_COLORS.indexOf(m.textColor) >= 0 ? m.textColor : 'red',
       done: !!m.done,
       updated: m.updated || ''
@@ -47,8 +51,15 @@ function normalizeMarks(o) {
   });
   return out;
 }
+function normalizeArrows(list) {
+  return (Array.isArray(list) ? list : []).map(a => ({
+    x1: Number(a.x1) || 0, y1: Number(a.y1) || 0,
+    x2: Number(a.x2) || 0, y2: Number(a.y2) || 0,
+    color: /^#[0-9a-f]{6}$/i.test(a.color || '') ? a.color : '#ff5b5b'
+  })).filter(a => Math.hypot(a.x2 - a.x1, a.y2 - a.y1) > 8);
+}
 function isEmptyMark(m) {
-  return !m || (!m.text && !m.owner && !m.time && !m.done);
+  return !m || (!m.text && !m.owner && !m.time && !m.done && !m.color);
 }
 
 const $ = s => document.querySelector(s);
@@ -57,7 +68,7 @@ const $ = s => document.querySelector(s);
 function persist() {
   try {
     localStorage.setItem(KEY, JSON.stringify({
-      v: 4, title, notice: noticeLines, points, marks
+      v: 5, title, notice: noticeLines, points, marks, arrows
     }));
   } catch (e) { /* 存储不可用 */ }
   if (window.kvSync) kvSync.push();
@@ -70,6 +81,7 @@ function load() {
     const o = JSON.parse(raw);
     if (!o) return;
     // v4 换成新底图(1076x710)，坐标全部重测：v4 以下存档只保留标注，点位用新版数据
+    // v5 新增画箭头，旧存档箭头为空
     if (Number(o.v) >= 4 && Array.isArray(o.points) && o.points.length) {
       points = clonePoints(o.points);
     } else {
@@ -77,12 +89,13 @@ function load() {
       needSave = true;
     }
     if (o.marks) marks = normalizeMarks(o.marks);
+    arrows = normalizeArrows(o.arrows);
     if (typeof o.title === 'string') title = o.title;
     if (Array.isArray(o.notice)) noticeLines = o.notice.map(String);
   } catch (e) { /* 忽略损坏存档 */ }
   if (needSave) {
     try {
-      localStorage.setItem(KEY, JSON.stringify({ v: 4, title, notice: noticeLines, points, marks }));
+      localStorage.setItem(KEY, JSON.stringify({ v: 5, title, notice: noticeLines, points, marks, arrows }));
     } catch (e) { /* 存储不可用 */ }
   }
 }
@@ -92,12 +105,13 @@ const kvSync = window.makeKVSync ? window.makeKVSync({
   key: 'canyon',
   debounceMs: 1200,
   pollMs: 30000,
-  collect: () => ({ v: 4, title, notice: noticeLines, points, marks }),
+  collect: () => ({ v: 5, title, notice: noticeLines, points, marks, arrows }),
   apply: o => {
     try {
       if (!o || !Array.isArray(o.points)) return;
       points = Number(o.v) >= 4 ? clonePoints(o.points) : clonePoints(DEF.points);
       marks = normalizeMarks(o.marks || {});
+      arrows = normalizeArrows(o.arrows);
       if (typeof o.title === 'string') title = o.title;
       if (Array.isArray(o.notice)) noticeLines = o.notice.map(String);
       renderAll();
@@ -142,6 +156,7 @@ function renderAll() {
   $('#titleText').textContent = title;
   $('#inNotice').value = noticeLines.join('\n');
   renderPoints();
+  renderArrows();
   renderSide();
   renderList();
   renderPhases();
@@ -181,9 +196,43 @@ function renderPoints() {
     el.addEventListener('click', e => {
       if (el._didDrag) { el._didDrag = false; return; }
       e.stopPropagation();
+      if (quickColor) {
+        const old = marks[p.id] || {};
+        marks[p.id] = {
+          text: old.text || '', owner: old.owner || '', time: old.time || '',
+          color: quickColor, textColor: old.textColor || 'red',
+          done: !!old.done, updated: new Date().toISOString()
+        };
+        persist(); renderAll();
+        toast('已上色：' + p.label);
+        return;
+      }
+      if (drawMode) return;
       selectPoint(p.id);
     });
     layer.appendChild(el);
+  });
+}
+function renderArrows() {
+  const svg = $('#arrowsLayer');
+  if (!svg) return;
+  svg.textContent = '';
+  const all = drawing ? arrows.concat([drawing]) : arrows;
+  all.forEach((a, i) => {
+    const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+    const ang = Math.atan2(a.y2 - a.y1, a.x2 - a.x1);
+    const len = Math.min(16, Math.hypot(a.x2 - a.x1, a.y2 - a.y1) * 0.42);
+    const p1x = a.x2 - len * Math.cos(ang - 0.42), p1y = a.y2 - len * Math.sin(ang - 0.42);
+    const p2x = a.x2 - len * Math.cos(ang + 0.42), p2y = a.y2 - len * Math.sin(ang + 0.42);
+    path.setAttribute('d', 'M' + a.x1 + ' ' + a.y1 + ' L' + a.x2 + ' ' + a.y2 +
+      ' M' + p1x + ' ' + p1y + ' L' + a.x2 + ' ' + a.y2 + ' L' + p2x + ' ' + p2y);
+    path.setAttribute('fill', 'none');
+    path.setAttribute('stroke', a.color || '#ff5b5b');
+    path.setAttribute('stroke-width', drawing && i === all.length - 1 ? '5' : '4');
+    path.setAttribute('stroke-linecap', 'round');
+    path.setAttribute('stroke-linejoin', 'round');
+    path.setAttribute('opacity', drawing && i === all.length - 1 ? '0.85' : '0.95');
+    svg.appendChild(path);
   });
 }
 function renderSide() {
@@ -197,14 +246,14 @@ function renderSide() {
   $('#sideEditor').hidden = false;
   $('#editLabel').textContent = p.label;
   $('#editZone').textContent = (ZONE_NAMES[p.zone] || '') + ' · ' + (KIND_NAMES[p.kind] || '建筑');
-  const m = marks[p.id] || { text: '', owner: '', time: '', color: 'gray', textColor: 'red', done: false };
+  const m = marks[p.id] || { text: '', owner: '', time: '', color: '', textColor: 'red', done: false };
   currentTextColor = TEXT_COLORS.indexOf(m.textColor) >= 0 ? m.textColor : 'red';
   $('#inText').value = m.text || '';
   $('#inText').style.color = TEXT_COLOR_HEX[currentTextColor];
   $('#inOwner').value = m.owner || '';
   $('#inTime').value = m.time || '';
   $('#chkDone').checked = !!m.done;
-  document.querySelectorAll('.color-opt').forEach(b => b.classList.toggle('active', b.dataset.color === (m.color || 'gray')));
+  document.querySelectorAll('.color-opt').forEach(b => b.classList.toggle('active', b.dataset.color === (m.color || '')));
   document.querySelectorAll('.text-color-opt').forEach(b => b.classList.toggle('active', b.dataset.color === currentTextColor));
 }
 function renderList() {
@@ -291,7 +340,7 @@ function saveMark() {
     text: $('#inText').value.trim(),
     owner: $('#inOwner').value.trim(),
     time: $('#inTime').value || '',
-    color: (document.querySelector('.color-opt.active') || {}).dataset?.color || 'gray',
+    color: (document.querySelector('.color-opt.active') || {}).dataset?.color || '',
     textColor: currentTextColor,
     done: $('#chkDone').checked,
     updated: new Date().toISOString()
@@ -401,6 +450,21 @@ function drawExport(img) {
 
   ctx.drawImage(img, 0, headH, W, mapH);
 
+  /* 手绘箭头 */
+  arrows.forEach(a => {
+    const x1 = a.x1, y1 = headH + a.y1, x2 = a.x2, y2 = headH + a.y2;
+    const ang = Math.atan2(y2 - y1, x2 - x1);
+    const len = Math.min(16, Math.hypot(x2 - x1, y2 - y1) * 0.42);
+    const p1x = x2 - len * Math.cos(ang - 0.42), p1y = y2 - len * Math.sin(ang - 0.42);
+    const p2x = x2 - len * Math.cos(ang + 0.42), p2y = y2 - len * Math.sin(ang + 0.42);
+    ctx.beginPath();
+    ctx.moveTo(x1, y1); ctx.lineTo(x2, y2);
+    ctx.moveTo(p1x, p1y); ctx.lineTo(x2, y2); ctx.lineTo(p2x, p2y);
+    ctx.strokeStyle = a.color || '#ff5b5b';
+    ctx.lineWidth = 4; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+    ctx.stroke();
+  });
+
   /* 标注气泡 */
   const CCOLOR = { red:'#ff5b5b', orange:'#ff9d42', green:'#3fd07f', blue:'#4aa8ff', gray:'#8fa0ad' };
   points.forEach(p => {
@@ -502,7 +566,7 @@ async function refreshData() {
           '· ' + p.points.length + ' 个建筑 · ' + nm + ' 条标注' +
           '\n\n当前内容将被替换，可点「撤销更新」恢复。继续？')) return;
         backup();
-        points = clonePoints(p.points); marks = normalizeMarks(p.marks || {});
+        points = clonePoints(p.points); marks = normalizeMarks(p.marks || {}); arrows = normalizeArrows(p.arrows);
         if (typeof p.title === 'string') title = p.title;
         if (Array.isArray(p.notice)) noticeLines = p.notice.map(String);
         renderAll();
@@ -525,6 +589,7 @@ async function refreshData() {
   backup();
   points = clonePoints(data.points);
   if (data.marks) marks = normalizeMarks(data.marks);
+  arrows = normalizeArrows(data.arrows);
   renderAll();
   $('#btnUndoRefresh').hidden = false;
   alert('已更新为最新内置数据（可撤销）');
@@ -569,6 +634,57 @@ document.querySelectorAll('.color-opt').forEach(b => b.addEventListener('click',
   document.querySelectorAll('.color-opt').forEach(x => x.classList.remove('active'));
   b.classList.add('active');
 }));
+document.querySelectorAll('#quickColorBar .qc').forEach(b => b.addEventListener('click', () => {
+  quickColor = b.dataset.color || '';
+  document.querySelectorAll('#quickColorBar .qc').forEach(x => x.classList.toggle('active', x === b));
+  toast(quickColor ? '上色模式：直接点圆标即可上色' + (drawMode ? '；箭头也会用这个颜色' : '') : '已退出上色模式');
+}));
+function setDrawMode(on) {
+  drawMode = !!on;
+  $('#btnDrawArrow').classList.toggle('active', drawMode);
+  $('#mapWrap').classList.toggle('draw-arrow', drawMode);
+}
+$('#btnDrawArrow').addEventListener('click', () => { setDrawMode(!drawMode); toast(drawMode ? '在地图上拖动画箭头' : '已退出画箭头'); });
+$('#btnUndoArrow').addEventListener('click', () => {
+  if (!arrows.length) { toast('没有箭头'); return; }
+  arrows.pop(); persist(); renderAll(); toast('已撤销一条箭头');
+});
+$('#btnClearArrows').addEventListener('click', () => {
+  if (!arrows.length) { toast('没有箭头'); return; }
+  if (!confirm('确定清除全部 ' + arrows.length + ' 条箭头？')) return;
+  arrows = []; persist(); renderAll(); toast('已清除箭头');
+});
+const mapWrap = $('#mapWrap');
+function mapCoords(e) {
+  const r = mapWrap.getBoundingClientRect();
+  return {
+    x: Math.max(0, Math.min(MAP_W, (e.clientX - r.left) / r.width * MAP_W)),
+    y: Math.max(0, Math.min(MAP_H, (e.clientY - r.top) / r.height * MAP_H))
+  };
+}
+mapWrap.addEventListener('pointerdown', e => {
+  if (!drawMode || e.button !== 0) return;
+  e.preventDefault();
+  const p = mapCoords(e);
+  drawing = { x1: p.x, y1: p.y, x2: p.x, y2: p.y, color: quickColor ? TEXT_COLOR_HEX[quickColor] : '#ff5b5b' };
+  renderArrows();
+});
+mapWrap.addEventListener('pointermove', e => {
+  if (!drawing) return;
+  const p = mapCoords(e);
+  drawing.x2 = p.x; drawing.y2 = p.y;
+  renderArrows();
+});
+function finishArrow() {
+  if (!drawing) return;
+  const a = drawing; drawing = null;
+  arrows = normalizeArrows(arrows.concat([a]));
+  renderArrows();
+  persist();
+}
+mapWrap.addEventListener('pointerup', finishArrow);
+mapWrap.addEventListener('pointercancel', finishArrow);
+mapWrap.addEventListener('pointerleave', () => { if (drawing) finishArrow(); });
 document.querySelectorAll('.text-color-opt').forEach(b => b.addEventListener('click', () => {
   document.querySelectorAll('.text-color-opt').forEach(x => x.classList.remove('active'));
   b.classList.add('active');

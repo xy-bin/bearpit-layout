@@ -4,7 +4,7 @@
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <title>峡谷会战部署 · 永誓盟工具站</title>
-<link rel="stylesheet" href="styles.css?v=20261129e" />
+<link rel="stylesheet" href="styles.css?v=20261129f" />
 <link rel="stylesheet" href="../shared/topbar.css?v=20261128a" />
 </head>
 <body>
@@ -46,7 +46,7 @@
     </div>
     <div class="hint-line">
       <span class="badge-info">💡 使用方法</span>
-      点击地图上任意建筑 → 右侧弹出标注面板 → 填写提醒内容、分配人、图标颜色 → 自动保存到本机。管理员解锁后实时同步云端。
+      点击建筑 → 右侧面板填写提醒/分配/颜色；也可在「圆标直接上色」选颜色后直接点圆标快速标记（无需填内容）。点「画箭头」后在地图拖动即可画进攻箭头。管理员解锁后实时同步云端。
       <span class="badge-warn">管理员解锁后可拖动点位校准位置</span>
     </div>
   </div>
@@ -65,10 +65,23 @@
           <label class="switch"><input type="checkbox" id="chkShowLabels" checked /><span>显示提醒</span></label>
           <label class="switch"><input type="checkbox" id="chkOnlyMarked" /><span>只看已标注</span></label>
           <button class="btn mini" id="btnResetPos" title="恢复所有点位到默认位置（需管理员解锁）">重置点位</button>
+          <button class="btn mini" id="btnDrawArrow" title="开启后，在地图上拖动即可画箭头">➤ 画箭头</button>
+          <button class="btn mini" id="btnUndoArrow" title="删除最后一条箭头">↶ 撤销箭头</button>
+          <button class="btn mini danger" id="btnClearArrows" title="清除全部箭头">清除箭头</button>
         </div>
+      </div>
+      <div class="quick-color-bar" id="quickColorBar">
+        <span class="qc-label">圆标直接上色：</span>
+        <button type="button" class="qc qc-red" data-color="red" title="点击后直接点圆标上色">攻坚</button>
+        <button type="button" class="qc qc-orange" data-color="orange" title="点击后直接点圆标上色">注意</button>
+        <button type="button" class="qc qc-green" data-color="green" title="点击后直接点圆标上色">完成</button>
+        <button type="button" class="qc qc-blue" data-color="blue" title="点击后直接点圆标上色">支援</button>
+        <button type="button" class="qc qc-gray" data-color="gray" title="点击后直接点圆标上色">备注</button>
+        <button type="button" class="qc qc-off active" data-color="" title="退出直接上色模式">关闭上色</button>
       </div>
       <div class="map-wrap" id="mapWrap">
         <img id="mapImg" src="map.jpg?v=20261128d" alt="峡谷会战大地图" draggable="false" />
+        <svg class="arrows-layer" id="arrowsLayer" viewBox="0 0 1076 710" preserveAspectRatio="none"></svg>
         <div class="points-layer" id="pointsLayer"></div>
       </div>
       <div class="legend-bar">
@@ -160,6 +173,6 @@
 <link rel="stylesheet" href="../shared/cloud.css" />
 <script src="../shared/kv-store.js?v=20261128a"></script>
 <script src="default-data.js?v=20261128d"></script>
-<script src="app.js?v=20261129d"></script>
+<script src="app.js?v=20261129f"></script>
 </body>
 </html>
