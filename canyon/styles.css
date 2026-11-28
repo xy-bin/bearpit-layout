@@ -65,6 +65,7 @@ body {
   border-radius: 8px; padding: 8px 10px; font-size: 13px;
   font-family: inherit; resize: vertical; outline: none;
 }
+#inText { color: #ff5b5b; font-weight: 700; }
 .field input:focus, .field textarea:focus, .list-tools input:focus {
   border-color: rgba(86,200,232,.55); box-shadow: 0 0 0 2px rgba(86,200,232,.10);
 }
@@ -126,6 +127,10 @@ body {
   font-size: 9px; font-weight: 700; color: #fff;
   text-shadow: 0 1px 3px #000, 0 0 6px #000;
   white-space: nowrap; pointer-events: none;
+}
+.pin .pin-note {
+  color: #ff3b3b; font-weight: 800; font-size: 9px;
+  text-shadow: 0 1px 2px #000, 0 0 5px #000, 0 0 8px rgba(0,0,0,.8);
 }
 .pin.kind-fort { width: 38px; height: 38px; }
 .pin.kind-core { width: 44px; height: 44px; border-color: #ffd065; }
@@ -212,7 +217,7 @@ body {
 .mark-table th { background: rgba(86,200,232,.10); color: #bfeaf7; font-weight: 650; white-space: nowrap; }
 .mark-table tbody tr:hover { background: rgba(255,255,255,.03); }
 .mark-table .m-label { font-weight: 700; color: var(--gold); white-space: nowrap; }
-.mark-table .m-text { max-width: 360px; line-height: 1.6; }
+.mark-table .m-text { max-width: 360px; line-height: 1.6; color: #ff5b5b; font-weight: 700; }
 .mark-table .m-owner { white-space: nowrap; }
 .mark-table .m-time { color: var(--teal); white-space: nowrap; font-variant-numeric: tabular-nums; }
 .mark-table .m-status { white-space: nowrap; }

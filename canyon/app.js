@@ -172,10 +172,9 @@ function renderPoints() {
     el.appendChild(lab);
     if (marked && m.text) {
       const tip = document.createElement('span');
-      tip.className = 'pin-label';
+      tip.className = 'pin-label pin-note';
       tip.style.top = 'auto'; tip.style.bottom = '-15px';
       tip.textContent = m.text.length > 12 ? m.text.slice(0, 11) + '…' : m.text;
-      tip.style.fontSize = '8px'; tip.style.fontWeight = '400';
       el.appendChild(tip);
     }
     bindPinDrag(el, p);
@@ -421,14 +420,16 @@ function drawExport(img) {
     ctx.fillStyle = '#fff'; ctx.fillText(label, x - tw / 2, y - 26);
 
     if (m.text) {
-      ctx.font = '600 13px ' + FONT;
+      ctx.font = '800 13px ' + FONT;
       const txt = m.text.length > 22 ? m.text.slice(0, 21) + '…' : m.text;
       const w = ctx.measureText(txt).width;
       const bx = Math.min(W - w - 14, x + 18);
       ctx.fillStyle = 'rgba(8,16,24,.86)';
       ctx.fillRect(bx, y - 9, w + 12, 20);
       ctx.fillStyle = col; ctx.fillRect(bx, y - 9, 3, 20);
-      ctx.fillStyle = '#fff'; ctx.fillText(txt, bx + 7, y + 1);
+      ctx.shadowColor = 'rgba(0,0,0,.85)'; ctx.shadowBlur = 3;
+      ctx.fillStyle = '#ff5b5b'; ctx.fillText(txt, bx + 7, y + 1);
+      ctx.shadowBlur = 0; ctx.shadowColor = 'transparent';
     }
   });
 
