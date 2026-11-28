@@ -8,12 +8,15 @@ const MAP_H = DEF.mapHeight || DEF.mapSize || 1076;
 const ZONE_NAMES = { left: '左岸S', right: '右岸F', south: '下方I', center: '中央' };
 const KIND_NAMES = { castle: '城堡', tower: '塔', fort: '要塞', core: '中心据点' };
 const COLORS = ['red', 'orange', 'green', 'blue', 'gray'];
+const TEXT_COLORS = ['red', 'orange', 'yellow', 'green', 'blue', 'white'];
+const TEXT_COLOR_HEX = { red:'#ff5b5b', orange:'#ff9d42', yellow:'#ffd65b', green:'#3fd07f', blue:'#4aa8ff', white:'#ffffff' };
 
 let points = clonePoints(DEF.points);
 let marks = normalizeMarks(DEF.marks || {});
 let title = DEF.title || '峡谷会战 · 部署提醒标注';
 let noticeLines = Array.isArray(DEF.notice) ? DEF.notice.slice() : (DEF.notice ? String(DEF.notice).split('\n') : []);
 let selectedId = null;
+let currentTextColor = 'red';
 let activeZone = 'all';
 let searchText = '';
 
@@ -37,6 +40,7 @@ function normalizeMarks(o) {
       owner: String(m.owner || ''),
       time: String(m.time || ''),
       color: COLORS.indexOf(m.color) >= 0 ? m.color : 'gray',
+      textColor: TEXT_COLORS.indexOf(m.textColor) >= 0 ? m.textColor : 'red',
       done: !!m.done,
       updated: m.updated || ''
     };
@@ -174,6 +178,7 @@ function renderPoints() {
       const tip = document.createElement('span');
       tip.className = 'pin-label pin-note';
       tip.style.top = 'auto'; tip.style.bottom = '-15px';
+      tip.style.color = TEXT_COLOR_HEX[m.textColor] || TEXT_COLOR_HEX.red;
       tip.textContent = m.text.length > 12 ? m.text.slice(0, 11) + '…' : m.text;
       el.appendChild(tip);
     }
@@ -197,12 +202,15 @@ function renderSide() {
   $('#sideEditor').hidden = false;
   $('#editLabel').textContent = p.label;
   $('#editZone').textContent = (ZONE_NAMES[p.zone] || '') + ' · ' + (KIND_NAMES[p.kind] || '建筑');
-  const m = marks[p.id] || { text: '', owner: '', time: '', color: 'gray', done: false };
+  const m = marks[p.id] || { text: '', owner: '', time: '', color: 'gray', textColor: 'red', done: false };
+  currentTextColor = TEXT_COLORS.indexOf(m.textColor) >= 0 ? m.textColor : 'red';
   $('#inText').value = m.text || '';
+  $('#inText').style.color = TEXT_COLOR_HEX[currentTextColor];
   $('#inOwner').value = m.owner || '';
   $('#inTime').value = m.time || '';
   $('#chkDone').checked = !!m.done;
   document.querySelectorAll('.color-opt').forEach(b => b.classList.toggle('active', b.dataset.color === (m.color || 'gray')));
+  document.querySelectorAll('.text-color-opt').forEach(b => b.classList.toggle('active', b.dataset.color === currentTextColor));
 }
 function renderList() {
   const tb = $('#markTbody');
@@ -230,7 +238,9 @@ function renderList() {
 
     tr.appendChild(td(ZONE_NAMES[p.zone] || ''));
     tr.appendChild(td('<span class="tag-dot ' + (m.color || 'none') + '"></span>' + ({ red:'攻坚', orange:'注意', green:'完成', blue:'支援', gray:'备注' }[m.color] || '备注')));
-    tr.appendChild(td(escapeHtml(m.text).replace(/\n/g, '<br>') || '<span style="color:#5a6a75">—</span>', 'm-text'));
+    const textTd = td(escapeHtml(m.text).replace(/\n/g, '<br>') || '<span style="color:#5a6a75">—</span>', 'm-text');
+    textTd.style.color = TEXT_COLOR_HEX[m.textColor] || TEXT_COLOR_HEX.red;
+    tr.appendChild(textTd);
     tr.appendChild(td(escapeHtml(m.owner) || '—', 'm-owner'));
     tr.appendChild(td(escapeHtml(m.time) || '—', 'm-time'));
     tr.appendChild(td(m.done ? '<span class="done-badge">✓ 已完成</span>' : '<span style="color:#8fa9b8">待处理</span>', 'm-status'));
@@ -287,6 +297,7 @@ function saveMark() {
     owner: $('#inOwner').value.trim(),
     time: $('#inTime').value || '',
     color: (document.querySelector('.color-opt.active') || {}).dataset?.color || 'gray',
+    textColor: currentTextColor,
     done: $('#chkDone').checked,
     updated: new Date().toISOString()
   };
@@ -428,7 +439,8 @@ function drawExport(img) {
       ctx.fillRect(bx, y - 9, w + 12, 20);
       ctx.fillStyle = col; ctx.fillRect(bx, y - 9, 3, 20);
       ctx.shadowColor = 'rgba(0,0,0,.85)'; ctx.shadowBlur = 3;
-      ctx.fillStyle = '#ff5b5b'; ctx.fillText(txt, bx + 7, y + 1);
+      ctx.fillStyle = TEXT_COLOR_HEX[m.textColor] || TEXT_COLOR_HEX.red;
+      ctx.fillText(txt, bx + 7, y + 1);
       ctx.shadowBlur = 0; ctx.shadowColor = 'transparent';
     }
   });
@@ -552,6 +564,12 @@ $('#btnCloseSide').addEventListener('click', () => { selectedId = null; renderSi
 document.querySelectorAll('.color-opt').forEach(b => b.addEventListener('click', () => {
   document.querySelectorAll('.color-opt').forEach(x => x.classList.remove('active'));
   b.classList.add('active');
+}));
+document.querySelectorAll('.text-color-opt').forEach(b => b.addEventListener('click', () => {
+  document.querySelectorAll('.text-color-opt').forEach(x => x.classList.remove('active'));
+  b.classList.add('active');
+  currentTextColor = b.dataset.color;
+  $('#inText').style.color = TEXT_COLOR_HEX[currentTextColor];
 }));
 document.querySelectorAll('#zoneFilters .chip').forEach(b => b.addEventListener('click', () => {
   document.querySelectorAll('#zoneFilters .chip').forEach(x => x.classList.remove('active'));

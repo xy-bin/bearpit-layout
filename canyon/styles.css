@@ -123,13 +123,14 @@ body {
 }
 .pin:hover { transform: translate(-50%, -50%) scale(1.28); z-index: 20; box-shadow: 0 0 14px rgba(255,255,255,.5); }
 .pin .pin-label {
-  position: absolute; top: -15px; left: 50%; transform: translateX(-50%);
-  font-size: 9px; font-weight: 700; color: #fff;
-  text-shadow: 0 1px 3px #000, 0 0 6px #000;
+  position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%);
+  font-size: 10px; font-weight: 800; color: #fff;
+  text-shadow: 0 1px 2px #000, 0 0 5px #000, 0 0 8px rgba(0,0,0,.7);
   white-space: nowrap; pointer-events: none;
 }
 .pin .pin-note {
-  color: #ff3b3b; font-weight: 800; font-size: 9px;
+  top: auto; bottom: -15px; transform: translateX(-50%);
+  color: #ff5b5b; font-weight: 800; font-size: 9px;
   text-shadow: 0 1px 2px #000, 0 0 5px #000, 0 0 8px rgba(0,0,0,.8);
 }
 .pin.kind-fort { width: 38px; height: 38px; }
@@ -185,6 +186,16 @@ body {
 .sw { width: 12px; height: 12px; border-radius: 50%; display: inline-block; }
 .sw-red { background: var(--red); } .sw-orange { background: var(--orange); }
 .sw-green { background: var(--green); } .sw-blue { background: var(--blue); } .sw-gray { background: var(--gray); }
+.sw-yellow { background: #ffd65b; } .sw-white { background: #fff; }
+.text-color-grid { grid-template-columns: repeat(6, 1fr); }
+.text-color-opt {
+  display: flex; align-items: center; justify-content: center;
+  border: 1px solid rgba(255,255,255,.12); border-radius: 8px;
+  background: rgba(255,255,255,.04); color: var(--dim);
+  padding: 6px 2px; font-size: 11px; cursor: pointer; transition: .15s;
+}
+.text-color-opt:hover { background: rgba(255,255,255,.09); }
+.text-color-opt.active { border-color: rgba(255,255,255,.7); background: rgba(255,255,255,.12); color: #fff; }
 .side-foot { display: flex; gap: 8px; margin-top: 18px; padding-top: 14px; border-top: 1px solid var(--line); }
 .side-foot .btn { flex: 1; }
 
