@@ -122,16 +122,11 @@ body {
   line-height: 1; z-index: 2;
 }
 .pin:hover { transform: translate(-50%, -50%) scale(1.28); z-index: 20; box-shadow: 0 0 14px rgba(255,255,255,.5); }
-.pin .pin-label {
-  position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%);
-  font-size: 10px; font-weight: 800; color: #fff;
-  text-shadow: 0 1px 2px #000, 0 0 5px #000, 0 0 8px rgba(0,0,0,.7);
-  white-space: nowrap; pointer-events: none;
-}
 .pin .pin-note {
-  top: auto; bottom: -15px; transform: translateX(-50%);
+  position: absolute; bottom: -15px; left: 50%; transform: translateX(-50%);
   color: #ff5b5b; font-weight: 800; font-size: 9px;
   text-shadow: 0 1px 2px #000, 0 0 5px #000, 0 0 8px rgba(0,0,0,.8);
+  white-space: nowrap; pointer-events: none;
 }
 .pin.kind-fort { width: 38px; height: 38px; }
 .pin.kind-core { width: 44px; height: 44px; border-color: #ffd065; }
@@ -149,7 +144,7 @@ body {
 }
 .pin.dragging { cursor: grabbing !important; z-index: 50; transform: translate(-50%,-50%) scale(1.3) !important; }
 .pin.drag-mode { cursor: grab; }
-.hide-labels .pin-label { display: none; }
+.hide-labels .pin-note { display: none; }
 .hide-unmarked .pin:not(.marked) { display: none; }
 .legend-bar {
   display: flex; gap: 18px; flex-wrap: wrap;

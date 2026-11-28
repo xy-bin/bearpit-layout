@@ -170,14 +170,9 @@ function renderPoints() {
     el.style.left = (p.x / MAP_W * 100).toFixed(3) + '%';
     el.style.top = (p.y / MAP_H * 100).toFixed(3) + '%';
     el.title = p.label + ' · ' + (ZONE_NAMES[p.zone] || '') + (marked ? '\n' + (m.text || m.owner || '') : '');
-    const lab = document.createElement('span');
-    lab.className = 'pin-label';
-    lab.textContent = p.label;
-    el.appendChild(lab);
     if (marked && m.text) {
       const tip = document.createElement('span');
-      tip.className = 'pin-label pin-note';
-      tip.style.top = 'auto'; tip.style.bottom = '-15px';
+      tip.className = 'pin-note';
       tip.style.color = TEXT_COLOR_HEX[m.textColor] || TEXT_COLOR_HEX.red;
       tip.textContent = m.text.length > 12 ? m.text.slice(0, 11) + '…' : m.text;
       el.appendChild(tip);
