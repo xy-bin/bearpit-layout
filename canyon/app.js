@@ -2,8 +2,9 @@
 'use strict';
 
 const KEY = 'canyon.layout.v1';
-const DEF = window.CANYON_DEFAULT || { points: [], phases: [], marks: {}, mapSize: 1824 };
-const MAP_SIZE = DEF.mapSize || 1824;
+const DEF = window.CANYON_DEFAULT || { points: [], phases: [], marks: {}, mapSize: 1076, mapHeight: 710 };
+const MAP_W = DEF.mapSize || 1076;
+const MAP_H = DEF.mapHeight || DEF.mapSize || 1076;
 const ZONE_NAMES = { left: '左岸S', right: '右岸F', south: '下方I', center: '中央' };
 const KIND_NAMES = { castle: '城堡', tower: '塔', fort: '要塞', core: '中心据点' };
 const COLORS = ['red', 'orange', 'green', 'blue', 'gray'];
@@ -52,25 +53,34 @@ const $ = s => document.querySelector(s);
 function persist() {
   try {
     localStorage.setItem(KEY, JSON.stringify({
-      v: 3, title, notice: noticeLines, points, marks
+      v: 4, title, notice: noticeLines, points, marks
     }));
   } catch (e) { /* 存储不可用 */ }
   if (window.kvSync) kvSync.push();
 }
 function load() {
+  let needSave = false;
   try {
     const raw = localStorage.getItem(KEY);
     if (!raw) return;
     const o = JSON.parse(raw);
     if (!o) return;
-    // v3 起坐标全部重测：旧存档只保留标注，点位用新版数据
-    if (Array.isArray(o.points) && o.points.length) {
-      points = Number(o.v) >= 3 ? clonePoints(o.points) : clonePoints(DEF.points);
+    // v4 换成新底图(1076x710)，坐标全部重测：v4 以下存档只保留标注，点位用新版数据
+    if (Number(o.v) >= 4 && Array.isArray(o.points) && o.points.length) {
+      points = clonePoints(o.points);
+    } else {
+      points = clonePoints(DEF.points);
+      needSave = true;
     }
     if (o.marks) marks = normalizeMarks(o.marks);
     if (typeof o.title === 'string') title = o.title;
     if (Array.isArray(o.notice)) noticeLines = o.notice.map(String);
   } catch (e) { /* 忽略损坏存档 */ }
+  if (needSave) {
+    try {
+      localStorage.setItem(KEY, JSON.stringify({ v: 4, title, notice: noticeLines, points, marks }));
+    } catch (e) { /* 存储不可用 */ }
+  }
 }
 
 /* ============ 云端同步 ============ */
@@ -78,11 +88,11 @@ const kvSync = window.makeKVSync ? window.makeKVSync({
   key: 'canyon',
   debounceMs: 1200,
   pollMs: 30000,
-  collect: () => ({ v: 3, title, notice: noticeLines, points, marks }),
+  collect: () => ({ v: 4, title, notice: noticeLines, points, marks }),
   apply: o => {
     try {
       if (!o || !Array.isArray(o.points)) return;
-      points = Number(o.v) >= 3 ? clonePoints(o.points) : clonePoints(DEF.points);
+      points = Number(o.v) >= 4 ? clonePoints(o.points) : clonePoints(DEF.points);
       marks = normalizeMarks(o.marks || {});
       if (typeof o.title === 'string') title = o.title;
       if (Array.isArray(o.notice)) noticeLines = o.notice.map(String);
@@ -153,8 +163,8 @@ function renderPoints() {
     el.className = 'pin kind-' + (p.kind || 'castle') + (marked ? ' marked' : '') + (m && m.done ? ' done' : '') + (unlocked() ? ' drag-mode' : '');
     el.dataset.id = p.id;
     if (marked) el.dataset.color = m.color || 'gray';
-    el.style.left = (p.x / MAP_SIZE * 100).toFixed(3) + '%';
-    el.style.top = (p.y / MAP_SIZE * 100).toFixed(3) + '%';
+    el.style.left = (p.x / MAP_W * 100).toFixed(3) + '%';
+    el.style.top = (p.y / MAP_H * 100).toFixed(3) + '%';
     el.title = p.label + ' · ' + (ZONE_NAMES[p.zone] || '') + (marked ? '\n' + (m.text || m.owner || '') : '');
     const lab = document.createElement('span');
     lab.className = 'pin-label';
@@ -309,10 +319,10 @@ function bindPinDrag(el, p) {
     const dx = e.clientX - sx, dy = e.clientY - sy;
     if (Math.abs(dx) + Math.abs(dy) > 3) el._didDrag = true;
     const rect = $('#mapWrap').getBoundingClientRect();
-    p.x = Math.max(0, Math.min(MAP_SIZE, ox + dx / rect.width * MAP_SIZE));
-    p.y = Math.max(0, Math.min(MAP_SIZE, oy + dy / rect.height * MAP_SIZE));
-    el.style.left = (p.x / MAP_SIZE * 100).toFixed(3) + '%';
-    el.style.top = (p.y / MAP_SIZE * 100).toFixed(3) + '%';
+    p.x = Math.max(0, Math.min(MAP_W, ox + dx / rect.width * MAP_W));
+    p.y = Math.max(0, Math.min(MAP_H, oy + dy / rect.height * MAP_H));
+    el.style.left = (p.x / MAP_W * 100).toFixed(3) + '%';
+    el.style.top = (p.y / MAP_H * 100).toFixed(3) + '%';
   });
   const end = () => {
     if (!dragging) return;
@@ -361,10 +371,11 @@ function exportImage() {
   img.src = 'map.jpg?t=' + Date.now();
 }
 function drawExport(img) {
-  const W = MAP_SIZE;
+  const W = MAP_W;
+  const mapH = MAP_H;
   const headH = noticeLines.length ? 46 + noticeLines.length * 30 : 46;
   const footH = 34;
-  const H = W + headH + footH;
+  const H = mapH + headH + footH;
   const scale = 1.5;
   const c = document.createElement('canvas');
   c.width = Math.round(W * scale); c.height = Math.round(H * scale);
@@ -383,7 +394,7 @@ function drawExport(img) {
     ctx.fillText(s, W / 2, yy); yy += 30;
   });
 
-  ctx.drawImage(img, 0, headH, W, W);
+  ctx.drawImage(img, 0, headH, W, mapH);
 
   /* 标注气泡 */
   const CCOLOR = { red:'#ff5b5b', orange:'#ff9d42', green:'#3fd07f', blue:'#4aa8ff', gray:'#8fa0ad' };
