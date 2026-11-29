@@ -7,7 +7,8 @@ const MAP_W = DEF.mapSize || 1076;
 const MAP_H = DEF.mapHeight || DEF.mapSize || 1076;
 const ZONE_NAMES = { left: '左岸S', right: '右岸F', south: '下方I', center: '中央' };
 const KIND_NAMES = { castle: '城堡', tower: '塔', fort: '要塞', core: '中心据点' };
-const COLORS = ['red', 'orange', 'green', 'blue', 'gray'];
+const COLORS = ['red', 'orange', 'green', 'blue', 'gray', 'purple', 'cyan'];
+const MARK_HEX = { red:'#ff5b5b', orange:'#ff9d42', green:'#3fd07f', blue:'#4aa8ff', gray:'#8fa0ad', purple:'#a970ff', cyan:'#22d3d3' };
 const TEXT_COLORS = ['red', 'orange', 'yellow', 'green', 'blue', 'white'];
 const TEXT_COLOR_HEX = { red:'#ff5b5b', orange:'#ff9d42', yellow:'#ffd65b', green:'#3fd07f', blue:'#4aa8ff', white:'#ffffff' };
 
@@ -474,7 +475,7 @@ function drawExport(img) {
   });
 
   /* 标注气泡 */
-  const CCOLOR = { red:'#ff5b5b', orange:'#ff9d42', green:'#3fd07f', blue:'#4aa8ff', gray:'#8fa0ad' };
+  const CCOLOR = MARK_HEX;
   points.forEach(p => {
     const m = marks[p.id];
     if (!m || isEmptyMark(m)) return;
@@ -684,7 +685,7 @@ mapWrap.addEventListener('pointerdown', e => {
   if (!drawMode || e.button !== 0) return;
   e.preventDefault();
   const p = mapCoords(e);
-  drawing = { x1: p.x, y1: p.y, x2: p.x, y2: p.y, color: quickColor ? TEXT_COLOR_HEX[quickColor] : '#ff5b5b' };
+  drawing = { x1: p.x, y1: p.y, x2: p.x, y2: p.y, color: quickColor ? (MARK_HEX[quickColor] || '#ff5b5b') : '#ff5b5b' };
   renderArrows();
 });
 mapWrap.addEventListener('pointermove', e => {

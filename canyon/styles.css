@@ -6,6 +6,7 @@
   --txt: #d7e6ef; --dim: #8fa9b8;
   --teal: #56c8e8; --gold: #f0c34a;
   --red: #ff5b5b; --orange: #ff9d42; --green: #3fd07f; --blue: #4aa8ff; --gray: #8fa0ad;
+  --purple: #a970ff; --cyan: #22d3d3;
 }
 * { margin: 0; padding: 0; box-sizing: border-box; }
 body {
@@ -130,7 +131,8 @@ body {
 .qc.active { color: #fff; border-color: currentColor; box-shadow: 0 0 0 2px rgba(255,255,255,.08); }
 .qc-red.active { color: #ff5b5b; } .qc-orange.active { color: #ff9d42; }
 .qc-green.active { color: #3fd07f; } .qc-blue.active { color: #4aa8ff; }
-.qc-gray.active { color: #b7c4cd; } .qc-off.active { color: #bfeaf7; }
+.qc-gray.active { color: #b7c4cd; } .qc-purple.active { color: #a970ff; }
+.qc-cyan.active { color: #22d3d3; } .qc-off.active { color: #bfeaf7; }
 .pin {
   position: absolute; transform: translate(-50%, -50%);
   width: 30px; height: 30px; border-radius: 50%;
@@ -164,6 +166,8 @@ body {
 .pin[data-color="green"] { background: rgba(63,208,127,.88); }
 .pin[data-color="blue"] { background: rgba(74,168,255,.88); }
 .pin[data-color="gray"] { background: rgba(143,160,173,.88); }
+.pin[data-color="purple"] { background: rgba(169,112,255,.9); }
+.pin[data-color="cyan"] { background: rgba(34,211,211,.88); }
 .pin.done::after {
   content: '✓'; position: absolute; bottom: -5px; right: -5px;
   width: 14px; height: 14px; border-radius: 50%; background: #3fd07f;
@@ -184,6 +188,7 @@ body {
 .lg { width: 11px; height: 11px; border-radius: 50%; display: inline-block; }
 .lg-red { background: var(--red); } .lg-orange { background: var(--orange); }
 .lg-green { background: var(--green); } .lg-blue { background: var(--blue); } .lg-gray { background: var(--gray); }
+.lg-purple { background: var(--purple); } .lg-cyan { background: var(--cyan); }
 
 /* ============ 侧栏编辑 ============ */
 .side-card { margin-bottom: 0; min-height: 520px; position: sticky; top: 76px; }
@@ -209,6 +214,7 @@ body {
 .sw { width: 12px; height: 12px; border-radius: 50%; display: inline-block; }
 .sw-red { background: var(--red); } .sw-orange { background: var(--orange); }
 .sw-green { background: var(--green); } .sw-blue { background: var(--blue); } .sw-gray { background: var(--gray); }
+.sw-purple { background: var(--purple); } .sw-cyan { background: var(--cyan); }
 .sw-yellow { background: #ffd65b; } .sw-white { background: #fff; }
 .text-color-grid { grid-template-columns: repeat(6, 1fr); }
 .text-color-opt {
