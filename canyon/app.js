@@ -185,6 +185,14 @@ function renderPoints() {
     el.style.left = (p.x / MAP_W * 100).toFixed(3) + '%';
     el.style.top = (p.y / MAP_H * 100).toFixed(3) + '%';
     el.title = p.label + ' · ' + (ZONE_NAMES[p.zone] || '') + (marked ? '\n' + (m.text || m.owner || '') : '');
+    if (marked && m.owner) {
+      const own = document.createElement('span');
+      own.className = 'pin-owner';
+      const name = String(m.owner).trim();
+      own.textContent = name.length > 4 ? name.slice(0, 4) : name;
+      own.style.fontSize = (name.length >= 4 ? 7.5 : name.length === 3 ? 8.5 : 10) + 'px';
+      el.appendChild(own);
+    }
     if (marked && m.text) {
       const tip = document.createElement('span');
       tip.className = 'pin-note';
@@ -475,6 +483,16 @@ function drawExport(img) {
     ctx.beginPath(); ctx.arc(x, y, p.kind === 'core' ? 22 : 15, 0, Math.PI * 2);
     ctx.fillStyle = col; ctx.fill();
     ctx.lineWidth = 3; ctx.strokeStyle = '#fff'; ctx.stroke();
+    if (m.owner) {
+      const name = String(m.owner).trim().slice(0, 4);
+      const fs = name.length >= 4 ? 8 : name.length === 3 ? 9.5 : 11;
+      ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.font = '800 ' + fs + 'px ' + FONT;
+      ctx.shadowColor = 'rgba(0,0,0,.85)'; ctx.shadowBlur = 3;
+      ctx.fillStyle = '#fff';
+      ctx.fillText(name, x, y + .5);
+      ctx.shadowBlur = 0; ctx.shadowColor = 'transparent';
+    }
     if (m.done) {
       ctx.beginPath(); ctx.arc(x + 14, y + 14, 9, 0, Math.PI * 2);
       ctx.fillStyle = '#3fd07f'; ctx.fill(); ctx.strokeStyle = '#fff'; ctx.lineWidth = 2; ctx.stroke();
