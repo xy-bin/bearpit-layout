@@ -4,7 +4,7 @@
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <title>峡谷会战部署 · 永誓盟工具站</title>
-<link rel="stylesheet" href="styles.css?v=20261129j" />
+<link rel="stylesheet" href="styles.css?v=20261129k" />
 <link rel="stylesheet" href="../shared/topbar.css?v=20261128a" />
 </head>
 <body>
@@ -46,7 +46,7 @@
     </div>
     <div class="hint-line">
       <span class="badge-info">💡 使用方法</span>
-      点击建筑 → 右侧面板填写提醒/分配/颜色；也可在「圆标直接上色」选颜色后直接点圆标快速标记（无需填内容）。点「画箭头」后在地图拖动即可画进攻箭头。管理员解锁后实时同步云端。
+      点击建筑 → 右侧面板填写提醒/时间/颜色；选好颜色后圆标内直接显示对应队长名。也可在「圆标直接上色」选颜色后直接点圆标快速标记（无需填内容）。点「画箭头」后在地图拖动即可画进攻箭头。管理员解锁后实时同步云端。
       <span class="badge-warn">管理员解锁后可拖动点位校准位置</span>
     </div>
   </div>
@@ -113,7 +113,6 @@
 
         <div class="side-body">
           <label class="field">提醒内容<textarea id="inText" rows="4" spellcheck="false" placeholder="如：集结主力打这里，20:15 前到位"></textarea></label>
-          <label class="field">分配人 / 队伍<input id="inOwner" type="text" maxlength="40" spellcheck="false" placeholder="如：晚风队 / 兔子队" /></label>
           <label class="field">提醒时间<input id="inTime" type="time" /></label>
           <div class="field">
             <span class="field-label">标记颜色</span>
@@ -152,12 +151,12 @@
   <div class="card list-card">
     <div class="card-title"><span class="dot teal"></span><h3>标注汇总表</h3><span class="title-extra" id="listCount"></span></div>
     <div class="list-tools">
-      <input id="searchMark" type="search" placeholder="🔍 搜索标注内容 / 分配人 / 编号" />
+      <input id="searchMark" type="search" placeholder="🔍 搜索标注内容 / 编号" />
       <button class="btn mini" id="btnClearAll" title="清空所有标注（需管理员解锁）">清空全部标注</button>
     </div>
     <div class="table-wrap">
       <table class="mark-table">
-        <thead><tr><th>建筑</th><th>区域</th><th>标记</th><th>提醒内容</th><th>分配人</th><th>时间</th><th>状态</th><th>操作</th></tr></thead>
+        <thead><tr><th>建筑</th><th>区域</th><th>标记</th><th>提醒内容</th><th>时间</th><th>状态</th><th>操作</th></tr></thead>
         <tbody id="markTbody"></tbody>
       </table>
     </div>
@@ -179,6 +178,6 @@
 <link rel="stylesheet" href="../shared/cloud.css" />
 <script src="../shared/kv-store.js?v=20261128a"></script>
 <script src="default-data.js?v=20261128d"></script>
-<script src="app.js?v=20261129j"></script>
+<script src="app.js?v=20261129k"></script>
 </body>
 </html>

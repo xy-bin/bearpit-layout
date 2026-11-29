@@ -43,7 +43,6 @@ function normalizeMarks(o) {
     const m = o[id] || {};
     out[id] = {
       text: String(m.text || ''),
-      owner: String(m.owner || ''),
       time: String(m.time || ''),
       color: COLORS.indexOf(m.color) >= 0 ? m.color : '',
       textColor: TEXT_COLORS.indexOf(m.textColor) >= 0 ? m.textColor : 'red',
@@ -61,7 +60,7 @@ function normalizeArrows(list) {
   })).filter(a => Math.hypot(a.x2 - a.x1, a.y2 - a.y1) > 8);
 }
 function isEmptyMark(m) {
-  return !m || (!m.text && !m.owner && !m.time && !m.done && !m.color);
+  return !m || (!m.text && !m.time && !m.done && !m.color);
 }
 
 const $ = s => document.querySelector(s);
@@ -186,12 +185,12 @@ function renderPoints() {
     if (marked) el.dataset.color = m.color || 'gray';
     el.style.left = (p.x / MAP_W * 100).toFixed(3) + '%';
     el.style.top = (p.y / MAP_H * 100).toFixed(3) + '%';
-    el.title = p.label + ' · ' + (ZONE_NAMES[p.zone] || '') + (marked ? '\n' + (m.text || m.owner || '') : '');
-    if (marked && m.owner) {
+    el.title = p.label + ' · ' + (ZONE_NAMES[p.zone] || '') + (marked && m.text ? '\n' + m.text : '');
+    if (marked && m.color && MARK_LABEL[m.color]) {
       const own = document.createElement('span');
       own.className = 'pin-owner';
-      const name = String(m.owner).trim();
-      own.textContent = name.length > 4 ? name.slice(0, 4) : name;
+      const name = MARK_LABEL[m.color];
+      own.textContent = name;
       own.style.fontSize = (name.length >= 4 ? 7.5 : name.length === 3 ? 8.5 : 10) + 'px';
       el.appendChild(own);
     }
@@ -209,7 +208,7 @@ function renderPoints() {
       if (quickColor) {
         const old = marks[p.id] || {};
         marks[p.id] = {
-          text: old.text || '', owner: old.owner || '', time: old.time || '',
+          text: old.text || '', time: old.time || '',
           color: quickColor, textColor: old.textColor || 'red',
           done: !!old.done, updated: new Date().toISOString()
         };
@@ -256,11 +255,10 @@ function renderSide() {
   $('#sideEditor').hidden = false;
   $('#editLabel').textContent = p.label;
   $('#editZone').textContent = (ZONE_NAMES[p.zone] || '') + ' · ' + (KIND_NAMES[p.kind] || '建筑');
-  const m = marks[p.id] || { text: '', owner: '', time: '', color: '', textColor: 'red', done: false };
+  const m = marks[p.id] || { text: '', time: '', color: '', textColor: 'red', done: false };
   currentTextColor = TEXT_COLORS.indexOf(m.textColor) >= 0 ? m.textColor : 'red';
   $('#inText').value = m.text || '';
   $('#inText').style.color = TEXT_COLOR_HEX[currentTextColor];
-  $('#inOwner').value = m.owner || '';
   $('#inTime').value = m.time || '';
   $('#chkDone').checked = !!m.done;
   document.querySelectorAll('.color-opt').forEach(b => b.classList.toggle('active', b.dataset.color === (m.color || '')));
@@ -274,7 +272,7 @@ function renderList() {
     const m = marks[p.id];
     if (!m || isEmptyMark(m)) return false;
     if (!q) return true;
-    return (p.label + ' ' + (ZONE_NAMES[p.zone] || '') + ' ' + m.text + ' ' + m.owner + ' ' + m.time).toLowerCase().indexOf(q) >= 0;
+    return (p.label + ' ' + (ZONE_NAMES[p.zone] || '') + ' ' + m.text + ' ' + m.time).toLowerCase().indexOf(q) >= 0;
   });
   rows.forEach(p => {
     const m = marks[p.id];
@@ -295,7 +293,6 @@ function renderList() {
     const textTd = td(escapeHtml(m.text).replace(/\n/g, '<br>') || '<span style="color:#5a6a75">—</span>', 'm-text');
     textTd.style.color = TEXT_COLOR_HEX[m.textColor] || TEXT_COLOR_HEX.red;
     tr.appendChild(textTd);
-    tr.appendChild(td(escapeHtml(m.owner) || '—', 'm-owner'));
     tr.appendChild(td(escapeHtml(m.time) || '—', 'm-time'));
     tr.appendChild(td(m.done ? '<span class="done-badge">✓ 已完成</span>' : '<span style="color:#8fa9b8">待处理</span>', 'm-status'));
 
@@ -348,7 +345,6 @@ function saveMark() {
   if (!selectedId) return;
   marks[selectedId] = {
     text: $('#inText').value.trim(),
-    owner: $('#inOwner').value.trim(),
     time: $('#inTime').value || '',
     color: (document.querySelector('.color-opt.active') || {}).dataset?.color || '',
     textColor: currentTextColor,
@@ -412,14 +408,14 @@ function download(name, content, mime) {
 }
 function exportCsv() {
   const q = s => '"' + String(s == null ? '' : s).replace(/"/g, '""') + '"';
-  const lines = ['建筑编号,区域,建筑类型,标记,提醒内容,分配人,提醒时间,状态,坐标X,坐标Y'];
+  const lines = ['建筑编号,区域,建筑类型,标记,提醒内容,提醒时间,状态,坐标X,坐标Y'];
   points.forEach(p => {
     const m = marks[p.id];
     if (!m || isEmptyMark(m)) return;
     lines.push([
       q(p.label), q(ZONE_NAMES[p.zone] || ''), q(KIND_NAMES[p.kind] || ''),
       q(MARK_LABEL[m.color] || '备注'),
-      q(m.text), q(m.owner), q(m.time), q(m.done ? '已完成' : '待处理'),
+      q(m.text), q(m.time), q(m.done ? '已完成' : '待处理'),
       Math.round(p.x), Math.round(p.y)
     ].join(','));
   });
@@ -485,8 +481,8 @@ function drawExport(img) {
     ctx.beginPath(); ctx.arc(x, y, p.kind === 'core' ? 22 : 15, 0, Math.PI * 2);
     ctx.fillStyle = col; ctx.fill();
     ctx.lineWidth = 3; ctx.strokeStyle = '#fff'; ctx.stroke();
-    if (m.owner) {
-      const name = String(m.owner).trim().slice(0, 4);
+    if (m.color && MARK_LABEL[m.color]) {
+      const name = MARK_LABEL[m.color];
       const fs = name.length >= 4 ? 8 : name.length === 3 ? 9.5 : 11;
       ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
       ctx.font = '800 ' + fs + 'px ' + FONT;

@@ -259,7 +259,6 @@ body {
 .mark-table tbody tr:hover { background: rgba(255,255,255,.03); }
 .mark-table .m-label { font-weight: 700; color: var(--gold); white-space: nowrap; }
 .mark-table .m-text { max-width: 360px; line-height: 1.6; color: #ff5b5b; font-weight: 700; }
-.mark-table .m-owner { white-space: nowrap; }
 .mark-table .m-time { color: var(--teal); white-space: nowrap; font-variant-numeric: tabular-nums; }
 .mark-table .m-status { white-space: nowrap; }
 .mark-table .m-ops { white-space: nowrap; }
