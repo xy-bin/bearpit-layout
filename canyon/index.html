@@ -4,7 +4,7 @@
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <title>峡谷会战部署 · 永誓盟工具站</title>
-<link rel="stylesheet" href="styles.css?v=20261129k" />
+<link rel="stylesheet" href="styles.css?v=20261129l" />
 <link rel="stylesheet" href="../shared/topbar.css?v=20261128a" />
 </head>
 <body>
@@ -66,6 +66,7 @@
           <label class="switch"><input type="checkbox" id="chkOnlyMarked" /><span>只看已标注</span></label>
           <button class="btn mini" id="btnResetPos" title="恢复所有点位到默认位置（需管理员解锁）">重置点位</button>
           <button class="btn mini" id="btnDrawArrow" title="开启后，在地图上拖动即可画箭头">➤ 画箭头</button>
+          <button class="btn mini danger" id="btnErase" title="开启后，直接点圆标即可快速清除该标注（无需确认）">🗑 快速清除</button>
           <button class="btn mini" id="btnUndoArrow" title="删除最后一条箭头">↶ 撤销箭头</button>
           <button class="btn mini danger" id="btnClearArrows" title="清除全部箭头">清除箭头</button>
         </div>
@@ -151,12 +152,13 @@
   <div class="card list-card">
     <div class="card-title"><span class="dot teal"></span><h3>标注汇总表</h3><span class="title-extra" id="listCount"></span></div>
     <div class="list-tools">
-      <input id="searchMark" type="search" placeholder="🔍 搜索标注内容 / 编号" />
+      <input id="searchMark" type="search" placeholder="🔍 搜索标注内容 / 编号 / 标记" />
+      <button class="btn mini danger" id="btnClearSelected" title="清除勾选的标注">清除所选 <span id="selCount">(0)</span></button>
       <button class="btn mini" id="btnClearAll" title="清空所有标注（需管理员解锁）">清空全部标注</button>
     </div>
     <div class="table-wrap">
       <table class="mark-table">
-        <thead><tr><th>建筑</th><th>区域</th><th>标记</th><th>提醒内容</th><th>时间</th><th>状态</th><th>操作</th></tr></thead>
+        <thead><tr><th style="width:34px"><input type="checkbox" id="chkAllMarks" title="全选/取消当前筛选结果" /></th><th>建筑</th><th>区域</th><th>标记</th><th>提醒内容</th><th>时间</th><th>状态</th><th>操作</th></tr></thead>
         <tbody id="markTbody"></tbody>
       </table>
     </div>
@@ -178,6 +180,6 @@
 <link rel="stylesheet" href="../shared/cloud.css" />
 <script src="../shared/kv-store.js?v=20261128a"></script>
 <script src="default-data.js?v=20261128d"></script>
-<script src="app.js?v=20261129k"></script>
+<script src="app.js?v=20261129l"></script>
 </body>
 </html>

@@ -21,10 +21,12 @@ let noticeLines = Array.isArray(DEF.notice) ? DEF.notice.slice() : (DEF.notice ?
 let selectedId = null;
 let quickColor = '';
 let drawMode = false;
+let eraseMode = false;
 let drawing = null;
 let currentTextColor = 'red';
 let activeZone = 'all';
 let searchText = '';
+const selectedIds = new Set();
 
 /* 标签规范化：旧数据里右岸是 [sN]、下方是 [N]，统一改为 F+数字 / I+数字。
    内部 id 保持不变（rN / nN），确保已有标注和坐标校准不丢失。 */
@@ -205,6 +207,17 @@ function renderPoints() {
     el.addEventListener('click', e => {
       if (el._didDrag) { el._didDrag = false; return; }
       e.stopPropagation();
+      if (eraseMode) {
+        if (marks[p.id]) {
+          delete marks[p.id]; selectedIds.delete(p.id);
+          if (selectedId === p.id) selectedId = null;
+          persist(); renderAll();
+          toast('已清除 ' + p.label + ' 的标注');
+        } else {
+          toast(p.label + ' 暂无标注');
+        }
+        return;
+      }
       if (quickColor) {
         const old = marks[p.id] || {};
         marks[p.id] = {
@@ -272,12 +285,24 @@ function renderList() {
     const m = marks[p.id];
     if (!m || isEmptyMark(m)) return false;
     if (!q) return true;
-    return (p.label + ' ' + (ZONE_NAMES[p.zone] || '') + ' ' + m.text + ' ' + m.time).toLowerCase().indexOf(q) >= 0;
+    return (p.label + ' ' + (ZONE_NAMES[p.zone] || '') + ' ' + m.text + ' ' + m.time + ' ' + (MARK_LABEL[m.color] || '')).toLowerCase().indexOf(q) >= 0;
   });
   rows.forEach(p => {
     const m = marks[p.id];
     const tr = document.createElement('tr');
     const td = (html, cls) => { const t = document.createElement('td'); if (cls) t.className = cls; t.innerHTML = html; return t; };
+
+    const chkTd = document.createElement('td');
+    const chk = document.createElement('input');
+    chk.type = 'checkbox'; chk.className = 'row-chk'; chk.dataset.id = p.id;
+    chk.checked = selectedIds.has(p.id);
+    chk.title = '勾选后可用「清除所选」批量删除';
+    chk.addEventListener('change', () => {
+      if (chk.checked) selectedIds.add(p.id); else selectedIds.delete(p.id);
+      updateSelectedCount();
+    });
+    chkTd.appendChild(chk);
+    tr.appendChild(chkTd);
 
     const labelTd = td('');
     const labelSpan = document.createElement('span');
@@ -304,13 +329,34 @@ function renderList() {
     del.className = 'btn mini danger'; del.textContent = '清除';
     del.addEventListener('click', () => {
       if (!confirm('清除 ' + p.label + ' 的标注？')) return;
-      delete marks[p.id]; persist(); renderAll();
+      delete marks[p.id]; selectedIds.delete(p.id); persist(); renderAll();
     });
     opTd.append(edit, del);
     tr.appendChild(opTd);
     tb.appendChild(tr);
   });
   $('#emptyList').hidden = rows.length > 0;
+  // 清理已不存在的勾选，并同步全选框状态
+  Array.from(selectedIds).forEach(id => { if (!marks[id] || isEmptyMark(marks[id])) selectedIds.delete(id); });
+  const all = $('#chkAllMarks');
+  if (all) all.checked = rows.length > 0 && rows.every(p => selectedIds.has(p.id));
+  updateSelectedCount();
+}
+function updateSelectedCount() {
+  const el = $('#selCount');
+  if (el) el.textContent = '(' + selectedIds.size + ')';
+  const btn = $('#btnClearSelected');
+  if (btn) btn.disabled = selectedIds.size === 0;
+}
+function clearSelectedMarks() {
+  if (!selectedIds.size) { toast('请先勾选要清除的标注'); return; }
+  const n = selectedIds.size;
+  if (!confirm('清除勾选的 ' + n + ' 条标注？此操作不可撤销。')) return;
+  selectedIds.forEach(id => { delete marks[id]; });
+  selectedIds.clear();
+  if (selectedId && !marks[selectedId]) selectedId = null;
+  persist(); renderAll();
+  toast('已清除 ' + n + ' 条标注');
 }
 function renderPhases() {
   const box = $('#phaseGrid');
@@ -650,17 +696,36 @@ document.querySelectorAll('.color-opt').forEach(b => b.addEventListener('click',
   document.querySelectorAll('.color-opt').forEach(x => x.classList.remove('active'));
   b.classList.add('active');
 }));
+function setEraseMode(on) {
+  eraseMode = !!on;
+  $('#btnErase').classList.toggle('active', eraseMode);
+  $('#mapWrap').classList.toggle('erase-mode', eraseMode);
+  if (eraseMode) {
+    quickColor = '';
+    document.querySelectorAll('#quickColorBar .qc').forEach(x => x.classList.toggle('active', !x.dataset.color));
+    setDrawMode(false);
+  }
+}
 document.querySelectorAll('#quickColorBar .qc').forEach(b => b.addEventListener('click', () => {
   quickColor = b.dataset.color || '';
   document.querySelectorAll('#quickColorBar .qc').forEach(x => x.classList.toggle('active', x === b));
+  if (quickColor) setEraseMode(false);
   toast(quickColor ? '上色模式：直接点圆标即可上色' + (drawMode ? '；箭头也会用这个颜色' : '') : '已退出上色模式');
 }));
+$('#btnErase').addEventListener('click', () => {
+  setEraseMode(!eraseMode);
+  toast(eraseMode ? '快速清除：直接点圆标即可删除标注（无需确认），再点一次退出' : '已退出快速清除');
+});
 function setDrawMode(on) {
   drawMode = !!on;
   $('#btnDrawArrow').classList.toggle('active', drawMode);
   $('#mapWrap').classList.toggle('draw-arrow', drawMode);
 }
-$('#btnDrawArrow').addEventListener('click', () => { setDrawMode(!drawMode); toast(drawMode ? '在地图上拖动画箭头' : '已退出画箭头'); });
+$('#btnDrawArrow').addEventListener('click', () => {
+  setDrawMode(!drawMode);
+  if (drawMode) setEraseMode(false);
+  toast(drawMode ? '在地图上拖动画箭头' : '已退出画箭头');
+});
 $('#btnUndoArrow').addEventListener('click', () => {
   if (!arrows.length) { toast('没有箭头'); return; }
   arrows.pop(); persist(); renderAll(); toast('已撤销一条箭头');
@@ -716,6 +781,15 @@ document.querySelectorAll('#zoneFilters .chip').forEach(b => b.addEventListener(
 $('#chkShowLabels').addEventListener('change', renderPoints);
 $('#chkOnlyMarked').addEventListener('change', renderPoints);
 $('#searchMark').addEventListener('input', e => { searchText = e.target.value; renderList(); });
+$('#chkAllMarks').addEventListener('change', e => {
+  const on = e.target.checked;
+  document.querySelectorAll('#markTbody .row-chk').forEach(c => {
+    c.checked = on;
+    if (on) selectedIds.add(c.dataset.id); else selectedIds.delete(c.dataset.id);
+  });
+  updateSelectedCount();
+});
+$('#btnClearSelected').addEventListener('click', clearSelectedMarks);
 $('#btnExportCsv').addEventListener('click', exportCsv);
 $('#btnExport').addEventListener('click', exportImage);
 $('#btnRefreshData').addEventListener('click', refreshData);
@@ -723,7 +797,7 @@ $('#btnUndoRefresh').addEventListener('click', undoRefresh);
 $('#btnClearAll').addEventListener('click', () => {
   if (!Object.keys(marks).length) { toast('暂无标注'); return; }
   if (!confirm('确定清空全部 ' + Object.keys(marks).length + ' 条标注？此操作不可撤销（除非重新更新数据）。')) return;
-  marks = {}; persist(); renderAll();
+  marks = {}; selectedIds.clear(); selectedId = null; persist(); renderAll();
 });
 $('#btnResetPos').addEventListener('click', () => {
   if (!unlocked()) { alert('请先点「🔒 管理员」解锁后再重置点位'); return; }

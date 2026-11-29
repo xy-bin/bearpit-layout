@@ -115,6 +115,10 @@ body {
 .points-layer { position: absolute; inset: 0; }
 .arrows-layer { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 3; overflow: visible; }
 .map-wrap.draw-arrow { cursor: crosshair; }
+.map-wrap.erase-mode { cursor: not-allowed; }
+.map-wrap.erase-mode .pin { cursor: not-allowed; }
+.map-wrap.erase-mode .pin:hover { background: #ff3b3b !important; box-shadow: 0 0 0 3px rgba(255,59,59,.45), 0 0 14px rgba(255,59,59,.7); }
+.map-wrap.erase-mode .pin:hover::after { content: '✕'; }
 .map-wrap.draw-arrow .pin { pointer-events: none; }
 .quick-color-bar {
   display: flex; align-items: center; gap: 6px; flex-wrap: wrap;
@@ -246,10 +250,13 @@ body {
   box-shadow: 0 3px 12px rgba(234,164,42,.3);
 }
 .btn.danger { color: #ffb3b3; border-color: rgba(255,91,91,.35); background: rgba(255,91,91,.1); }
+.btn.danger.active { background: rgba(255,59,59,.28); border-color: #ff5b5b; color: #fff; box-shadow: 0 0 0 2px rgba(255,59,59,.18); }
+.btn:disabled { opacity: .45; cursor: not-allowed; }
 
 /* ============ 汇总表 ============ */
-.list-tools { display: flex; gap: 10px; align-items: center; margin-bottom: 12px; }
+.list-tools { display: flex; gap: 10px; align-items: center; margin-bottom: 12px; flex-wrap: wrap; }
 .list-tools input { flex: 1; max-width: 420px; }
+.list-tools input[type="checkbox"], .mark-table input[type="checkbox"] { flex: none; width: 15px; height: 15px; accent-color: var(--teal); cursor: pointer; }
 .table-wrap { overflow-x: auto; }
 .mark-table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
 .mark-table th, .mark-table td {
