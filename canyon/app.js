@@ -9,6 +9,7 @@ const ZONE_NAMES = { left: '左岸S', right: '右岸F', south: '下方I', center
 const KIND_NAMES = { castle: '城堡', tower: '塔', fort: '要塞', core: '中心据点' };
 const COLORS = ['red', 'orange', 'green', 'blue', 'gray', 'purple', 'cyan'];
 const MARK_HEX = { red:'#ff5b5b', orange:'#ff9d42', green:'#3fd07f', blue:'#4aa8ff', gray:'#8fa0ad', purple:'#a970ff', cyan:'#22d3d3' };
+const MARK_LABEL = { red:'BK', orange:'晚风', green:'完成', blue:'阿瑟', gray:'备注', purple:'涛哥', cyan:'兔子' };
 const TEXT_COLORS = ['red', 'orange', 'yellow', 'green', 'blue', 'white'];
 const TEXT_COLOR_HEX = { red:'#ff5b5b', orange:'#ff9d42', yellow:'#ffd65b', green:'#3fd07f', blue:'#4aa8ff', white:'#ffffff' };
 
@@ -290,7 +291,7 @@ function renderList() {
     tr.appendChild(labelTd);
 
     tr.appendChild(td(ZONE_NAMES[p.zone] || ''));
-    tr.appendChild(td('<span class="tag-dot ' + (m.color || 'none') + '"></span>' + ({ red:'攻坚', orange:'注意', green:'完成', blue:'支援', gray:'备注' }[m.color] || '备注')));
+    tr.appendChild(td('<span class="tag-dot ' + (m.color || 'none') + '"></span>' + (MARK_LABEL[m.color] || '备注')));
     const textTd = td(escapeHtml(m.text).replace(/\n/g, '<br>') || '<span style="color:#5a6a75">—</span>', 'm-text');
     textTd.style.color = TEXT_COLOR_HEX[m.textColor] || TEXT_COLOR_HEX.red;
     tr.appendChild(textTd);
@@ -417,7 +418,7 @@ function exportCsv() {
     if (!m || isEmptyMark(m)) return;
     lines.push([
       q(p.label), q(ZONE_NAMES[p.zone] || ''), q(KIND_NAMES[p.kind] || ''),
-      q(({ red:'攻坚', orange:'注意', green:'完成', blue:'支援', gray:'备注' }[m.color] || '备注')),
+      q(MARK_LABEL[m.color] || '备注'),
       q(m.text), q(m.owner), q(m.time), q(m.done ? '已完成' : '待处理'),
       Math.round(p.x), Math.round(p.y)
     ].join(','));

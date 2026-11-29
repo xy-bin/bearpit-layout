@@ -266,6 +266,7 @@ body {
 .tag-dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 5px; }
 .tag-dot.red { background: var(--red); } .tag-dot.orange { background: var(--orange); }
 .tag-dot.green { background: var(--green); } .tag-dot.blue { background: var(--blue); } .tag-dot.gray { background: var(--gray); }
+.tag-dot.purple { background: var(--purple); } .tag-dot.cyan { background: var(--cyan); }
 .tag-dot.none { background: #5a6a75; }
 .done-badge { color: #3fd07f; font-weight: 700; }
 .empty-list { padding: 30px; text-align: center; color: var(--dim); }
