@@ -287,6 +287,23 @@ body {
 .done-badge { color: #3fd07f; font-weight: 700; }
 .empty-list { padding: 30px; text-align: center; color: var(--dim); }
 
+/* ============ 方案管理 ============ */
+.plan-card summary { cursor: pointer; font-size: 14.5px; font-weight: 600; color: #ffe09a; }
+.plan-card .hint-line { margin: 12px 0; }
+.plan-topbar { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; margin-bottom: 10px; }
+.plan-current { color: #bfeaf7; font-size: 12.5px; font-weight: 600; }
+.plan-empty { padding: 16px 12px; color: var(--dim); font-size: 12.5px; background: rgba(255,255,255,.03); border: 1px dashed var(--line); border-radius: 9px; text-align: center; }
+.plan-row {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+  padding: 9px 12px; margin-bottom: 7px;
+  background: rgba(255,255,255,.03); border: 1px solid var(--line); border-radius: 9px;
+}
+.plan-row.active { border-color: rgba(240,195,74,.5); background: rgba(240,195,74,.07); }
+.plan-info { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.plan-info b { color: var(--gold); font-size: 13px; }
+.plan-info small { color: var(--dim); font-size: 11.5px; }
+.plan-ops { display: flex; gap: 6px; flex-wrap: wrap; }
+
 /* ============ 阶段说明 ============ */
 .phase-card summary { cursor: pointer; font-size: 14.5px; font-weight: 600; color: #bfeaf7; }
 .phase-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 12px; margin-top: 14px; }

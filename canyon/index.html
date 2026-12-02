@@ -4,7 +4,7 @@
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <title>峡谷会战部署 · 永誓盟工具站</title>
-<link rel="stylesheet" href="styles.css?v=20261202b" />
+<link rel="stylesheet" href="styles.css?v=20261202c" />
 <link rel="stylesheet" href="../shared/topbar.css?v=20261128a" />
 </head>
 <body>
@@ -46,7 +46,7 @@
     </div>
     <div class="hint-line">
       <span class="badge-info">💡 使用方法</span>
-      点击顶部标题可直接修改（导出图片顶部同步）；点击建筑 → 右侧面板填写提醒/时间/颜色；选好颜色后圆标内直接显示对应队长名。队长名、颜色可在下方「🎨 管理标记颜色」里自行改名 / 换色 / 增删。也可在「圆标直接上色」选颜色后直接点圆标快速标记（无需填内容）。点「画箭头」后在地图拖动即可画进攻箭头。管理员解锁后实时同步云端。
+      点击顶部标题可直接修改（导出图片顶部同步）；点击建筑 → 右侧面板填写提醒/时间/颜色；选好颜色后圆标内直接显示对应队长名。队长名、颜色可在下方「🎨 管理标记颜色」里自行改名 / 换色 / 增删。也可在「圆标直接上色」选颜色后直接点圆标快速标记（无需填内容）。点「画箭头」后在地图拖动即可画进攻箭头。不同方位的布置可在「💾 方案管理」里保存、一键切换。管理员解锁后实时同步云端。
       <span class="badge-warn">管理员解锁后可拖动点位校准位置</span>
     </div>
   </div>
@@ -156,6 +156,18 @@
     </div>
   </details>
 
+  <details class="card plan-card" id="planCard">
+    <summary>💾 方案管理（布置存档 · 不同方位一键切换）</summary>
+    <div class="hint-line">
+      峡谷方位随机，可将当前整套布置（标注、箭头、颜色队长名、标题、公告）存成方案。保存后可「清空全部标注」再布置下一个方位；随机到对应方位时，点该方案的「切换」即可恢复。方案保存在本机并随管理员解锁同步云端，可点「覆盖保存」更新、改名或删除。
+    </div>
+    <div class="plan-topbar">
+      <span class="plan-current" id="planCurrent">当前工作区（未关联方案）</span>
+      <button class="btn mini primary" id="btnPlanSaveAs" type="button">💾 保存为方案</button>
+    </div>
+    <div id="planList"></div>
+  </details>
+
   <details class="card phase-card">
     <summary>📖 峡谷会战阶段与积分规则</summary>
     <div class="phase-grid" id="phaseGrid"></div>
@@ -171,6 +183,6 @@
 <link rel="stylesheet" href="../shared/cloud.css" />
 <script src="../shared/kv-store.js?v=20261128a"></script>
 <script src="default-data.js?v=20261128d"></script>
-<script src="app.js?v=20261202b"></script>
+<script src="app.js?v=20261202c"></script>
 </body>
 </html>

@@ -37,6 +37,9 @@ let drawing = null;
 let currentTextColor = 'red';
 let activeZone = 'all';
 let searchText = '';
+/* 方案：把当前整套布置存成命名快照，方便随机到不同方位时一键切换 */
+let plans = [];
+let activePlanId = '';
 const selectedIds = new Set();
 
 /* 标签规范化：旧数据里右岸是 [sN]、下方是 [N]，统一改为 F+数字 / I+数字。
@@ -69,6 +72,140 @@ function hexToRgba(hex, a) {
   const h = /^#[0-9a-f]{6}$/i.test(hex || '') ? hex : '#8fa0ad';
   const n = parseInt(h.slice(1), 16);
   return 'rgba(' + ((n >> 16) & 255) + ',' + ((n >> 8) & 255) + ',' + (n & 255) + ',' + a + ')';
+}
+
+/* ============ 方案（布置快照） ============ */
+function newPlanId() { return 'p' + Date.now().toString(36) + Math.floor(Math.random() * 1e4).toString(36); }
+function normalizePlans(list) {
+  return (Array.isArray(list) ? list : []).map(p => {
+    if (!p || typeof p !== 'object') return null;
+    const id = String(p.id || '').trim() || newPlanId();
+    return {
+      id,
+      name: String(p.name || '').trim().slice(0, 24) || '未命名方案',
+      marks: normalizeMarks(p.marks || {}),
+      arrows: normalizeArrows(p.arrows),
+      colorDefs: normalizeColors(p.colorDefs),
+      title: typeof p.title === 'string' ? p.title : '',
+      notice: Array.isArray(p.notice) ? p.notice.map(String) : [],
+      updated: p.updated || ''
+    };
+  }).filter(Boolean);
+}
+function planMarkCount(p) { return Object.keys(p.marks || {}).filter(id => !isEmptyMark(p.marks[id])).length; }
+function fmtPlanTime(s) {
+  if (!s) return '';
+  const d = new Date(s);
+  if (isNaN(d.getTime())) return '';
+  const p = n => String(n).padStart(2, '0');
+  return (d.getMonth() + 1) + '-' + p(d.getDate()) + ' ' + p(d.getHours()) + ':' + p(d.getMinutes());
+}
+/* 当前工作区快照（不含 points：点位校准是全局共用的） */
+function snapshotPlan() {
+  return {
+    marks: JSON.parse(JSON.stringify(marks)),
+    arrows: JSON.parse(JSON.stringify(arrows)),
+    colorDefs: JSON.parse(JSON.stringify(colorDefs)),
+    title: title,
+    notice: noticeLines.slice()
+  };
+}
+function renderPlans() {
+  const box = $('#planList');
+  if (!box) return;
+  box.textContent = '';
+  const cur = $('#planCurrent');
+  if (cur) {
+    const active = plans.find(p => p.id === activePlanId);
+    cur.textContent = active ? ('当前方案：' + active.name) : '当前工作区（未关联方案）';
+  }
+  if (!plans.length) {
+    const empty = document.createElement('div'); empty.className = 'plan-empty';
+    empty.textContent = '暂无方案。布置好后点「💾 保存为方案」，起个名字（如「下方」「左侧」）。';
+    box.appendChild(empty);
+    return;
+  }
+  plans.forEach((p, i) => {
+    const row = document.createElement('div');
+    row.className = 'plan-row' + (p.id === activePlanId ? ' active' : '');
+    const info = document.createElement('div'); info.className = 'plan-info';
+    const nm = document.createElement('b'); nm.textContent = p.name;
+    const meta = document.createElement('small');
+    meta.textContent = planMarkCount(p) + ' 条标注 · ' + p.arrows.length + ' 箭头 · ' + (p.updated ? fmtPlanTime(new Date(p.updated)) : '') + (p.id === activePlanId ? ' · 当前' : '');
+    info.append(nm, meta);
+    const ops = document.createElement('div'); ops.className = 'plan-ops';
+    const load = document.createElement('button');
+    load.className = 'btn mini ghost'; load.textContent = '切换';
+    load.title = '用该方案覆盖当前工作区（当前内容会被替换，可先另存）';
+    load.addEventListener('click', () => loadPlan(p.id));
+    const save = document.createElement('button');
+    save.className = 'btn mini'; save.textContent = '覆盖保存';
+    save.title = '用当前工作区更新该方案';
+    save.addEventListener('click', () => overwritePlan(p.id));
+    const ren = document.createElement('button');
+    ren.className = 'btn mini'; ren.textContent = '改名';
+    ren.addEventListener('click', () => renamePlan(p.id));
+    const del = document.createElement('button');
+    del.className = 'btn mini danger'; del.textContent = '删除';
+    del.addEventListener('click', () => deletePlan(p.id));
+    ops.append(load, save, ren, del);
+    row.append(info, ops);
+    box.appendChild(row);
+  });
+}
+function savePlanAs() {
+  const name = prompt('给当前布置起个方案名（如：下方 / 左侧 / 右岸）：', '');
+  if (!name || !name.trim()) return;
+  const nm = name.trim().slice(0, 24);
+  if (plans.some(p => p.name === nm)) { alert('已有同名方案，请换一个名字'); return; }
+  const p = Object.assign({ id: newPlanId(), name: nm, updated: new Date().toISOString() }, snapshotPlan());
+  plans.push(p);
+  activePlanId = p.id;
+  persist(); renderAll();
+  toast('已保存方案「' + nm + '」');
+}
+function loadPlan(id) {
+  const p = plans.find(x => x.id === id);
+  if (!p) return;
+  const curN = Object.keys(marks).filter(k => !isEmptyMark(marks[k])).length;
+  if (!confirm('切换到方案「' + p.name + '」？\n\n当前工作区（' + curN + ' 条标注）将被替换为该方案（' + planMarkCount(p) + ' 条标注）。\n如要保留当前布置，请先点「另存为方案」。')) return;
+  marks = normalizeMarks(JSON.parse(JSON.stringify(p.marks)));
+  arrows = normalizeArrows(p.arrows);
+  colorDefs = normalizeColors(p.colorDefs);
+  title = p.title;
+  noticeLines = p.notice.slice();
+  activePlanId = p.id;
+  selectedId = null; selectedIds.clear(); quickColor = ''; colorDraft = null;
+  persist(); renderAll();
+  toast('已切换到「' + p.name + '」');
+}
+function overwritePlan(id) {
+  const p = plans.find(x => x.id === id);
+  if (!p) return;
+  if (!confirm('用当前工作区覆盖方案「' + p.name + '」？该方案原内容将被替换。')) return;
+  Object.assign(p, snapshotPlan(), { updated: new Date().toISOString() });
+  activePlanId = p.id;
+  persist(); renderAll();
+  toast('已覆盖保存「' + p.name + '」');
+}
+function renamePlan(id) {
+  const p = plans.find(x => x.id === id);
+  if (!p) return;
+  const name = prompt('方案新名称：', p.name);
+  if (!name || !name.trim()) return;
+  const nm = name.trim().slice(0, 24);
+  if (plans.some(x => x !== p && x.name === nm)) { alert('已有同名方案'); return; }
+  p.name = nm; p.updated = new Date().toISOString();
+  persist(); renderAll();
+}
+function deletePlan(id) {
+  const p = plans.find(x => x.id === id);
+  if (!p) return;
+  if (!confirm('删除方案「' + p.name + '」？此操作不可撤销。')) return;
+  plans = plans.filter(x => x.id !== id);
+  if (activePlanId === id) activePlanId = '';
+  persist(); renderAll();
+  toast('已删除方案「' + p.name + '」');
 }
 
 /* 标题编辑：点击标题切换输入框，回车/失焦保存，Esc 取消 */
@@ -134,7 +271,7 @@ const $ = s => document.querySelector(s);
 function persist() {
   try {
     localStorage.setItem(KEY, JSON.stringify({
-      v: 6, title, notice: noticeLines, points, marks, arrows, colorDefs
+      v: 7, title, notice: noticeLines, points, marks, arrows, colorDefs, plans, activePlanId
     }));
   } catch (e) { /* 存储不可用 */ }
   if (window.kvSync) kvSync.push();
@@ -147,7 +284,7 @@ function load() {
     const o = JSON.parse(raw);
     if (!o) return;
     // v4 换成新底图(1076x710)，坐标全部重测：v4 以下存档只保留标注，点位用新版数据
-    // v5 新增画箭头，v6 新增可自定义颜色配置 colorDefs
+    // v5 新增画箭头，v6 新增可自定义颜色配置 colorDefs，v7 新增方案 plans
     if (Number(o.v) >= 4 && Array.isArray(o.points) && o.points.length) {
       points = clonePoints(o.points);
     } else {
@@ -159,10 +296,13 @@ function load() {
     if (typeof o.title === 'string') title = o.title;
     if (Array.isArray(o.notice)) noticeLines = o.notice.map(String);
     if (Array.isArray(o.colorDefs) && o.colorDefs.length) colorDefs = normalizeColors(o.colorDefs);
+    if (Array.isArray(o.plans)) plans = normalizePlans(o.plans);
+    if (typeof o.activePlanId === 'string') activePlanId = o.activePlanId;
+    if (activePlanId && !plans.some(p => p.id === activePlanId)) activePlanId = '';
   } catch (e) { /* 忽略损坏存档 */ }
   if (needSave) {
     try {
-      localStorage.setItem(KEY, JSON.stringify({ v: 6, title, notice: noticeLines, points, marks, arrows, colorDefs }));
+      localStorage.setItem(KEY, JSON.stringify({ v: 7, title, notice: noticeLines, points, marks, arrows, colorDefs, plans, activePlanId }));
     } catch (e) { /* 存储不可用 */ }
   }
 }
@@ -172,7 +312,7 @@ const kvSync = window.makeKVSync ? window.makeKVSync({
   key: 'canyon',
   debounceMs: 1200,
   pollMs: 30000,
-  collect: () => ({ v: 6, title, notice: noticeLines, points, marks, arrows, colorDefs }),
+  collect: () => ({ v: 7, title, notice: noticeLines, points, marks, arrows, colorDefs, plans, activePlanId }),
   apply: o => {
     try {
       if (!o || !Array.isArray(o.points)) return;
@@ -182,6 +322,9 @@ const kvSync = window.makeKVSync ? window.makeKVSync({
       if (typeof o.title === 'string') title = o.title;
       if (Array.isArray(o.notice)) noticeLines = o.notice.map(String);
       if (Array.isArray(o.colorDefs) && o.colorDefs.length) colorDefs = normalizeColors(o.colorDefs);
+      if (Array.isArray(o.plans)) plans = normalizePlans(o.plans);
+      if (typeof o.activePlanId === 'string') activePlanId = o.activePlanId;
+      if (activePlanId && !plans.some(p => p.id === activePlanId)) activePlanId = '';
       renderAll();
     } catch (e) { /* 云端数据损坏 */ }
   },
@@ -233,6 +376,7 @@ function renderAll() {
   renderPhases();
   renderStats();
   renderColorAdmin();
+  renderPlans();
 }
 /* 颜色选择控件：快捷上色栏 + 侧栏标记色，全部由 colorDefs 动态生成 */
 function renderColorPickers() {
@@ -896,6 +1040,9 @@ async function refreshData() {
         if (typeof p.title === 'string') title = p.title;
         if (Array.isArray(p.notice)) noticeLines = p.notice.map(String);
         if (Array.isArray(p.colorDefs) && p.colorDefs.length) colorDefs = normalizeColors(p.colorDefs);
+        if (Array.isArray(p.plans)) plans = normalizePlans(p.plans);
+        if (typeof p.activePlanId === 'string') activePlanId = p.activePlanId;
+        if (activePlanId && !plans.some(x => x.id === activePlanId)) activePlanId = '';
         renderAll();
         $('#btnUndoRefresh').hidden = false;
         alert('已更新为云端最新数据（' + fmtKVTime(row.updated_at, true) + '），可撤销');
@@ -1060,6 +1207,7 @@ if ($('#btnColorAdd')) $('#btnColorAdd').addEventListener('click', addColorDraft
 if ($('#btnColorApply')) $('#btnColorApply').addEventListener('click', applyColorDraft);
 if ($('#btnColorCancel')) $('#btnColorCancel').addEventListener('click', cancelColorDraft);
 if ($('#btnColorResetDefault')) $('#btnColorResetDefault').addEventListener('click', resetColorDraft);
+if ($('#btnPlanSaveAs')) $('#btnPlanSaveAs').addEventListener('click', savePlanAs);
 $('#btnClearAll').addEventListener('click', () => {
   if (!Object.keys(marks).length) { toast('暂无标注'); return; }
   if (!confirm('确定清空全部 ' + Object.keys(marks).length + ' 条标注？此操作不可撤销（除非重新更新数据）。')) return;
