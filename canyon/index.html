@@ -4,7 +4,7 @@
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <title>峡谷会战部署 · 永誓盟工具站</title>
-<link rel="stylesheet" href="styles.css?v=20261129l" />
+<link rel="stylesheet" href="styles.css?v=20261202a" />
 <link rel="stylesheet" href="../shared/topbar.css?v=20261128a" />
 </head>
 <body>
@@ -46,7 +46,7 @@
     </div>
     <div class="hint-line">
       <span class="badge-info">💡 使用方法</span>
-      点击建筑 → 右侧面板填写提醒/时间/颜色；选好颜色后圆标内直接显示对应队长名。也可在「圆标直接上色」选颜色后直接点圆标快速标记（无需填内容）。点「画箭头」后在地图拖动即可画进攻箭头。管理员解锁后实时同步云端。
+      点击建筑 → 右侧面板填写提醒/时间/颜色；选好颜色后圆标内直接显示对应队长名。队长名、颜色可在下方「🎨 管理标记颜色」里自行改名 / 换色 / 增删。也可在「圆标直接上色」选颜色后直接点圆标快速标记（无需填内容）。点「画箭头」后在地图拖动即可画进攻箭头。管理员解锁后实时同步云端。
       <span class="badge-warn">管理员解锁后可拖动点位校准位置</span>
     </div>
   </div>
@@ -71,31 +71,13 @@
           <button class="btn mini danger" id="btnClearArrows" title="清除全部箭头">清除箭头</button>
         </div>
       </div>
-      <div class="quick-color-bar" id="quickColorBar">
-        <span class="qc-label">圆标直接上色：</span>
-        <button type="button" class="qc qc-red" data-color="red" title="点击后直接点圆标上色">BK</button>
-        <button type="button" class="qc qc-orange" data-color="orange" title="点击后直接点圆标上色">晚风</button>
-        <button type="button" class="qc qc-green" data-color="green" title="点击后直接点圆标上色">车身</button>
-        <button type="button" class="qc qc-blue" data-color="blue" title="点击后直接点圆标上色">阿瑟</button>
-        <button type="button" class="qc qc-gray" data-color="gray" title="点击后直接点圆标上色">备注</button>
-        <button type="button" class="qc qc-purple" data-color="purple" title="点击后直接点圆标上色">涛哥</button>
-        <button type="button" class="qc qc-cyan" data-color="cyan" title="点击后直接点圆标上色">兔子</button>
-        <button type="button" class="qc qc-off active" data-color="" title="退出直接上色模式">关闭上色</button>
-      </div>
+      <div class="quick-color-bar" id="quickColorBar"></div>
       <div class="map-wrap" id="mapWrap">
         <img id="mapImg" src="map.jpg?v=20261128d" alt="峡谷会战大地图" draggable="false" />
         <svg class="arrows-layer" id="arrowsLayer" viewBox="0 0 1076 710" preserveAspectRatio="none"></svg>
         <div class="points-layer" id="pointsLayer"></div>
       </div>
-      <div class="legend-bar">
-        <span><i class="lg lg-red"></i>红色（BK）</span>
-        <span><i class="lg lg-orange"></i>橙色（晚风）</span>
-        <span><i class="lg lg-green"></i>绿色（车身）</span>
-        <span><i class="lg lg-blue"></i>蓝色（阿瑟）</span>
-        <span><i class="lg lg-gray"></i>灰色（仅备注）</span>
-        <span><i class="lg lg-purple"></i>紫色（涛哥）</span>
-        <span><i class="lg lg-cyan"></i>青色（兔子）</span>
-      </div>
+      <div class="legend-bar" id="legendBar"></div>
     </section>
 
     <aside class="side-card card" id="sidePanel">
@@ -117,15 +99,7 @@
           <label class="field">提醒时间<input id="inTime" type="time" /></label>
           <div class="field">
             <span class="field-label">标记颜色</span>
-            <div class="color-grid" id="colorGrid">
-              <button type="button" class="color-opt" data-color="red"><i class="sw sw-red"></i>BK</button>
-              <button type="button" class="color-opt" data-color="orange"><i class="sw sw-orange"></i>晚风</button>
-              <button type="button" class="color-opt" data-color="green"><i class="sw sw-green"></i>车身</button>
-              <button type="button" class="color-opt" data-color="blue"><i class="sw sw-blue"></i>阿瑟</button>
-              <button type="button" class="color-opt" data-color="gray"><i class="sw sw-gray"></i>备注</button>
-              <button type="button" class="color-opt" data-color="purple"><i class="sw sw-purple"></i>涛哥</button>
-              <button type="button" class="color-opt" data-color="cyan"><i class="sw sw-cyan"></i>兔子</button>
-            </div>
+            <div class="color-grid" id="colorGrid"></div>
           </div>
           <div class="field">
             <span class="field-label">提醒文字颜色</span>
@@ -165,6 +139,23 @@
     <div class="empty-list" id="emptyList" hidden>暂无标注，点击地图建筑开始配置</div>
   </div>
 
+  <details class="card color-admin-card" id="colorAdminCard">
+    <summary>🎨 管理标记颜色 / 队长名（改名 · 换色 · 增删颜色）</summary>
+    <div class="hint-line">
+      圆标内显示的是「队长名」。可在这里改名字、换颜色、添加或删除颜色；改动先点「应用并保存」才生效，解锁管理员后会自动同步给所有盟友。删除颜色时，正在使用该颜色的标注会变为无颜色。
+    </div>
+    <div class="ca-head">
+      <span>颜色</span><span>队长名（圆标内显示，最多 8 字）</span><span>预览</span><span>使用</span><span>操作</span>
+    </div>
+    <div id="colorAdminRows"></div>
+    <div class="ca-foot">
+      <button class="btn mini" id="btnColorAdd" type="button">＋ 添加颜色</button>
+      <button class="btn mini ghost" id="btnColorResetDefault" type="button">恢复默认 7 色</button>
+      <button class="btn mini" id="btnColorCancel" type="button">取消修改</button>
+      <button class="btn mini primary" id="btnColorApply" type="button">应用并保存</button>
+    </div>
+  </details>
+
   <details class="card phase-card">
     <summary>📖 峡谷会战阶段与积分规则</summary>
     <div class="phase-grid" id="phaseGrid"></div>
@@ -180,6 +171,6 @@
 <link rel="stylesheet" href="../shared/cloud.css" />
 <script src="../shared/kv-store.js?v=20261128a"></script>
 <script src="default-data.js?v=20261128d"></script>
-<script src="app.js?v=20261129m"></script>
+<script src="app.js?v=20261202a"></script>
 </body>
 </html>

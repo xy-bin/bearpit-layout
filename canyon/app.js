@@ -7,12 +7,23 @@ const MAP_W = DEF.mapSize || 1076;
 const MAP_H = DEF.mapHeight || DEF.mapSize || 1076;
 const ZONE_NAMES = { left: '左岸S', right: '右岸F', south: '下方I', center: '中央' };
 const KIND_NAMES = { castle: '城堡', tower: '塔', fort: '要塞', core: '中心据点' };
-const COLORS = ['red', 'orange', 'green', 'blue', 'gray', 'purple', 'cyan'];
-const MARK_HEX = { red:'#ff5b5b', orange:'#ff9d42', green:'#3fd07f', blue:'#4aa8ff', gray:'#8fa0ad', purple:'#a970ff', cyan:'#22d3d3' };
-const MARK_LABEL = { red:'BK', orange:'晚风', green:'车身', blue:'阿瑟', gray:'备注', purple:'涛哥', cyan:'兔子' };
+/* 标记颜色：可自行改名 / 增删。key 保持稳定，已有标注靠 key 关联，改名不影响历史数据。
+   默认 7 色与旧版完全一致，保证升级后已有标注显示不变。 */
+const DEFAULT_COLORS = [
+  { key:'red',    hex:'#ff5b5b', label:'BK'   },
+  { key:'orange', hex:'#ff9d42', label:'晚风' },
+  { key:'green',  hex:'#3fd07f', label:'车身' },
+  { key:'blue',   hex:'#4aa8ff', label:'阿瑟' },
+  { key:'gray',   hex:'#8fa0ad', label:'备注' },
+  { key:'purple', hex:'#a970ff', label:'涛哥' },
+  { key:'cyan',   hex:'#22d3d3', label:'兔子' }
+];
+const EXTRA_HEX = ['#ff6fb5','#ffd65b','#7ee0c0','#b98cff','#ff8f6b','#5ad1ff','#c2e35a','#f58fcf','#9aa7ff','#e0e0e0'];
 const TEXT_COLORS = ['red', 'orange', 'yellow', 'green', 'blue', 'white'];
 const TEXT_COLOR_HEX = { red:'#ff5b5b', orange:'#ff9d42', yellow:'#ffd65b', green:'#3fd07f', blue:'#4aa8ff', white:'#ffffff' };
 
+let colorDefs = normalizeColors(DEF.colorDefs);
+let colorDraft = null;
 let points = clonePoints(DEF.points);
 let marks = normalizeMarks(DEF.marks || {});
 let arrows = normalizeArrows(DEF.arrows);
@@ -30,6 +41,36 @@ const selectedIds = new Set();
 
 /* 标签规范化：旧数据里右岸是 [sN]、下方是 [N]，统一改为 F+数字 / I+数字。
    内部 id 保持不变（rN / nN），确保已有标注和坐标校准不丢失。 */
+/* 颜色配置规范化：去重 key、校验 hex、名字兜底；至少保留一种颜色 */
+function normalizeColors(list) {
+  const out = [];
+  const seen = new Set();
+  (Array.isArray(list) ? list : []).forEach((c, i) => {
+    if (!c || typeof c !== 'object') return;
+    let key = String(c.key || '').trim();
+    if (!key || seen.has(key)) key = newColorKey(out, seen);
+    seen.add(key);
+    const hex = /^#[0-9a-f]{6}$/i.test(c.hex || '') ? String(c.hex).toLowerCase() : DEFAULT_COLORS[i % DEFAULT_COLORS.length].hex;
+    const label = String(c.label == null ? '' : c.label).trim().slice(0, 8) || ('颜色' + (i + 1));
+    out.push({ key, hex, label });
+  });
+  return out.length ? out : DEFAULT_COLORS.map(c => ({ ...c }));
+}
+function newColorKey(list, seen) {
+  const used = seen || new Set((list || []).map(c => c.key));
+  let k;
+  do { k = 'c' + Date.now().toString(36) + Math.floor(Math.random() * 1e4).toString(36); } while (used.has(k));
+  return k;
+}
+function colorKeys() { return colorDefs.map(c => c.key); }
+function hexOf(key) { const c = colorDefs.find(x => x.key === key); return c ? c.hex : ''; }
+function labelOf(key) { const c = colorDefs.find(x => x.key === key); return c ? c.label : ''; }
+function hexToRgba(hex, a) {
+  const h = /^#[0-9a-f]{6}$/i.test(hex || '') ? hex : '#8fa0ad';
+  const n = parseInt(h.slice(1), 16);
+  return 'rgba(' + ((n >> 16) & 255) + ',' + ((n >> 8) & 255) + ',' + (n & 255) + ',' + a + ')';
+}
+
 function canonicalLabel(p) {
   const id = String(p.id || '');
   if (/^r\d+$/i.test(id)) return 'F' + id.slice(1);
@@ -46,7 +87,7 @@ function normalizeMarks(o) {
     out[id] = {
       text: String(m.text || ''),
       time: String(m.time || ''),
-      color: COLORS.indexOf(m.color) >= 0 ? m.color : '',
+      color: String(m.color || ''),
       textColor: TEXT_COLORS.indexOf(m.textColor) >= 0 ? m.textColor : 'red',
       done: !!m.done,
       updated: m.updated || ''
@@ -71,7 +112,7 @@ const $ = s => document.querySelector(s);
 function persist() {
   try {
     localStorage.setItem(KEY, JSON.stringify({
-      v: 5, title, notice: noticeLines, points, marks, arrows
+      v: 6, title, notice: noticeLines, points, marks, arrows, colorDefs
     }));
   } catch (e) { /* 存储不可用 */ }
   if (window.kvSync) kvSync.push();
@@ -84,7 +125,7 @@ function load() {
     const o = JSON.parse(raw);
     if (!o) return;
     // v4 换成新底图(1076x710)，坐标全部重测：v4 以下存档只保留标注，点位用新版数据
-    // v5 新增画箭头，旧存档箭头为空
+    // v5 新增画箭头，v6 新增可自定义颜色配置 colorDefs
     if (Number(o.v) >= 4 && Array.isArray(o.points) && o.points.length) {
       points = clonePoints(o.points);
     } else {
@@ -95,10 +136,11 @@ function load() {
     arrows = normalizeArrows(o.arrows);
     if (typeof o.title === 'string') title = o.title;
     if (Array.isArray(o.notice)) noticeLines = o.notice.map(String);
+    if (Array.isArray(o.colorDefs) && o.colorDefs.length) colorDefs = normalizeColors(o.colorDefs);
   } catch (e) { /* 忽略损坏存档 */ }
   if (needSave) {
     try {
-      localStorage.setItem(KEY, JSON.stringify({ v: 5, title, notice: noticeLines, points, marks, arrows }));
+      localStorage.setItem(KEY, JSON.stringify({ v: 6, title, notice: noticeLines, points, marks, arrows, colorDefs }));
     } catch (e) { /* 存储不可用 */ }
   }
 }
@@ -108,7 +150,7 @@ const kvSync = window.makeKVSync ? window.makeKVSync({
   key: 'canyon',
   debounceMs: 1200,
   pollMs: 30000,
-  collect: () => ({ v: 5, title, notice: noticeLines, points, marks, arrows }),
+  collect: () => ({ v: 6, title, notice: noticeLines, points, marks, arrows, colorDefs }),
   apply: o => {
     try {
       if (!o || !Array.isArray(o.points)) return;
@@ -117,6 +159,7 @@ const kvSync = window.makeKVSync ? window.makeKVSync({
       arrows = normalizeArrows(o.arrows);
       if (typeof o.title === 'string') title = o.title;
       if (Array.isArray(o.notice)) noticeLines = o.notice.map(String);
+      if (Array.isArray(o.colorDefs) && o.colorDefs.length) colorDefs = normalizeColors(o.colorDefs);
       renderAll();
     } catch (e) { /* 云端数据损坏 */ }
   },
@@ -158,13 +201,166 @@ function unlocked() { return !!(window.kvSync && kvSync.isUnlocked()); }
 function renderAll() {
   $('#titleText').textContent = title;
   $('#inNotice').value = noticeLines.join('\n');
+  renderColorPickers();
+  renderLegend();
   renderPoints();
   renderArrows();
   renderSide();
   renderList();
   renderPhases();
   renderStats();
+  renderColorAdmin();
 }
+/* 颜色选择控件：快捷上色栏 + 侧栏标记色，全部由 colorDefs 动态生成 */
+function renderColorPickers() {
+  const qb = $('#quickColorBar');
+  if (qb) {
+    qb.textContent = '';
+    const lab = document.createElement('span');
+    lab.className = 'qc-label'; lab.textContent = '圆标直接上色：';
+    qb.appendChild(lab);
+    colorDefs.forEach(c => {
+      const b = document.createElement('button');
+      b.type = 'button'; b.className = 'qc qc-custom' + (quickColor === c.key ? ' active' : '');
+      b.dataset.color = c.key; b.textContent = c.label;
+      b.title = '点击后直接点圆标上色（' + c.key + '）';
+      if (quickColor === c.key) b.style.color = c.hex;
+      b.addEventListener('click', () => {
+        quickColor = c.key; setEraseMode(false);
+        qb.querySelectorAll('.qc').forEach(x => {
+          x.classList.toggle('active', x === b);
+          x.style.color = x === b ? (hexOf(x.dataset.color) || '') : '';
+        });
+        toast('上色模式：' + c.label + ' · 直接点圆标上色' + (drawMode ? '（箭头也用这个颜色）' : ''));
+      });
+      qb.appendChild(b);
+    });
+    const off = document.createElement('button');
+    off.type = 'button'; off.className = 'qc qc-off' + (quickColor === '' ? ' active' : '');
+    off.dataset.color = ''; off.textContent = '关闭上色'; off.title = '退出直接上色模式';
+    off.addEventListener('click', () => {
+      quickColor = '';
+      qb.querySelectorAll('.qc').forEach(x => { x.classList.toggle('active', x === off); if (x !== off) x.style.color = ''; });
+      toast('已退出上色模式');
+    });
+    qb.appendChild(off);
+  }
+  const cg = $('#colorGrid');
+  if (cg) {
+    cg.textContent = '';
+    colorDefs.forEach(c => {
+      const b = document.createElement('button');
+      b.type = 'button'; b.className = 'color-opt';
+      b.dataset.color = c.key;
+      const sw = document.createElement('i'); sw.className = 'sw sw-custom'; sw.style.background = c.hex;
+      const tx = document.createElement('span'); tx.textContent = c.label;
+      b.append(sw, tx);
+      b.addEventListener('click', () => {
+        cg.querySelectorAll('.color-opt').forEach(x => x.classList.remove('active'));
+        b.classList.add('active');
+      });
+      cg.appendChild(b);
+    });
+  }
+}
+function renderLegend() {
+  const lb = $('#legendBar');
+  if (!lb) return;
+  lb.textContent = '';
+  colorDefs.forEach(c => {
+    const s = document.createElement('span');
+    const i = document.createElement('i'); i.className = 'lg lg-custom'; i.style.background = c.hex;
+    s.append(i, document.createTextNode(c.label));
+    lb.appendChild(s);
+  });
+}
+
+/* 颜色管理面板：改名 / 改色 / 增删；改动先进草稿，点「应用」才保存 */
+function renderColorAdmin() {
+  const rows = $('#colorAdminRows');
+  if (!rows) return;
+  if (!colorDraft) colorDraft = colorDefs.map(c => ({ ...c }));
+  rows.textContent = '';
+  colorDraft.forEach((c, i) => {
+    const used = Object.keys(marks).filter(id => marks[id] && marks[id].color === c.key).length;
+    const row = document.createElement('div'); row.className = 'ca-row';
+    const pick = document.createElement('input');
+    pick.type = 'color'; pick.className = 'ca-pick'; pick.value = c.hex; pick.title = '点击改颜色';
+    pick.addEventListener('input', e => { c.hex = e.target.value; const sw = row.querySelector('.ca-preview'); if (sw) sw.style.background = c.hex; });
+    const name = document.createElement('input');
+    name.type = 'text'; name.className = 'ca-name'; name.value = c.label; name.maxLength = 8;
+    name.placeholder = '队长名'; name.title = '圆标内显示的名字，最多 8 字';
+    name.addEventListener('input', e => { c.label = e.target.value; const t = row.querySelector('.ca-preview-label'); if (t) t.textContent = c.label || '颜色'; });
+    const prev = document.createElement('span'); prev.className = 'ca-preview';
+    prev.style.background = hexToRgba(c.hex, 0.9);
+    const prevLab = document.createElement('b'); prevLab.className = 'ca-preview-label'; prevLab.textContent = c.label || '颜色';
+    prev.appendChild(prevLab);
+    const cnt = document.createElement('span'); cnt.className = 'ca-used'; cnt.textContent = used + ' 处';
+    const del = document.createElement('button');
+    del.type = 'button'; del.className = 'btn mini danger'; del.textContent = '删除';
+    del.title = '删除该颜色（使用该颜色的标注将变为无颜色）';
+    del.addEventListener('click', () => removeColorDraft(i));
+    row.append(pick, name, prev, cnt, del);
+    rows.appendChild(row);
+  });
+  const btnDel = $('#btnColorResetDefault');
+  if (btnDel) btnDel.disabled = colorDraft.length === DEFAULT_COLORS.length && colorDraft.every((c, i) => c.key === DEFAULT_COLORS[i].key && c.hex === DEFAULT_COLORS[i].hex && c.label === DEFAULT_COLORS[i].label);
+}
+function removeColorDraft(i) {
+  if (!colorDraft || colorDraft.length <= 1) { toast('至少保留一种颜色'); return; }
+  const c = colorDraft[i];
+  const used = Object.keys(marks).filter(id => marks[id] && marks[id].color === c.key).length;
+  const msg = '删除颜色「' + (c.label || c.key) + '」？' + (used ? '\n有 ' + used + ' 条标注使用该颜色，删除后这些标注将变为无颜色。' : '');
+  if (!confirm(msg)) return;
+  colorDraft.splice(i, 1);
+  renderColorAdmin();
+}
+function addColorDraft() {
+  if (!colorDraft) colorDraft = colorDefs.map(c => ({ ...c }));
+  const usedHex = new Set(colorDraft.map(c => c.hex.toLowerCase()));
+  const hex = EXTRA_HEX.find(h => !usedHex.has(h.toLowerCase())) || ('#' + Math.floor(Math.random() * 0xffffff).toString(16).padStart(6, '0'));
+  colorDraft.push({ key: newColorKey(colorDraft), hex, label: '新颜色' + (colorDraft.length + 1) });
+  renderColorAdmin();
+  const rows = $('#colorAdminRows');
+  if (rows) { const last = rows.lastElementChild; if (last) { const n = last.querySelector('.ca-name'); if (n) { n.focus(); n.select(); } } }
+}
+function applyColorDraft() {
+  if (!colorDraft) return;
+  const list = [];
+  const seen = new Set();
+  colorDraft.forEach(c => {
+    let key = String(c.key || '').trim();
+    if (!key || seen.has(key)) key = newColorKey(list, seen);
+    seen.add(key);
+    const hex = /^#[0-9a-f]{6}$/i.test(c.hex || '') ? c.hex.toLowerCase() : '#8fa0ad';
+    const label = String(c.label || '').trim().slice(0, 8) || ('颜色' + (list.length + 1));
+    list.push({ key, hex, label });
+  });
+  const oldKeys = new Set(colorDefs.map(c => c.key));
+  const newKeys = new Set(list.map(c => c.key));
+  let cleared = 0;
+  Object.keys(marks).forEach(id => {
+    const m = marks[id];
+    if (m && oldKeys.has(m.color) && !newKeys.has(m.color)) { m.color = ''; cleared++; }
+  });
+  colorDefs = list;
+  colorDraft = null;
+  // 若被删除/改名的颜色正用于快捷上色或当前编辑，重置到安全态
+  if (quickColor && !newKeys.has(quickColor)) quickColor = '';
+  persist(); renderAll();
+  toast('颜色配置已保存' + (cleared ? '，' + cleared + ' 条标注已变为无颜色' : '') + '（解锁后同步云端）');
+}
+function cancelColorDraft() {
+  colorDraft = null;
+  renderColorAdmin();
+  toast('已取消修改');
+}
+function resetColorDraft() {
+  if (!confirm('恢复为默认 7 种颜色及名字？（尚未应用，不会立即影响标注）')) return;
+  colorDraft = DEFAULT_COLORS.map(c => ({ ...c }));
+  renderColorAdmin();
+}
+
 function renderStats() {
   const n = Object.keys(marks).filter(id => !isEmptyMark(marks[id])).length;
   $('#stats').textContent = points.length + ' 个建筑 · ' + n + ' 条标注';
@@ -184,14 +380,18 @@ function renderPoints() {
     const el = document.createElement('div');
     el.className = 'pin kind-' + (p.kind || 'castle') + (marked ? ' marked' : '') + (m && m.done ? ' done' : '') + (unlocked() ? ' drag-mode' : '');
     el.dataset.id = p.id;
-    if (marked) el.dataset.color = m.color || 'gray';
+    if (marked) {
+      el.dataset.color = m.color || 'gray';
+      const hex = hexOf(m.color);
+      if (hex) el.style.background = hexToRgba(hex, 0.88);
+    }
     el.style.left = (p.x / MAP_W * 100).toFixed(3) + '%';
     el.style.top = (p.y / MAP_H * 100).toFixed(3) + '%';
     el.title = p.label + ' · ' + (ZONE_NAMES[p.zone] || '') + (marked && m.text ? '\n' + m.text : '');
-    if (marked && m.color && MARK_LABEL[m.color]) {
+    if (marked && m.color && labelOf(m.color)) {
       const own = document.createElement('span');
       own.className = 'pin-owner';
-      const name = MARK_LABEL[m.color];
+      const name = labelOf(m.color);
       own.textContent = name;
       own.style.fontSize = (name.length >= 4 ? 7.5 : name.length === 3 ? 8.5 : 10) + 'px';
       el.appendChild(own);
@@ -285,7 +485,7 @@ function renderList() {
     const m = marks[p.id];
     if (!m || isEmptyMark(m)) return false;
     if (!q) return true;
-    return (p.label + ' ' + (ZONE_NAMES[p.zone] || '') + ' ' + m.text + ' ' + m.time + ' ' + (MARK_LABEL[m.color] || '')).toLowerCase().indexOf(q) >= 0;
+    return (p.label + ' ' + (ZONE_NAMES[p.zone] || '') + ' ' + m.text + ' ' + m.time + ' ' + (labelOf(m.color) || '')).toLowerCase().indexOf(q) >= 0;
   });
   rows.forEach(p => {
     const m = marks[p.id];
@@ -314,7 +514,9 @@ function renderList() {
     tr.appendChild(labelTd);
 
     tr.appendChild(td(ZONE_NAMES[p.zone] || ''));
-    tr.appendChild(td('<span class="tag-dot ' + (m.color || 'none') + '"></span>' + (MARK_LABEL[m.color] || '备注')));
+    const colorName = labelOf(m.color) || '备注';
+    const colorHex = hexOf(m.color) || '#5a6a75';
+    tr.appendChild(td('<span class="tag-dot" style="background:' + colorHex + '"></span>' + escapeHtml(colorName)));
     const textTd = td(escapeHtml(m.text).replace(/\n/g, '<br>') || '<span style="color:#5a6a75">—</span>', 'm-text');
     textTd.style.color = TEXT_COLOR_HEX[m.textColor] || TEXT_COLOR_HEX.red;
     tr.appendChild(textTd);
@@ -460,7 +662,7 @@ function exportCsv() {
     if (!m || isEmptyMark(m)) return;
     lines.push([
       q(p.label), q(ZONE_NAMES[p.zone] || ''), q(KIND_NAMES[p.kind] || ''),
-      q(MARK_LABEL[m.color] || '备注'),
+      q(labelOf(m.color) || '备注'),
       q(m.text), q(m.time), q(m.done ? '已完成' : '待处理'),
       Math.round(p.x), Math.round(p.y)
     ].join(','));
@@ -525,17 +727,16 @@ function drawExport(img) {
   });
 
   /* 标注气泡 */
-  const CCOLOR = MARK_HEX;
   points.forEach(p => {
     const m = marks[p.id];
     if (!m || isEmptyMark(m)) return;
     const x = p.x, y = headH + p.y;
-    const col = CCOLOR[m.color] || CCOLOR.gray;
+    const col = hexOf(m.color) || '#8fa0ad';
     ctx.beginPath(); ctx.arc(x, y, p.kind === 'core' ? 22 : 15, 0, Math.PI * 2);
     ctx.fillStyle = col; ctx.fill();
     ctx.lineWidth = 3; ctx.strokeStyle = '#fff'; ctx.stroke();
-    if (m.color && MARK_LABEL[m.color]) {
-      const name = MARK_LABEL[m.color];
+    if (m.color && labelOf(m.color)) {
+      const name = labelOf(m.color);
       const fs = name.length >= 4 ? 8 : name.length === 3 ? 9.5 : 11;
       ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
       ctx.font = '800 ' + fs + 'px ' + FONT;
@@ -671,6 +872,7 @@ async function refreshData() {
         points = clonePoints(p.points); marks = normalizeMarks(p.marks || {}); arrows = normalizeArrows(p.arrows);
         if (typeof p.title === 'string') title = p.title;
         if (Array.isArray(p.notice)) noticeLines = p.notice.map(String);
+        if (Array.isArray(p.colorDefs) && p.colorDefs.length) colorDefs = normalizeColors(p.colorDefs);
         renderAll();
         $('#btnUndoRefresh').hidden = false;
         alert('已更新为云端最新数据（' + fmtKVTime(row.updated_at, true) + '），可撤销');
@@ -692,6 +894,7 @@ async function refreshData() {
   points = clonePoints(data.points);
   if (data.marks) marks = normalizeMarks(data.marks);
   arrows = normalizeArrows(data.arrows);
+  if (Array.isArray(data.colorDefs) && data.colorDefs.length) colorDefs = normalizeColors(data.colorDefs);
   renderAll();
   $('#btnUndoRefresh').hidden = false;
   alert('已更新为最新内置数据（可撤销）');
@@ -732,26 +935,16 @@ $('#inNotice').addEventListener('input', e => { noticeLines = e.target.value.spl
 $('#btnSaveMark').addEventListener('click', saveMark);
 $('#btnClearMark').addEventListener('click', clearMark);
 $('#btnCloseSide').addEventListener('click', () => { selectedId = null; renderSide(); renderPoints(); });
-document.querySelectorAll('.color-opt').forEach(b => b.addEventListener('click', () => {
-  document.querySelectorAll('.color-opt').forEach(x => x.classList.remove('active'));
-  b.classList.add('active');
-}));
 function setEraseMode(on) {
   eraseMode = !!on;
   $('#btnErase').classList.toggle('active', eraseMode);
   $('#mapWrap').classList.toggle('erase-mode', eraseMode);
   if (eraseMode) {
     quickColor = '';
-    document.querySelectorAll('#quickColorBar .qc').forEach(x => x.classList.toggle('active', !x.dataset.color));
+    document.querySelectorAll('#quickColorBar .qc').forEach(x => { x.classList.toggle('active', !x.dataset.color); if (x.dataset.color) x.style.color = ''; });
     setDrawMode(false);
   }
 }
-document.querySelectorAll('#quickColorBar .qc').forEach(b => b.addEventListener('click', () => {
-  quickColor = b.dataset.color || '';
-  document.querySelectorAll('#quickColorBar .qc').forEach(x => x.classList.toggle('active', x === b));
-  if (quickColor) setEraseMode(false);
-  toast(quickColor ? '上色模式：直接点圆标即可上色' + (drawMode ? '；箭头也会用这个颜色' : '') : '已退出上色模式');
-}));
 $('#btnErase').addEventListener('click', () => {
   setEraseMode(!eraseMode);
   toast(eraseMode ? '快速清除：直接点圆标即可删除标注（无需确认），再点一次退出' : '已退出快速清除');
@@ -787,7 +980,7 @@ mapWrap.addEventListener('pointerdown', e => {
   if (!drawMode || e.button !== 0) return;
   e.preventDefault();
   const p = mapCoords(e);
-  drawing = { x1: p.x, y1: p.y, x2: p.x, y2: p.y, color: quickColor ? (MARK_HEX[quickColor] || '#ff5b5b') : '#ff5b5b' };
+  drawing = { x1: p.x, y1: p.y, x2: p.x, y2: p.y, color: quickColor ? (hexOf(quickColor) || '#ff5b5b') : '#ff5b5b' };
   renderArrows();
 });
 mapWrap.addEventListener('pointermove', e => {
@@ -834,6 +1027,10 @@ $('#btnExportCsv').addEventListener('click', exportCsv);
 $('#btnExport').addEventListener('click', exportImage);
 $('#btnRefreshData').addEventListener('click', refreshData);
 $('#btnUndoRefresh').addEventListener('click', undoRefresh);
+if ($('#btnColorAdd')) $('#btnColorAdd').addEventListener('click', addColorDraft);
+if ($('#btnColorApply')) $('#btnColorApply').addEventListener('click', applyColorDraft);
+if ($('#btnColorCancel')) $('#btnColorCancel').addEventListener('click', cancelColorDraft);
+if ($('#btnColorResetDefault')) $('#btnColorResetDefault').addEventListener('click', resetColorDraft);
 $('#btnClearAll').addEventListener('click', () => {
   if (!Object.keys(marks).length) { toast('暂无标注'); return; }
   if (!confirm('确定清空全部 ' + Object.keys(marks).length + ' 条标注？此操作不可撤销（除非重新更新数据）。')) return;
