@@ -653,6 +653,9 @@ function renderArrows() {
 function renderNotes() {
   const layer = $('#pointsLayer');
   if (!layer) return;
+  // 先清掉旧气泡再重建：本函数会被点击气泡/删除等场景单独调用，
+  // 若不清空会往 pointsLayer 里重复追加同一条提醒（pin 由 renderPoints 负责，不能整层清空）
+  layer.querySelectorAll('.free-note').forEach(x => x.remove());
   notes.forEach(n => {
     const el = document.createElement('div');
     el.className = 'free-note' + (selectedNoteId === n.id ? ' selected' : '');
