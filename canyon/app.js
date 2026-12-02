@@ -659,20 +659,49 @@ function renderNotes() {
     el.dataset.id = n.id;
     el.style.left = (n.x / MAP_W * 100).toFixed(3) + '%';
     el.style.top = (n.y / MAP_H * 100).toFixed(3) + '%';
-    const dot = document.createElement('span');
-    dot.className = 'fn-dot'; dot.textContent = '📌';
     const hex = hexOf(n.color);
-    if (hex) dot.style.background = hexToRgba(hex, 0.92);
-    el.appendChild(dot);
-    if (n.text) {
-      const tip = document.createElement('span');
-      tip.className = 'fn-note';
-      tip.style.color = TEXT_COLOR_HEX[n.textColor] || TEXT_COLOR_HEX.red;
-      tip.textContent = n.text;
-      el.appendChild(tip);
-    }
+    const tip = document.createElement('span');
+    tip.className = 'fn-note';
+    tip.style.color = TEXT_COLOR_HEX[n.textColor] || TEXT_COLOR_HEX.red;
+    if (hex) tip.style.borderLeftColor = hex;
+    tip.textContent = n.text || '（空提醒）';
+    el.appendChild(tip);
+    /* 普通模式下拖动气泡可直接改显示位置；点击（未拖动）仍打开编辑 */
+    let dragging = false, sx = 0, sy = 0, ox = 0, oy = 0;
+    el.addEventListener('pointerdown', e => {
+      if (eraseMode || noteMode || drawMode || quickColor || e.button !== 0) return;
+      e.stopPropagation();
+      dragging = true; el._didDrag = false;
+      sx = e.clientX; sy = e.clientY; ox = n.x; oy = n.y;
+      try { el.setPointerCapture(e.pointerId); } catch (err) { /* 合成事件无指针捕获 */ }
+    });
+    el.addEventListener('pointermove', e => {
+      if (!dragging) return;
+      const dx = e.clientX - sx, dy = e.clientY - sy;
+      if (Math.abs(dx) + Math.abs(dy) > 3) el._didDrag = true;
+      const rect = $('#mapWrap').getBoundingClientRect();
+      n.x = Math.max(0, Math.min(MAP_W, ox + dx / rect.width * MAP_W));
+      n.y = Math.max(0, Math.min(MAP_H, oy + dy / rect.height * MAP_H));
+      el.style.left = (n.x / MAP_W * 100).toFixed(3) + '%';
+      el.style.top = (n.y / MAP_H * 100).toFixed(3) + '%';
+    });
+    const endDrag = () => {
+      if (!dragging) return;
+      dragging = false;
+      if (el._didDrag) {
+        persist();
+        if (selectedNoteId === n.id) {
+          const pos = $('#notePos');
+          if (pos) pos.textContent = '坐标 ' + Math.round(n.x) + ', ' + Math.round(n.y);
+        }
+        toast('已移动自由提醒');
+      }
+    };
+    el.addEventListener('pointerup', endDrag);
+    el.addEventListener('pointercancel', endDrag);
     el.addEventListener('click', e => {
       e.stopPropagation();
+      if (el._didDrag) { el._didDrag = false; return; }
       if (eraseMode) {
         notes = notes.filter(x => x.id !== n.id);
         if (selectedNoteId === n.id) selectedNoteId = '';
@@ -1009,43 +1038,35 @@ function drawExport(img) {
     }
   });
 
-  /* 自由提醒：地图任意位置的独立提醒 */
+  /* 自由提醒：只画文字气泡，坐标即气泡中心（与页面拖动定位一致） */
+  ctx.font = '800 13px ' + FONT;
   notes.forEach(n => {
+    if (!n.text) return;
     const x = n.x, y = headH + n.y;
     const col = hexOf(n.color) || '#ffd065';
-    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-    ctx.beginPath(); ctx.arc(x, y, 11, 0, Math.PI * 2);
-    ctx.fillStyle = col; ctx.fill();
-    ctx.lineWidth = 2.5; ctx.strokeStyle = '#fff'; ctx.stroke();
-    ctx.font = '800 12px ' + FONT; ctx.fillStyle = '#fff';
+    const lineH = 17, maxW = 190, lines = [];
+    String(n.text).split(/\r?\n/).forEach(raw => {
+      const s = raw.trim();
+      if (!s) { lines.push(''); return; }
+      let cur = '';
+      for (const ch of s) {
+        if (cur && ctx.measureText(cur + ch).width > maxW) { lines.push(cur); cur = ch; }
+        else cur += ch;
+      }
+      lines.push(cur);
+    });
+    ctx.textAlign = 'left'; ctx.textBaseline = 'top';
+    const w = Math.max(24, ...lines.map(l => ctx.measureText(l).width));
+    const bw = w + 14, bh = lines.length * lineH + 10;
+    const bx = Math.max(6, Math.min(W - bw - 6, x - bw / 2));
+    const by = Math.max(headH + 6, Math.min(headH + mapH - bh - 6, y - bh / 2));
+    ctx.fillStyle = 'rgba(8,16,24,.88)'; ctx.fillRect(bx, by, bw, bh);
+    ctx.fillStyle = col; ctx.fillRect(bx, by, 3, bh);
     ctx.shadowColor = 'rgba(0,0,0,.85)'; ctx.shadowBlur = 3;
-    ctx.fillText('!', x, y + .5);
+    ctx.fillStyle = TEXT_COLOR_HEX[n.textColor] || TEXT_COLOR_HEX.red;
+    lines.forEach((l, i) => ctx.fillText(l, bx + 8, by + 5 + i * lineH));
     ctx.shadowBlur = 0; ctx.shadowColor = 'transparent';
-    if (n.text) {
-      const lineH = 17, maxW = 190, lines = [];
-      String(n.text).split(/\r?\n/).forEach(raw => {
-        const s = raw.trim();
-        if (!s) { lines.push(''); return; }
-        let cur = '';
-        for (const ch of s) {
-          if (cur && ctx.measureText(cur + ch).width > maxW) { lines.push(cur); cur = ch; }
-          else cur += ch;
-        }
-        lines.push(cur);
-      });
-      const w = Math.max(24, ...lines.map(l => ctx.measureText(l).width));
-      const bx = Math.max(6, Math.min(W - w - 16, x - w / 2));
-      const by = y + 16;
-      const bh = lines.length * lineH + 8;
-      ctx.fillStyle = 'rgba(8,16,24,.86)'; ctx.fillRect(bx, by, w + 12, bh);
-      ctx.fillStyle = col; ctx.fillRect(bx, by, 3, bh);
-      ctx.shadowColor = 'rgba(0,0,0,.85)'; ctx.shadowBlur = 3;
-      ctx.fillStyle = TEXT_COLOR_HEX[n.textColor] || TEXT_COLOR_HEX.red;
-      ctx.textAlign = 'left'; ctx.textBaseline = 'top';
-      lines.forEach((l, i) => ctx.fillText(l, bx + 7, by + 4 + i * lineH));
-      ctx.shadowBlur = 0; ctx.shadowColor = 'transparent';
-      ctx.textBaseline = 'middle';
-    }
+    ctx.textBaseline = 'middle';
   });
 
   /* 峡谷会战阶段与积分规则 */
