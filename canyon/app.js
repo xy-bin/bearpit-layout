@@ -666,13 +666,18 @@ function renderNotes() {
     if (hex) tip.style.borderLeftColor = hex;
     tip.textContent = n.text || '（空提醒）';
     el.appendChild(tip);
-    /* 普通模式下拖动气泡可直接改显示位置；点击（未拖动）仍打开编辑 */
-    let dragging = false, sx = 0, sy = 0, ox = 0, oy = 0;
+    /* 普通模式下拖动气泡可直接改显示位置；点击（未拖动）仍打开编辑
+       边界：按气泡实际尺寸留出边距，保证整块气泡不被地图裁掉；触边给视觉提示 */
+    let dragging = false, sx = 0, sy = 0, ox = 0, oy = 0, halfW = 0, halfH = 0, atEdge = false;
     el.addEventListener('pointerdown', e => {
       if (eraseMode || noteMode || drawMode || quickColor || e.button !== 0) return;
       e.stopPropagation();
-      dragging = true; el._didDrag = false;
+      dragging = true; el._didDrag = false; atEdge = false;
       sx = e.clientX; sy = e.clientY; ox = n.x; oy = n.y;
+      const mapRect = $('#mapWrap').getBoundingClientRect();
+      const r = el.getBoundingClientRect();
+      halfW = Math.min(MAP_W / 2 - 2, r.width / Math.max(1, mapRect.width) * MAP_W / 2 + 4);
+      halfH = Math.min(MAP_H / 2 - 2, r.height / Math.max(1, mapRect.height) * MAP_H / 2 + 4);
       try { el.setPointerCapture(e.pointerId); } catch (err) { /* 合成事件无指针捕获 */ }
     });
     el.addEventListener('pointermove', e => {
@@ -680,10 +685,15 @@ function renderNotes() {
       const dx = e.clientX - sx, dy = e.clientY - sy;
       if (Math.abs(dx) + Math.abs(dy) > 3) el._didDrag = true;
       const rect = $('#mapWrap').getBoundingClientRect();
-      n.x = Math.max(0, Math.min(MAP_W, ox + dx / rect.width * MAP_W));
-      n.y = Math.max(0, Math.min(MAP_H, oy + dy / rect.height * MAP_H));
+      const wantX = ox + dx / rect.width * MAP_W;
+      const wantY = oy + dy / rect.height * MAP_H;
+      const nx = Math.max(halfW, Math.min(MAP_W - halfW, wantX));
+      const ny = Math.max(halfH, Math.min(MAP_H - halfH, wantY));
+      atEdge = Math.abs(nx - wantX) > 1 || Math.abs(ny - wantY) > 1;
+      n.x = nx; n.y = ny;
       el.style.left = (n.x / MAP_W * 100).toFixed(3) + '%';
       el.style.top = (n.y / MAP_H * 100).toFixed(3) + '%';
+      el.classList.toggle('at-edge', atEdge);
     });
     const endDrag = () => {
       if (!dragging) return;
@@ -692,9 +702,9 @@ function renderNotes() {
         persist();
         if (selectedNoteId === n.id) {
           const pos = $('#notePos');
-          if (pos) pos.textContent = '坐标 ' + Math.round(n.x) + ', ' + Math.round(n.y);
+          if (pos) pos.textContent = '坐标 ' + Math.round(n.x) + ', ' + Math.round(n.y) + (atEdge ? ' · 已贴边' : '');
         }
-        toast('已移动自由提醒');
+        toast(atEdge ? '已贴到地图边缘 · 气泡自动留出边距，不会被截断' : '已移动自由提醒');
       }
     };
     el.addEventListener('pointerup', endDrag);
@@ -1044,7 +1054,7 @@ function drawExport(img) {
     if (!n.text) return;
     const x = n.x, y = headH + n.y;
     const col = hexOf(n.color) || '#ffd065';
-    const lineH = 17, maxW = 190, lines = [];
+    const lineH = 17, maxW = 171, lines = [];
     String(n.text).split(/\r?\n/).forEach(raw => {
       const s = raw.trim();
       if (!s) { lines.push(''); return; }
