@@ -50,6 +50,15 @@ body {
 }
 .card-title { display: flex; align-items: center; gap: 9px; margin-bottom: 12px; }
 .card-title h3 { font-size: 15px; font-weight: 650; letter-spacing: .5px; }
+.card-title h3.editable-title { cursor: text; border-bottom: 1px dashed transparent; padding: 1px 3px; margin-left: -3px; transition: .15s; }
+.card-title h3.editable-title:hover { border-bottom-color: rgba(240,195,74,.6); background: rgba(240,195,74,.06); }
+.card-title .title-input {
+  font-size: 15px; font-weight: 650; letter-spacing: .5px;
+  color: var(--txt); background: rgba(0,0,0,.28);
+  border: 1px solid rgba(240,195,74,.6); border-radius: 6px;
+  padding: 3px 8px; outline: none; min-width: 260px; max-width: 100%;
+  box-shadow: 0 0 0 2px rgba(240,195,74,.12);
+}
 .dot { width: 8px; height: 8px; border-radius: 50%; flex: 0 0 8px; }
 .dot.gold { background: var(--gold); box-shadow: 0 0 8px rgba(240,195,74,.6); }
 .dot.teal { background: var(--teal); box-shadow: 0 0 8px rgba(86,200,232,.6); }

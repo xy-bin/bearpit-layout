@@ -71,6 +71,28 @@ function hexToRgba(hex, a) {
   return 'rgba(' + ((n >> 16) & 255) + ',' + ((n >> 8) & 255) + ',' + (n & 255) + ',' + a + ')';
 }
 
+/* 标题编辑：点击标题切换输入框，回车/失焦保存，Esc 取消 */
+function beginTitleEdit() {
+  const h = $('#titleText'), inp = $('#inTitle');
+  if (!h || !inp) return;
+  h.hidden = true; inp.hidden = false;
+  inp.value = title; inp.focus(); inp.select();
+}
+function commitTitle() {
+  const h = $('#titleText'), inp = $('#inTitle');
+  if (!h || !inp || inp.hidden) return;
+  const v = inp.value.trim().slice(0, 60);
+  if (v && v !== title) { title = v; persist(); }
+  inp.hidden = true; h.hidden = false;
+  h.textContent = title;
+}
+function cancelTitle() {
+  const h = $('#titleText'), inp = $('#inTitle');
+  if (!inp || inp.hidden) return;
+  inp.value = title;
+  inp.hidden = true; if (h) h.hidden = false;
+}
+
 function canonicalLabel(p) {
   const id = String(p.id || '');
   if (/^r\d+$/i.test(id)) return 'F' + id.slice(1);
@@ -200,6 +222,7 @@ function unlocked() { return !!(window.kvSync && kvSync.isUnlocked()); }
 /* ============ 渲染 ============ */
 function renderAll() {
   $('#titleText').textContent = title;
+  $('#inTitle').value = title;
   $('#inNotice').value = noticeLines.join('\n');
   renderColorPickers();
   renderLegend();
@@ -932,6 +955,12 @@ function toast(msg) {
 
 /* ============ 事件绑定 ============ */
 $('#inNotice').addEventListener('input', e => { noticeLines = e.target.value.split('\n').map(s => s.trim()).filter(Boolean); persist(); });
+$('#titleText').addEventListener('click', beginTitleEdit);
+$('#inTitle').addEventListener('blur', commitTitle);
+$('#inTitle').addEventListener('keydown', e => {
+  if (e.key === 'Enter') { e.preventDefault(); commitTitle(); }
+  else if (e.key === 'Escape') { e.preventDefault(); cancelTitle(); }
+});
 $('#btnSaveMark').addEventListener('click', saveMark);
 $('#btnClearMark').addEventListener('click', clearMark);
 $('#btnCloseSide').addEventListener('click', () => { selectedId = null; renderSide(); renderPoints(); });
