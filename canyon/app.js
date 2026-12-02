@@ -27,12 +27,15 @@ let colorDraft = null;
 let points = clonePoints(DEF.points);
 let marks = normalizeMarks(DEF.marks || {});
 let arrows = normalizeArrows(DEF.arrows);
+let notes = normalizeNotes(DEF.notes);
 let title = DEF.title || '峡谷会战 · 部署提醒标注';
 let noticeLines = Array.isArray(DEF.notice) ? DEF.notice.slice() : (DEF.notice ? String(DEF.notice).split('\n') : []);
 let selectedId = null;
 let quickColor = '';
 let drawMode = false;
 let eraseMode = false;
+let noteMode = false;
+let selectedNoteId = '';
 let drawing = null;
 let currentTextColor = 'red';
 let activeZone = 'all';
@@ -85,6 +88,7 @@ function normalizePlans(list) {
       name: String(p.name || '').trim().slice(0, 24) || '未命名方案',
       marks: normalizeMarks(p.marks || {}),
       arrows: normalizeArrows(p.arrows),
+      notes: normalizeNotes(p.notes),
       colorDefs: normalizeColors(p.colorDefs),
       title: typeof p.title === 'string' ? p.title : '',
       notice: Array.isArray(p.notice) ? p.notice.map(String) : [],
@@ -105,6 +109,7 @@ function snapshotPlan() {
   return {
     marks: JSON.parse(JSON.stringify(marks)),
     arrows: JSON.parse(JSON.stringify(arrows)),
+    notes: JSON.parse(JSON.stringify(notes)),
     colorDefs: JSON.parse(JSON.stringify(colorDefs)),
     title: title,
     notice: noticeLines.slice()
@@ -171,11 +176,12 @@ function loadPlan(id) {
   if (!confirm('切换到方案「' + p.name + '」？\n\n当前工作区（' + curN + ' 条标注）将被替换为该方案（' + planMarkCount(p) + ' 条标注）。\n如要保留当前布置，请先点「另存为方案」。')) return;
   marks = normalizeMarks(JSON.parse(JSON.stringify(p.marks)));
   arrows = normalizeArrows(p.arrows);
+  notes = normalizeNotes(p.notes);
   colorDefs = normalizeColors(p.colorDefs);
   title = p.title;
   noticeLines = p.notice.slice();
   activePlanId = p.id;
-  selectedId = null; selectedIds.clear(); quickColor = ''; colorDraft = null;
+  selectedId = null; selectedNoteId = ''; selectedIds.clear(); quickColor = ''; colorDraft = null;
   persist(); renderAll();
   toast('已切换到「' + p.name + '」');
 }
@@ -261,6 +267,19 @@ function normalizeArrows(list) {
     color: /^#[0-9a-f]{6}$/i.test(a.color || '') ? a.color : '#ff5b5b'
   })).filter(a => Math.hypot(a.x2 - a.x1, a.y2 - a.y1) > 8);
 }
+/* 自由提醒：不绑定建筑点，可放在地图任意位置 */
+function newNoteId() { return 'f' + Date.now().toString(36) + Math.floor(Math.random() * 1e4).toString(36); }
+function normalizeNotes(list) {
+  return (Array.isArray(list) ? list : []).filter(n => n && typeof n === 'object').map((n, i) => ({
+    id: String(n.id || '').trim() || ('fn' + i),
+    x: Math.max(0, Math.min(MAP_W, Number(n.x) || 0)),
+    y: Math.max(0, Math.min(MAP_H, Number(n.y) || 0)),
+    text: String(n.text == null ? '' : n.text).slice(0, 200),
+    color: colorDefs.some(c => c.key === n.color) ? n.color : '',
+    textColor: TEXT_COLORS.indexOf(n.textColor) >= 0 ? n.textColor : 'red'
+  }));
+}
+function findNote(id) { return notes.find(n => n.id === id) || null; }
 function isEmptyMark(m) {
   return !m || (!m.text && !m.time && !m.done && !m.color);
 }
@@ -271,7 +290,7 @@ const $ = s => document.querySelector(s);
 function persist() {
   try {
     localStorage.setItem(KEY, JSON.stringify({
-      v: 7, title, notice: noticeLines, points, marks, arrows, colorDefs, plans, activePlanId
+      v: 8, title, notice: noticeLines, points, marks, arrows, notes, colorDefs, plans, activePlanId
     }));
   } catch (e) { /* 存储不可用 */ }
   if (window.kvSync) kvSync.push();
@@ -284,7 +303,7 @@ function load() {
     const o = JSON.parse(raw);
     if (!o) return;
     // v4 换成新底图(1076x710)，坐标全部重测：v4 以下存档只保留标注，点位用新版数据
-    // v5 新增画箭头，v6 新增可自定义颜色配置 colorDefs，v7 新增方案 plans
+    // v5 新增画箭头，v6 新增 colorDefs，v7 新增 plans，v8 新增自由提醒 notes
     if (Number(o.v) >= 4 && Array.isArray(o.points) && o.points.length) {
       points = clonePoints(o.points);
     } else {
@@ -293,6 +312,7 @@ function load() {
     }
     if (o.marks) marks = normalizeMarks(o.marks);
     arrows = normalizeArrows(o.arrows);
+    notes = normalizeNotes(o.notes);
     if (typeof o.title === 'string') title = o.title;
     if (Array.isArray(o.notice)) noticeLines = o.notice.map(String);
     if (Array.isArray(o.colorDefs) && o.colorDefs.length) colorDefs = normalizeColors(o.colorDefs);
@@ -302,7 +322,7 @@ function load() {
   } catch (e) { /* 忽略损坏存档 */ }
   if (needSave) {
     try {
-      localStorage.setItem(KEY, JSON.stringify({ v: 7, title, notice: noticeLines, points, marks, arrows, colorDefs, plans, activePlanId }));
+      localStorage.setItem(KEY, JSON.stringify({ v: 8, title, notice: noticeLines, points, marks, arrows, notes, colorDefs, plans, activePlanId }));
     } catch (e) { /* 存储不可用 */ }
   }
 }
@@ -312,13 +332,14 @@ const kvSync = window.makeKVSync ? window.makeKVSync({
   key: 'canyon',
   debounceMs: 1200,
   pollMs: 30000,
-  collect: () => ({ v: 7, title, notice: noticeLines, points, marks, arrows, colorDefs, plans, activePlanId }),
+  collect: () => ({ v: 8, title, notice: noticeLines, points, marks, arrows, notes, colorDefs, plans, activePlanId }),
   apply: o => {
     try {
       if (!o || !Array.isArray(o.points)) return;
       points = Number(o.v) >= 4 ? clonePoints(o.points) : clonePoints(DEF.points);
       marks = normalizeMarks(o.marks || {});
       arrows = normalizeArrows(o.arrows);
+      notes = normalizeNotes(o.notes);
       if (typeof o.title === 'string') title = o.title;
       if (Array.isArray(o.notice)) noticeLines = o.notice.map(String);
       if (Array.isArray(o.colorDefs) && o.colorDefs.length) colorDefs = normalizeColors(o.colorDefs);
@@ -371,7 +392,9 @@ function renderAll() {
   renderLegend();
   renderPoints();
   renderArrows();
+  renderNotes();
   renderSide();
+  renderNoteEditor();
   renderList();
   renderPhases();
   renderStats();
@@ -412,8 +435,9 @@ function renderColorPickers() {
     });
     qb.appendChild(off);
   }
-  const cg = $('#colorGrid');
-  if (cg) {
+  const fillColorGrid = sel => {
+    const cg = $(sel);
+    if (!cg) return;
     cg.textContent = '';
     colorDefs.forEach(c => {
       const b = document.createElement('button');
@@ -428,7 +452,9 @@ function renderColorPickers() {
       });
       cg.appendChild(b);
     });
-  }
+  };
+  fillColorGrid('#colorGrid');
+  fillColorGrid('#noteColorGrid');
 }
 function renderLegend() {
   const lb = $('#legendBar');
@@ -545,7 +571,7 @@ function renderPoints() {
     const m = marks[p.id];
     const marked = !!m && !isEmptyMark(m);
     const el = document.createElement('div');
-    el.className = 'pin kind-' + (p.kind || 'castle') + (marked ? ' marked' : '') + (m && m.done ? ' done' : '') + (unlocked() ? ' drag-mode' : '');
+    el.className = 'pin kind-' + (p.kind || 'castle') + (marked ? ' marked' : '') + (m && m.done ? ' done' : '');
     el.dataset.id = p.id;
     if (marked) {
       el.dataset.color = m.color || 'gray';
@@ -570,7 +596,6 @@ function renderPoints() {
       tip.textContent = m.text;
       el.appendChild(tip);
     }
-    bindPinDrag(el, p);
     el.addEventListener('click', e => {
       if (el._didDrag) { el._didDrag = false; return; }
       e.stopPropagation();
@@ -623,6 +648,63 @@ function renderArrows() {
     path.setAttribute('opacity', drawing && i === all.length - 1 ? '0.85' : '0.95');
     svg.appendChild(path);
   });
+}
+/* 自由提醒：地图任意位置的独立提醒，不绑定建筑点 */
+function renderNotes() {
+  const layer = $('#pointsLayer');
+  if (!layer) return;
+  notes.forEach(n => {
+    const el = document.createElement('div');
+    el.className = 'free-note' + (selectedNoteId === n.id ? ' selected' : '');
+    el.dataset.id = n.id;
+    el.style.left = (n.x / MAP_W * 100).toFixed(3) + '%';
+    el.style.top = (n.y / MAP_H * 100).toFixed(3) + '%';
+    const dot = document.createElement('span');
+    dot.className = 'fn-dot'; dot.textContent = '📌';
+    const hex = hexOf(n.color);
+    if (hex) dot.style.background = hexToRgba(hex, 0.92);
+    el.appendChild(dot);
+    if (n.text) {
+      const tip = document.createElement('span');
+      tip.className = 'fn-note';
+      tip.style.color = TEXT_COLOR_HEX[n.textColor] || TEXT_COLOR_HEX.red;
+      tip.textContent = n.text;
+      el.appendChild(tip);
+    }
+    el.addEventListener('click', e => {
+      e.stopPropagation();
+      if (eraseMode) {
+        notes = notes.filter(x => x.id !== n.id);
+        if (selectedNoteId === n.id) selectedNoteId = '';
+        persist(); renderAll(); toast('已清除自由提醒');
+        return;
+      }
+      if (quickColor) {
+        n.color = quickColor;
+        persist(); renderAll(); toast('已给自由提醒上色');
+        return;
+      }
+      if (drawMode || noteMode) return;
+      selectedNoteId = n.id; selectedId = null;
+      renderNotes(); renderSide(); renderNoteEditor();
+    });
+    layer.appendChild(el);
+  });
+}
+function renderNoteEditor() {
+  const ed = $('#noteEditor');
+  if (!ed) return;
+  const n = findNote(selectedNoteId);
+  if (!n) { ed.hidden = true; return; }
+  ed.hidden = false;
+  const empty = $('#sideEmpty'), side = $('#sideEditor');
+  if (empty) empty.hidden = true;
+  if (side) side.hidden = true;
+  $('#notePos').textContent = '坐标 ' + Math.round(n.x) + ', ' + Math.round(n.y);
+  $('#inNoteText').value = n.text;
+  $('#inNoteText').style.color = TEXT_COLOR_HEX[n.textColor] || TEXT_COLOR_HEX.red;
+  document.querySelectorAll('#noteColorGrid .color-opt').forEach(b => b.classList.toggle('active', b.dataset.color === (n.color || '')));
+  document.querySelectorAll('.note-text-color-opt').forEach(b => b.classList.toggle('active', b.dataset.color === n.textColor));
 }
 function renderSide() {
   const p = points.find(x => x.id === selectedId);
@@ -778,36 +860,7 @@ function clearMark() {
   persist(); renderAll();
 }
 
-/* ============ 点位拖拽校准（仅管理员） ============ */
-function bindPinDrag(el, p) {
-  let dragging = false, sx = 0, sy = 0, ox = 0, oy = 0;
-  el.addEventListener('pointerdown', e => {
-    if (!unlocked()) return;
-    dragging = true; el._didDrag = false;
-    sx = e.clientX; sy = e.clientY; ox = p.x; oy = p.y;
-    el.setPointerCapture(e.pointerId);
-    el.classList.add('dragging');
-    e.preventDefault();
-  });
-  el.addEventListener('pointermove', e => {
-    if (!dragging) return;
-    const dx = e.clientX - sx, dy = e.clientY - sy;
-    if (Math.abs(dx) + Math.abs(dy) > 3) el._didDrag = true;
-    const rect = $('#mapWrap').getBoundingClientRect();
-    p.x = Math.max(0, Math.min(MAP_W, ox + dx / rect.width * MAP_W));
-    p.y = Math.max(0, Math.min(MAP_H, oy + dy / rect.height * MAP_H));
-    el.style.left = (p.x / MAP_W * 100).toFixed(3) + '%';
-    el.style.top = (p.y / MAP_H * 100).toFixed(3) + '%';
-  });
-  const end = () => {
-    if (!dragging) return;
-    dragging = false;
-    el.classList.remove('dragging');
-    if (el._didDrag) { persist(); }
-  };
-  el.addEventListener('pointerup', end);
-  el.addEventListener('pointercancel', end);
-}
+/* 点位已固定为当前坐标：不再提供拖拽校准，避免误改；存档/KV 仍保留 points 供多端一致 */
 
 /* ============ 导出 CSV ============ */
 function timeStamp(d) {
@@ -832,6 +885,12 @@ function exportCsv() {
       q(labelOf(m.color) || '备注'),
       q(m.text), q(m.time), q(m.done ? '已完成' : '待处理'),
       Math.round(p.x), Math.round(p.y)
+    ].join(','));
+  });
+  notes.forEach(n => {
+    lines.push([
+      q('自由提醒'), q(''), q(''), q(labelOf(n.color) || '提醒'),
+      q(n.text), q(''), q('待处理'), Math.round(n.x), Math.round(n.y)
     ].join(','));
   });
   download('峡谷会战部署标注_' + timeStamp() + '.csv', '\uFEFF' + lines.join('\r\n'), 'text/csv;charset=utf-8');
@@ -950,6 +1009,45 @@ function drawExport(img) {
     }
   });
 
+  /* 自由提醒：地图任意位置的独立提醒 */
+  notes.forEach(n => {
+    const x = n.x, y = headH + n.y;
+    const col = hexOf(n.color) || '#ffd065';
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.beginPath(); ctx.arc(x, y, 11, 0, Math.PI * 2);
+    ctx.fillStyle = col; ctx.fill();
+    ctx.lineWidth = 2.5; ctx.strokeStyle = '#fff'; ctx.stroke();
+    ctx.font = '800 12px ' + FONT; ctx.fillStyle = '#fff';
+    ctx.shadowColor = 'rgba(0,0,0,.85)'; ctx.shadowBlur = 3;
+    ctx.fillText('!', x, y + .5);
+    ctx.shadowBlur = 0; ctx.shadowColor = 'transparent';
+    if (n.text) {
+      const lineH = 17, maxW = 190, lines = [];
+      String(n.text).split(/\r?\n/).forEach(raw => {
+        const s = raw.trim();
+        if (!s) { lines.push(''); return; }
+        let cur = '';
+        for (const ch of s) {
+          if (cur && ctx.measureText(cur + ch).width > maxW) { lines.push(cur); cur = ch; }
+          else cur += ch;
+        }
+        lines.push(cur);
+      });
+      const w = Math.max(24, ...lines.map(l => ctx.measureText(l).width));
+      const bx = Math.max(6, Math.min(W - w - 16, x - w / 2));
+      const by = y + 16;
+      const bh = lines.length * lineH + 8;
+      ctx.fillStyle = 'rgba(8,16,24,.86)'; ctx.fillRect(bx, by, w + 12, bh);
+      ctx.fillStyle = col; ctx.fillRect(bx, by, 3, bh);
+      ctx.shadowColor = 'rgba(0,0,0,.85)'; ctx.shadowBlur = 3;
+      ctx.fillStyle = TEXT_COLOR_HEX[n.textColor] || TEXT_COLOR_HEX.red;
+      ctx.textAlign = 'left'; ctx.textBaseline = 'top';
+      lines.forEach((l, i) => ctx.fillText(l, bx + 7, by + 4 + i * lineH));
+      ctx.shadowBlur = 0; ctx.shadowColor = 'transparent';
+      ctx.textBaseline = 'middle';
+    }
+  });
+
   /* 峡谷会战阶段与积分规则 */
   if (phases.length) {
     const rulesY = headH + mapH;
@@ -1036,7 +1134,7 @@ async function refreshData() {
           '· ' + p.points.length + ' 个建筑 · ' + nm + ' 条标注' +
           '\n\n当前内容将被替换，可点「撤销更新」恢复。继续？')) return;
         backup();
-        points = clonePoints(p.points); marks = normalizeMarks(p.marks || {}); arrows = normalizeArrows(p.arrows);
+        points = clonePoints(p.points); marks = normalizeMarks(p.marks || {}); arrows = normalizeArrows(p.arrows); notes = normalizeNotes(p.notes);
         if (typeof p.title === 'string') title = p.title;
         if (Array.isArray(p.notice)) noticeLines = p.notice.map(String);
         if (Array.isArray(p.colorDefs) && p.colorDefs.length) colorDefs = normalizeColors(p.colorDefs);
@@ -1111,6 +1209,33 @@ $('#inTitle').addEventListener('keydown', e => {
 $('#btnSaveMark').addEventListener('click', saveMark);
 $('#btnClearMark').addEventListener('click', clearMark);
 $('#btnCloseSide').addEventListener('click', () => { selectedId = null; renderSide(); renderPoints(); });
+function saveNote() {
+  const n = findNote(selectedNoteId);
+  if (!n) return;
+  const text = $('#inNoteText').value.trim();
+  if (!text) { alert('请输入提醒内容'); return; }
+  n.text = text;
+  const cb = $('#noteColorGrid .color-opt.active');
+  n.color = cb ? cb.dataset.color : '';
+  const tb = $('.note-text-color-opt.active');
+  n.textColor = tb ? tb.dataset.color : 'red';
+  persist(); renderAll(); toast('自由提醒已保存');
+}
+if ($('#btnCloseNote')) $('#btnCloseNote').addEventListener('click', () => {
+  selectedNoteId = ''; renderNoteEditor(); renderSide(); renderNotes();
+});
+if ($('#btnSaveNote')) $('#btnSaveNote').addEventListener('click', saveNote);
+if ($('#btnDeleteNote')) $('#btnDeleteNote').addEventListener('click', () => {
+  if (!selectedNoteId) return;
+  if (!confirm('删除这条自由提醒？')) return;
+  notes = notes.filter(n => n.id !== selectedNoteId);
+  selectedNoteId = ''; persist(); renderAll(); toast('已删除自由提醒');
+});
+document.querySelectorAll('.note-text-color-opt').forEach(b => b.addEventListener('click', () => {
+  document.querySelectorAll('.note-text-color-opt').forEach(x => x.classList.remove('active'));
+  b.classList.add('active');
+  $('#inNoteText').style.color = TEXT_COLOR_HEX[b.dataset.color];
+}));
 function setEraseMode(on) {
   eraseMode = !!on;
   $('#btnErase').classList.toggle('active', eraseMode);
@@ -1118,12 +1243,13 @@ function setEraseMode(on) {
   if (eraseMode) {
     quickColor = '';
     document.querySelectorAll('#quickColorBar .qc').forEach(x => { x.classList.toggle('active', !x.dataset.color); if (x.dataset.color) x.style.color = ''; });
-    setDrawMode(false);
+    if (drawMode) setDrawMode(false);
+    if (noteMode) { noteMode = false; const b = $('#btnAddNote'); if (b) b.classList.remove('active'); $('#mapWrap').classList.remove('note-mode'); }
   }
 }
 $('#btnErase').addEventListener('click', () => {
   setEraseMode(!eraseMode);
-  toast(eraseMode ? '快速清除：直接点圆标即可删除标注（无需确认），再点一次退出' : '已退出快速清除');
+  toast(eraseMode ? '快速清除：点圆标删标注、点箭头删箭头、点📌删自由提醒（无需确认），再点一次退出' : '已退出快速清除');
 });
 function setDrawMode(on) {
   drawMode = !!on;
@@ -1132,8 +1258,27 @@ function setDrawMode(on) {
 }
 $('#btnDrawArrow').addEventListener('click', () => {
   setDrawMode(!drawMode);
-  if (drawMode) setEraseMode(false);
+  if (drawMode) {
+    if (eraseMode) setEraseMode(false);
+    if (noteMode) { noteMode = false; const b = $('#btnAddNote'); if (b) b.classList.remove('active'); $('#mapWrap').classList.remove('note-mode'); }
+  }
   toast(drawMode ? '在地图上拖动画箭头' : '已退出画箭头');
+});
+function setNoteMode(on) {
+  noteMode = !!on;
+  const b = $('#btnAddNote');
+  if (b) b.classList.toggle('active', noteMode);
+  $('#mapWrap').classList.toggle('note-mode', noteMode);
+  if (noteMode) {
+    quickColor = '';
+    document.querySelectorAll('#quickColorBar .qc').forEach(x => { x.classList.toggle('active', !x.dataset.color); if (x.dataset.color) x.style.color = ''; });
+    if (eraseMode) setEraseMode(false);
+    if (drawMode) setDrawMode(false);
+  }
+}
+if ($('#btnAddNote')) $('#btnAddNote').addEventListener('click', () => {
+  setNoteMode(!noteMode);
+  toast(noteMode ? '加提醒：点地图任意位置放置提醒（可换行编辑）' : '已退出加提醒');
 });
 $('#btnUndoArrow').addEventListener('click', () => {
   if (!arrows.length) { toast('没有箭头'); return; }
@@ -1153,11 +1298,40 @@ function mapCoords(e) {
   };
 }
 mapWrap.addEventListener('pointerdown', e => {
-  if (!drawMode || e.button !== 0) return;
+  if (e.button !== 0) return;
+  if (noteMode) {
+    if (e.target.closest && e.target.closest('.pin, .free-note')) return;
+    e.preventDefault();
+    const p = mapCoords(e);
+    const n = { id: newNoteId(), x: p.x, y: p.y, text: '', color: quickColor || '', textColor: 'red' };
+    notes.push(n);
+    selectedNoteId = n.id; selectedId = null;
+    setNoteMode(false);
+    persist(); renderAll();
+    toast('已放置提醒，可在右侧填写内容');
+    return;
+  }
+  if (!drawMode) return;
   e.preventDefault();
   const p = mapCoords(e);
   drawing = { x1: p.x, y1: p.y, x2: p.x, y2: p.y, color: quickColor ? (hexOf(quickColor) || '#ff5b5b') : '#ff5b5b' };
   renderArrows();
+});
+/* 快速清除：点箭头附近即可删除该箭头（圆标/自由提醒各自处理，不冲突） */
+function distToSeg(px, py, a) {
+  const dx = a.x2 - a.x1, dy = a.y2 - a.y1;
+  const L = dx * dx + dy * dy;
+  let t = L ? ((px - a.x1) * dx + (py - a.y1) * dy) / L : 0;
+  t = Math.max(0, Math.min(1, t));
+  return Math.hypot(px - (a.x1 + t * dx), py - (a.y1 + t * dy));
+}
+mapWrap.addEventListener('click', e => {
+  if (!eraseMode) return;
+  if (e.target.closest && e.target.closest('.pin, .free-note')) return;
+  const p = mapCoords(e);
+  let best = -1, bd = 14;
+  arrows.forEach((a, i) => { const d = distToSeg(p.x, p.y, a); if (d < bd) { bd = d; best = i; } });
+  if (best >= 0) { arrows.splice(best, 1); persist(); renderAll(); toast('已清除一条箭头'); }
 });
 mapWrap.addEventListener('pointermove', e => {
   if (!drawing) return;
@@ -1213,10 +1387,13 @@ $('#btnClearAll').addEventListener('click', () => {
   if (!confirm('确定清空全部 ' + Object.keys(marks).length + ' 条标注？此操作不可撤销（除非重新更新数据）。')) return;
   marks = {}; selectedIds.clear(); selectedId = null; persist(); renderAll();
 });
-$('#btnResetPos').addEventListener('click', () => {
-  if (!unlocked()) { alert('请先点「🔒 管理员」解锁后再重置点位'); return; }
-  if (!confirm('恢复所有点位到默认位置？标注内容不受影响。')) return;
-  points = clonePoints(DEF.points); persist(); renderAll();
+if ($('#btnResetLayout')) $('#btnResetLayout').addEventListener('click', () => {
+  const n = Object.keys(marks).filter(k => !isEmptyMark(marks[k])).length;
+  if (!n && !arrows.length && !notes.length) { toast('暂无标注、箭头或自由提醒'); return; }
+  if (!confirm('重置工作区？将清除 ' + n + ' 条标注、' + arrows.length + ' 条箭头、' + notes.length + ' 条自由提醒。\n点位、颜色/队长名、标题、公告和已存方案不受影响。')) return;
+  marks = {}; arrows = []; notes = [];
+  selectedId = null; selectedNoteId = ''; selectedIds.clear();
+  persist(); renderAll(); toast('已重置标注和箭头');
 });
 
 /* ============ 启动 ============ */
