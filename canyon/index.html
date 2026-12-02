@@ -4,7 +4,7 @@
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <title>峡谷会战部署 · 永誓盟工具站</title>
-<link rel="stylesheet" href="styles.css?v=20261202c" />
+<link rel="stylesheet" href="styles.css?v=20261202d" />
 <link rel="stylesheet" href="../shared/topbar.css?v=20261128a" />
 </head>
 <body>
@@ -123,8 +123,8 @@
     </aside>
   </div>
 
-  <div class="card list-card">
-    <div class="card-title"><span class="dot teal"></span><h3>标注汇总表</h3><span class="title-extra" id="listCount"></span></div>
+  <details class="card list-card" id="listCard" open>
+    <summary><span class="dot teal"></span>标注汇总表<span class="title-extra" id="listCount"></span></summary>
     <div class="list-tools">
       <input id="searchMark" type="search" placeholder="🔍 搜索标注内容 / 编号 / 标记" />
       <button class="btn mini danger" id="btnClearSelected" title="清除勾选的标注">清除所选 <span id="selCount">(0)</span></button>
@@ -137,7 +137,7 @@
       </table>
     </div>
     <div class="empty-list" id="emptyList" hidden>暂无标注，点击地图建筑开始配置</div>
-  </div>
+  </details>
 
   <details class="card color-admin-card" id="colorAdminCard">
     <summary>🎨 管理标记颜色 / 队长名（改名 · 换色 · 增删颜色）</summary>
@@ -183,6 +183,6 @@
 <link rel="stylesheet" href="../shared/cloud.css" />
 <script src="../shared/kv-store.js?v=20261128a"></script>
 <script src="default-data.js?v=20261128d"></script>
-<script src="app.js?v=20261202c"></script>
+<script src="app.js?v=20261202d"></script>
 </body>
 </html>

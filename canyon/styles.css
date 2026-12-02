@@ -287,6 +287,11 @@ body {
 .done-badge { color: #3fd07f; font-weight: 700; }
 .empty-list { padding: 30px; text-align: center; color: var(--dim); }
 
+/* ============ 标注汇总表（可折叠） ============ */
+.list-card summary { cursor: pointer; font-size: 14.5px; font-weight: 600; color: #bfeaf7; }
+.list-card summary .title-extra { margin-left: 10px; font-size: 12.5px; font-weight: 400; }
+.list-card[open] summary { margin-bottom: 12px; }
+
 /* ============ 方案管理 ============ */
 .plan-card summary { cursor: pointer; font-size: 14.5px; font-weight: 600; color: #ffe09a; }
 .plan-card .hint-line { margin: 12px 0; }
