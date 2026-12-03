@@ -983,6 +983,39 @@ $('#btnExportCsv').addEventListener('click', () => {
   downloadFile('堡垒要塞时间_' + timeStamp() + '.csv', '\uFEFF' + lines.join('\r\n'), 'text/csv;charset=utf-8');
 });
 
+/* 一键复制：仅已填时间的行，格式「联盟⇥堡垒要塞⇥时间」，末尾附公告，可直接粘贴到聊天/表格 */
+$('#btnCopyPlan').addEventListener('click', async () => {
+  const filled = rows.filter(r => r.time);
+  if (!filled.length) { alert('当前没有已填时间的堡垒。'); return; }
+  const lines = filled.map(r => [r.al || '', r.fort || '', r.time].join('\t'));
+  if (notice) lines.push(notice);
+  const text = lines.join('\n');
+  const btn = $('#btnCopyPlan');
+  const old = btn.textContent;
+  const done = (ok) => {
+    btn.textContent = ok ? '✓ 已复制 ' + filled.length + ' 条' : '复制失败';
+    setTimeout(() => { btn.textContent = old; }, 1800);
+  };
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    try { await navigator.clipboard.writeText(text); done(true); }
+    catch (e) { fallbackCopy(text, done); }
+  } else {
+    fallbackCopy(text, done);
+  }
+});
+
+function fallbackCopy(text, done) {
+  const ta = document.createElement('textarea');
+  ta.value = text;
+  ta.style.cssText = 'position:fixed;left:-9999px;top:0;opacity:0';
+  document.body.appendChild(ta);
+  ta.select();
+  let ok = false;
+  try { ok = document.execCommand('copy'); } catch (e) { ok = false; }
+  document.body.removeChild(ta);
+  done(ok);
+}
+
 function downloadFile(name, text, mime) {
   const blob = new Blob([text], { type: mime || 'text/plain;charset=utf-8' });
   const a = document.createElement('a');
