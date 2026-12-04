@@ -40,6 +40,31 @@ const CATS = {
 };
 const DEFAULT_CAT = '车身';
 
+/* ============ 画布主题（跟随全站主题；珍珠白用浅底，其他保持原样） ============ */
+const C_DARK = Object.assign({}, C);
+const CATS_DARK = JSON.parse(JSON.stringify(CATS));
+const C_PEARL = Object.assign({}, C_DARK, {
+  emptyFill: 'rgba(255,255,255,0.94)',
+  emptyStroke: 'rgba(90,110,140,0.26)',
+  pitFill: '#c9a227', pitStroke: '#fdf3dc', pitText: '#3a2c0a',
+  flagFill: 'rgba(138,111,191,0.30)', flagStroke: 'rgba(120,90,190,0.8)', flagText: '#4a3a7a',
+  mineFill: 'rgba(217,83,107,0.28)', mineStroke: 'rgba(217,83,107,0.85)', mineText: '#8a2d42',
+  disFill: 'rgba(217,83,107,0.18)', disStroke: 'rgba(217,83,107,0.45)', disX: 'rgba(217,83,107,0.7)',
+  hover: '#2f7fb8', select: '#205d8a', selEmpty: '#2f7fb8',
+  badTarget: 'rgba(217,83,107,0.9)', coordText: 'rgba(35,54,74,0.45)'
+});
+const CATS_PEARL = {
+  '地球': { fill: 'rgba(62,132,244,0.24)', stroke: 'rgba(62,132,244,0.70)', text: '#1b3f7a', dot: '#3e84f4' },
+  '陨石': { fill: 'rgba(220,170,50,0.30)', stroke: 'rgba(190,140,30,0.75)', text: '#6b4e0a', dot: '#ecbc3e' },
+  '车身': { fill: 'rgba(45,170,95,0.26)', stroke: 'rgba(35,150,85,0.72)', text: '#145a34', dot: '#38c870' },
+  '预留': { fill: 'rgba(110,130,150,0.20)', stroke: 'rgba(90,110,130,0.60)', text: '#3c4d5c', dot: '#5c7484' }
+};
+function applyCanvasTheme() {
+  const pearl = document.documentElement.getAttribute('data-theme') === 'pearl-white';
+  Object.assign(C, pearl ? C_PEARL : C_DARK);
+  Object.keys(CATS_DARK).forEach(k => Object.assign(CATS[k], pearl ? CATS_PEARL[k] : CATS_DARK[k]));
+}
+
 /* ============ 状态 ============ */
 const state = {
   center: { x: 628, y: 523 },
@@ -2182,6 +2207,8 @@ function renderDataVersion() {
 
 /* ============ 启动 ============ */
 function boot() {
+  applyCanvasTheme();
+  window.addEventListener('site-theme-change', () => { applyCanvasTheme(); draw(); });
   setupEvents();
   renderLegend();
   renderDataVersion();

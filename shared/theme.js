@@ -3,7 +3,7 @@
    - localStorage 持久化，跨页面 / 跨刷新保持
    - 在 <head> 同步执行，尽早套用主题避免闪白
    - 对外暴露 window.setSiteTheme(id) / window.getSiteTheme()
-     id: 'default' | 'sci-blue'
+     id: 'default' | 'sci-blue' | 'pearl-white'
    ============================================================ */
 (function () {
   'use strict';
@@ -11,13 +11,14 @@
   var KEY = 'wjdr_site_theme';
   var THEMES = [
     { id: 'default', name: '经典暗色', meta: '#0a141e' },
-    { id: 'sci-blue', name: '蓝色科幻', meta: '#040b16' }
+    { id: 'sci-blue', name: '蓝色科幻', meta: '#040b16' },
+    { id: 'pearl-white', name: '珍珠白', meta: '#f7f8fa' }
   ];
 
   function read() {
     try {
       var v = localStorage.getItem(KEY);
-      return v === 'sci-blue' ? 'sci-blue' : 'default';
+      return v === 'sci-blue' || v === 'pearl-white' ? v : 'default';
     } catch (e) { return 'default'; }
   }
 
@@ -37,6 +38,11 @@
       sw[i].setAttribute('aria-checked', on ? 'true' : 'false');
     }
     window.__siteTheme = t.id;
+
+    // 通知需要重绘的页面（熊坑 canvas 等）
+    try {
+      window.dispatchEvent(new CustomEvent('site-theme-change', { detail: { id: t.id } }));
+    } catch (e) { /* 老浏览器忽略 */ }
   }
 
   window.getSiteTheme = function () { return window.__siteTheme || 'default'; };

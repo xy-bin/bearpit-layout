@@ -254,3 +254,245 @@ html[data-theme="sci-blue"] .dot.g { background: var(--teal) !important; }
   .theme-switcher { right: 12px; bottom: 12px; }
   .theme-fab { width: 42px; height: 42px; font-size: 19px; }
 }
+
+/* ============================================================
+   珍珠白主题（pearl-white）
+   柔白珠光背景 + 香槟金点缀；仅覆盖界面配色，
+   地图底图 / 队色标注 / 导出图内容保持原样
+   ============================================================ */
+html[data-theme="pearl-white"] {
+  /* 主底色（fortress / arsenal / guides / chain / canyon / 首页） */
+  --bg0: #f7f8fa;
+  --bg1: #eef1f5;
+  --bg: #f7f8fa;
+  --card: #ffffff;
+  --card-hi: #f8fafc;
+  --panel: rgba(255, 255, 255, .94);
+  --line: rgba(90, 110, 140, .20);
+
+  --txt: #23364a;
+  --text: #23364a;
+  --dim: #61778c;
+  --txt-dim: #61778c;
+  --muted: #61778c;
+
+  --teal: #2f7fb8;
+  --cyan: #2f7fb8;
+  --gold: #b48a3c;
+  --danger: #d9536b;
+  --red: #d9536b;
+  --green: #2f9e74;
+  --orange: #cf7f35;
+  --purple: #8a6fbf;
+  --blue: #2f7fb8;
+
+  /* 熊坑专用变量 */
+  --font: "Microsoft YaHei", "PingFang SC", "Segoe UI", system-ui, sans-serif;
+  --mono: "JetBrains Mono", Consolas, "Courier New", monospace;
+}
+
+/* ---------- 白底白字风险点：硬编码浅色文字统一改深 ---------- */
+html[data-theme="pearl-white"] .topbar .actions .btn,
+html[data-theme="pearl-white"] .badge-info,
+html[data-theme="pearl-white"] .chip.active,
+html[data-theme="pearl-white"] .btn.ghost,
+html[data-theme="pearl-white"] .mark-table th,
+html[data-theme="pearl-white"] .list-card summary,
+html[data-theme="pearl-white"] .phase-card summary,
+html[data-theme="pearl-white"] .color-admin-card summary,
+html[data-theme="pearl-white"] .plan-current,
+html[data-theme="pearl-white"] .md-tool.accent,
+html[data-theme="pearl-white"] .md-tool.on,
+html[data-theme="pearl-white"] .md-body em,
+html[data-theme="pearl-white"] .stats b,
+html[data-theme="pearl-white"] .card-stats b,
+html[data-theme="pearl-white"] .qc-off.active {
+  color: #205d8a !important;
+}
+html[data-theme="pearl-white"] .badge-warn,
+html[data-theme="pearl-white"] .phase-item li b { color: #997124 !important; }
+html[data-theme="pearl-white"] .stats .sep { color: rgba(40, 60, 90, .25) !important; }
+
+/* 峡谷快捷色板：浅色主题下给容器与选中态足够对比，队色本身不覆盖 */
+html[data-theme="pearl-white"] .quick-color-bar {
+  background: rgba(90, 110, 140, .06) !important;
+  border-color: rgba(90, 110, 140, .20) !important;
+}
+html[data-theme="pearl-white"] .qc {
+  background: rgba(255, 255, 255, .85) !important;
+  border-color: rgba(90, 110, 140, .24) !important;
+}
+html[data-theme="pearl-white"] .qc:hover { background: rgba(47, 127, 184, .12) !important; }
+html[data-theme="pearl-white"] .qc-off.active { border-color: #205d8a !important; }
+html[data-theme="pearl-white"] .color-opt.active,
+html[data-theme="pearl-white"] .text-color-opt.active,
+html[data-theme="pearl-white"] .note-text-color-opt.active {
+  border-color: rgba(47, 127, 184, .65) !important;
+  background: rgba(47, 127, 184, .12) !important;
+  color: #205d8a !important;
+}
+
+/* ---------- 珠光背景 ---------- */
+html[data-theme="pearl-white"] body {
+  background-color: #f7f8fa !important;
+  background-image:
+    radial-gradient(900px 500px at 12% -5%, rgba(255, 255, 255, .98), transparent 62%),
+    radial-gradient(800px 460px at 88% 8%, rgba(222, 234, 246, .78), transparent 58%),
+    linear-gradient(180deg, #fcfdfe 0%, #eef1f5 100%) !important;
+  background-attachment: fixed !important;
+  color: var(--txt);
+}
+
+/* ---------- 白色卡片：柔光 + 清晰边界 ---------- */
+html[data-theme="pearl-white"] .card,
+html[data-theme="pearl-white"] .tool,
+html[data-theme="pearl-white"] .phase-item,
+html[data-theme="pearl-white"] .panel {
+  background: linear-gradient(160deg, #ffffff 0%, #f7f9fc 100%) !important;
+  border-color: rgba(90, 110, 140, .20) !important;
+  box-shadow: 0 6px 20px rgba(40, 60, 90, .07), inset 0 1px 0 rgba(255, 255, 255, .95) !important;
+}
+html[data-theme="pearl-white"] .card:hover,
+html[data-theme="pearl-white"] .tool:hover {
+  border-color: rgba(47, 127, 184, .42) !important;
+  box-shadow: 0 10px 28px rgba(40, 60, 90, .12), 0 0 0 1px rgba(47, 127, 184, .08) !important;
+}
+
+/* ---------- 顶栏：磨砂白玻璃 ---------- */
+html[data-theme="pearl-white"] .topbar {
+  background: linear-gradient(180deg, rgba(255, 255, 255, .97), rgba(244, 247, 250, .95)) !important;
+  border-bottom-color: rgba(90, 110, 140, .20) !important;
+}
+
+/* LOGO：香槟金（覆盖各页硬编码渐变） */
+html[data-theme="pearl-white"] .logo,
+html[data-theme="pearl-white"] .topbar .brand .logo {
+  background: linear-gradient(145deg, #fdf3dc 0%, #e8d5a8 50%, #c9a227 100%) !important;
+  color: #3a2c0a !important;
+  box-shadow: 0 4px 14px rgba(190, 155, 60, .28), inset 0 1px 0 rgba(255, 255, 255, .75) !important;
+}
+
+/* 主按钮：香槟金 */
+html[data-theme="pearl-white"] .btn.primary,
+html[data-theme="pearl-white"] .topbar .actions .btn.primary,
+html[data-theme="pearl-white"] .topbar .actions.compact .btn.primary {
+  background: linear-gradient(135deg, #fdf6e3 0%, #e8d5a8 50%, #c9a227 100%) !important;
+  color: #3a2c0a !important;
+  border-color: transparent !important;
+  box-shadow: 0 4px 14px rgba(190, 155, 60, .30), inset 0 1px 0 rgba(255, 255, 255, .6) !important;
+}
+html[data-theme="pearl-white"] .btn.primary:hover,
+html[data-theme="pearl-white"] .topbar .actions .btn.primary:hover {
+  box-shadow: 0 6px 20px rgba(190, 155, 60, .42) !important;
+}
+
+/* 普通按钮：白底深字 */
+html[data-theme="pearl-white"] .btn,
+html[data-theme="pearl-white"] .topbar .actions .btn {
+  border-color: rgba(90, 110, 140, .26) !important;
+  background: rgba(255, 255, 255, .82) !important;
+  color: #23364a !important;
+}
+html[data-theme="pearl-white"] .btn:hover,
+html[data-theme="pearl-white"] .topbar .actions .btn:hover {
+  border-color: rgba(47, 127, 184, .48) !important;
+  background: #ffffff !important;
+}
+html[data-theme="pearl-white"] .topbar .actions .cloud-group .btn {
+  border-color: rgba(47, 127, 184, .30) !important;
+  background: rgba(47, 127, 184, .08) !important;
+  color: #205d8a !important;
+}
+
+/* 链接 / 标签 / 徽标 */
+html[data-theme="pearl-white"] a,
+html[data-theme="pearl-white"] footer a { color: var(--teal); }
+html[data-theme="pearl-white"] .badge,
+html[data-theme="pearl-white"] .tag {
+  color: #205d8a !important;
+  border-color: rgba(47, 127, 184, .32) !important;
+  background: rgba(47, 127, 184, .08) !important;
+}
+html[data-theme="pearl-white"] .tool .go,
+html[data-theme="pearl-white"] h1 .snow { color: var(--teal) !important; }
+html[data-theme="pearl-white"] h1 .fire { color: var(--gold) !important; }
+
+/* 输入框 / 表格：白底浅灰边 */
+html[data-theme="pearl-white"] input,
+html[data-theme="pearl-white"] textarea,
+html[data-theme="pearl-white"] select {
+  background: #ffffff !important;
+  border-color: rgba(90, 110, 140, .30) !important;
+  color: #23364a !important;
+}
+html[data-theme="pearl-white"] input:focus,
+html[data-theme="pearl-white"] textarea:focus,
+html[data-theme="pearl-white"] select:focus {
+  border-color: rgba(47, 127, 184, .65) !important;
+  box-shadow: 0 0 0 3px rgba(47, 127, 184, .12) !important;
+}
+html[data-theme="pearl-white"] th,
+html[data-theme="pearl-white"] thead { background: rgba(47, 127, 184, .06); }
+html[data-theme="pearl-white"] tr:hover td { background: rgba(47, 127, 184, .045); }
+
+/* 熊坑画布与弹窗：去掉残留深色底，彩色格子保持原样 */
+html[data-theme="pearl-white"] .canvas-wrap {
+  background: radial-gradient(620px 420px at 50% 46%, rgba(255, 255, 255, .92), rgba(226, 235, 244, .62) 60%, transparent 100%), #e8eef4 !important;
+  border-color: rgba(90, 110, 140, .22) !important;
+}
+html[data-theme="pearl-white"] .modal-card {
+  background: #ffffff !important;
+  border-color: rgba(90, 110, 140, .26) !important;
+  box-shadow: 0 30px 80px rgba(40, 60, 90, .28) !important;
+}
+
+/* 攻略库：搜索框 / 封面 / Markdown 编辑预览区去深色底 */
+html[data-theme="pearl-white"] .search-box,
+html[data-theme="pearl-white"] .preview {
+  background: #ffffff !important;
+}
+html[data-theme="pearl-white"] .post-cover {
+  background: radial-gradient(220px 130px at 50% 40%, rgba(47, 127, 184, .13), transparent 70%), #eef3f8 !important;
+}
+html[data-theme="pearl-white"] .md-img { background: #ffffff !important; }
+html[data-theme="pearl-white"] .md-pre {
+  background: #f2f5f9 !important;
+  color: #23364a !important;
+}
+html[data-theme="pearl-white"] .md-body strong { color: #997124 !important; }
+html[data-theme="pearl-white"] .md-table th { color: #205d8a !important; }
+
+/* ---------- 切换器跟随浅色主题 ---------- */
+html[data-theme="pearl-white"] .theme-panel {
+  background: linear-gradient(160deg, #ffffff, #f4f7fa) !important;
+  border-color: rgba(90, 110, 140, .26) !important;
+  box-shadow: 0 16px 46px rgba(40, 60, 90, .18), inset 0 1px 0 rgba(255, 255, 255, .9) !important;
+}
+html[data-theme="pearl-white"] .theme-panel-title { color: #7a8b9e; }
+html[data-theme="pearl-white"] .theme-opt {
+  color: #23364a !important;
+  border-color: rgba(90, 110, 140, .16) !important;
+  background: rgba(90, 110, 140, .04) !important;
+}
+html[data-theme="pearl-white"] .theme-opt:hover { background: rgba(47, 127, 184, .10) !important; }
+html[data-theme="pearl-white"] .theme-opt.active {
+  border-color: rgba(47, 127, 184, .55) !important;
+  background: rgba(47, 127, 184, .13) !important;
+}
+html[data-theme="pearl-white"] .theme-opt-check { color: #2f7fb8 !important; }
+html[data-theme="pearl-white"] .theme-panel-foot {
+  color: #8a9aab;
+  border-top-color: rgba(90, 110, 140, .14) !important;
+}
+html[data-theme="pearl-white"] .theme-fab {
+  background: linear-gradient(150deg, rgba(255, 255, 255, .97), rgba(238, 242, 247, .97));
+  color: #2f7fb8;
+  border-color: rgba(47, 127, 184, .38);
+  box-shadow: 0 6px 22px rgba(40, 60, 90, .18), inset 0 1px 0 rgba(255, 255, 255, .9);
+}
+
+/* 珍珠白色块预览 */
+.theme-swatch.pearl-white {
+  background: linear-gradient(145deg, #ffffff 0%, #f0f3f7 55%, #e8d5a8 55%, #c9a227 100%);
+  border-color: rgba(90, 110, 140, .3);
+}
