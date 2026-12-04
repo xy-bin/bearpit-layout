@@ -189,6 +189,18 @@
     </div>
   </details>
 
+  <details class="card squad-card" id="squadCard">
+    <summary>🪖 分队管理（车头 / 副队长 / 车身成员 · 导出图左右两侧展示）</summary>
+    <div class="hint-line">
+      按左岸 / 右岸建立分队，填写车头（队长）、副队长和车身成员。导出的部署图会在地图左右各加一栏展示：左岸分队列左侧，右岸分队列右侧。分队随方案存档同步，解锁管理员后同步云端。
+    </div>
+    <div class="squad-topbar">
+      <span class="plan-current" id="squadCount"></span>
+      <button class="btn mini primary" id="btnSquadAdd" type="button">＋ 新增分队</button>
+    </div>
+    <div id="squadList"></div>
+  </details>
+
   <details class="card plan-card" id="planCard">
     <summary>💾 方案管理（布置存档 · 不同方位一键切换）</summary>
     <div class="hint-line">
@@ -216,6 +228,6 @@
 <link rel="stylesheet" href="../shared/cloud.css" />
 <script src="../shared/kv-store.js?v=20261128a"></script>
 <script src="default-data.js?v=20261128d"></script>
-<script src="app.js?v=20261202j"></script>
+<script src="app.js?v=20261203a"></script>
 </body>
 </html>

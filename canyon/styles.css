@@ -322,6 +322,43 @@ body {
 .list-card summary .title-extra { margin-left: 10px; font-size: 12.5px; font-weight: 400; }
 .list-card[open] summary { margin-bottom: 12px; }
 
+/* ============ 分队管理 ============ */
+.squad-card summary { cursor: pointer; font-size: 14.5px; font-weight: 600; color: #ffe09a; }
+.squad-card .hint-line { margin: 12px 0; }
+.squad-topbar { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; margin-bottom: 10px; }
+.squad-empty { padding: 16px 12px; color: var(--dim); font-size: 12.5px; background: rgba(255,255,255,.03); border: 1px dashed var(--line); border-radius: 9px; text-align: center; }
+.squad-row {
+  padding: 10px 12px; margin-bottom: 8px;
+  background: rgba(255,255,255,.03); border: 1px solid var(--line); border-radius: 9px;
+}
+.squad-row[data-side="right"] { border-left: 3px solid #e8705c; }
+.squad-row[data-side="left"]  { border-left: 3px solid #f0c34a; }
+.sq-head { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 8px; }
+.sq-head input.sq-name {
+  flex: 1 1 160px; min-width: 120px; border: 1px solid rgba(255,255,255,.12); background: rgba(0,0,0,.22);
+  color: var(--txt); border-radius: 8px; padding: 6px 9px; font-size: 12.5px; font-family: inherit; outline: none;
+}
+.sq-head input.sq-name:focus { border-color: rgba(86,200,232,.55); }
+.sq-side, .sq-color { display: flex; align-items: center; gap: 4px; }
+.sq-side select, .sq-color select {
+  border: 1px solid rgba(255,255,255,.12); background: rgba(0,0,0,.22); color: var(--txt);
+  border-radius: 8px; padding: 6px 7px; font-size: 12px; font-family: inherit; outline: none;
+}
+.sq-dot { width: 13px; height: 13px; border-radius: 50%; border: 1px solid rgba(255,255,255,.4); flex: 0 0 auto; }
+.sq-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 8px; }
+.sq-field { display: flex; flex-direction: column; gap: 3px; }
+.sq-field label { font-size: 11px; color: var(--dim); }
+.sq-field input, .sq-field textarea {
+  width: 100%; border: 1px solid rgba(255,255,255,.12); background: rgba(0,0,0,.22);
+  color: var(--txt); border-radius: 8px; padding: 6px 9px; font-size: 12.5px; font-family: inherit; outline: none;
+  resize: vertical;
+}
+.sq-field textarea { min-height: 62px; line-height: 1.5; }
+.sq-field input:focus, .sq-field textarea:focus { border-color: rgba(86,200,232,.55); }
+.sq-field.leader input { color: #ffd76e; font-weight: 700; }
+.sq-field.vice input { color: #9beaff; font-weight: 600; }
+.sq-ops { display: flex; gap: 6px; margin-top: 8px; justify-content: flex-end; }
+
 /* ============ 方案管理 ============ */
 .plan-card summary { cursor: pointer; font-size: 14.5px; font-weight: 600; color: #ffe09a; }
 .plan-card .hint-line { margin: 12px 0; }

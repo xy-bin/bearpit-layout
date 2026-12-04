@@ -28,6 +28,7 @@ let points = clonePoints(DEF.points);
 let marks = normalizeMarks(DEF.marks || {});
 let arrows = normalizeArrows(DEF.arrows);
 let notes = normalizeNotes(DEF.notes);
+let squads = normalizeSquads(DEF.squads);
 let title = DEF.title || '峡谷会战 · 部署提醒标注';
 let noticeLines = Array.isArray(DEF.notice) ? DEF.notice.slice() : (DEF.notice ? String(DEF.notice).split('\n') : []);
 let selectedId = null;
@@ -89,6 +90,7 @@ function normalizePlans(list) {
       marks: normalizeMarks(p.marks || {}),
       arrows: normalizeArrows(p.arrows),
       notes: normalizeNotes(p.notes),
+      squads: normalizeSquads(p.squads),
       colorDefs: normalizeColors(p.colorDefs),
       title: typeof p.title === 'string' ? p.title : '',
       notice: Array.isArray(p.notice) ? p.notice.map(String) : [],
@@ -110,11 +112,108 @@ function snapshotPlan() {
     marks: JSON.parse(JSON.stringify(marks)),
     arrows: JSON.parse(JSON.stringify(arrows)),
     notes: JSON.parse(JSON.stringify(notes)),
+    squads: JSON.parse(JSON.stringify(squads)),
     colorDefs: JSON.parse(JSON.stringify(colorDefs)),
     title: title,
     notice: noticeLines.slice()
   };
 }
+/* ============ 分队管理面板 ============ */
+function renderSquads() {
+  const box = $('#squadList');
+  if (!box) return;
+  box.textContent = '';
+  const cnt = $('#squadCount');
+  if (cnt) {
+    const l = squads.filter(s => s.side === 'left').length;
+    const r = squads.filter(s => s.side === 'right').length;
+    cnt.textContent = squads.length ? ('共 ' + squads.length + ' 队 · 左岸 ' + l + ' / 右岸 ' + r) : '暂无分队';
+  }
+  if (!squads.length) {
+    const el = document.createElement('div'); el.className = 'squad-empty';
+    el.textContent = '暂无分队。点「＋ 新增分队」建立车头 / 副队长 / 车身成员。';
+    box.appendChild(el);
+    return;
+  }
+  squads.forEach((s, i) => {
+    const row = document.createElement('div');
+    row.className = 'squad-row'; row.dataset.side = s.side; row.dataset.id = s.id;
+
+    const head = document.createElement('div'); head.className = 'sq-head';
+    const name = document.createElement('input'); name.className = 'sq-name';
+    name.type = 'text'; name.value = s.name; name.placeholder = '分队名（如：BK 车队）'; name.maxLength = 16;
+    name.setAttribute('aria-label', '分队名');
+    name.addEventListener('input', () => { s.name = name.value; persist(); });
+
+    const side = document.createElement('span'); side.className = 'sq-side';
+    const sideSel = document.createElement('select'); sideSel.setAttribute('aria-label', '所属岸');
+    [['left', '左岸'], ['right', '右岸']].forEach(([v, t]) => {
+      const op = document.createElement('option'); op.value = v; op.textContent = t;
+      if (s.side === v) op.selected = true;
+      sideSel.appendChild(op);
+    });
+    sideSel.addEventListener('change', () => { s.side = sideSel.value; row.dataset.side = s.side; persist(); });
+    side.appendChild(sideSel);
+
+    const color = document.createElement('span'); color.className = 'sq-color';
+    const dot = document.createElement('span'); dot.className = 'sq-dot';
+    dot.style.background = hexOf(s.color) || 'rgba(255,255,255,.15)';
+    const colorSel = document.createElement('select'); colorSel.setAttribute('aria-label', '队色');
+    const none = document.createElement('option'); none.value = ''; none.textContent = '无色';
+    colorSel.appendChild(none);
+    colorDefs.forEach(c => {
+      const op = document.createElement('option'); op.value = c.key;
+      op.textContent = c.label || c.key;
+      if (s.color === c.key) op.selected = true;
+      colorSel.appendChild(op);
+    });
+    colorSel.addEventListener('change', () => {
+      s.color = colorSel.value;
+      dot.style.background = hexOf(s.color) || 'rgba(255,255,255,.15)';
+      persist();
+    });
+    color.append(dot, colorSel);
+
+    const up = document.createElement('button'); up.className = 'btn mini ghost'; up.textContent = '↑'; up.title = '上移';
+    if (i === 0) up.disabled = true;
+    up.addEventListener('click', () => { if (i > 0) { [squads[i - 1], squads[i]] = [squads[i], squads[i - 1]]; persist(); renderSquads(); } });
+    const down = document.createElement('button'); down.className = 'btn mini ghost'; down.textContent = '↓'; down.title = '下移';
+    if (i === squads.length - 1) down.disabled = true;
+    down.addEventListener('click', () => { if (i < squads.length - 1) { [squads[i + 1], squads[i]] = [squads[i], squads[i + 1]]; persist(); renderSquads(); } });
+    const del = document.createElement('button'); del.className = 'btn mini danger'; del.textContent = '删除';
+    del.addEventListener('click', () => {
+      if (!confirm('删除分队「' + (s.name || '未命名') + '」？')) return;
+      squads = squads.filter(x => x.id !== s.id); persist(); renderSquads(); toast('已删除分队');
+    });
+    head.append(name, side, color, up, down, del);
+
+    const grid = document.createElement('div'); grid.className = 'sq-grid';
+    const mk = (cls, labelText, val, placeholder, isArea, onInput) => {
+      const f = document.createElement('div'); f.className = 'sq-field ' + cls;
+      const lab = document.createElement('label'); lab.textContent = labelText;
+      const inp = isArea ? document.createElement('textarea') : document.createElement('input');
+      if (!isArea) inp.type = 'text';
+      inp.value = val; inp.placeholder = placeholder; inp.maxLength = 16;
+      inp.setAttribute('aria-label', labelText);
+      inp.addEventListener('input', () => { onInput(inp.value); persist(); });
+      f.append(lab, inp); return f;
+    };
+    grid.append(
+      mk('leader', '车头（队长）', s.leader, '如：BK', false, v => s.leader = v),
+      mk('vice', '副队长', s.vice, '如：晚风', false, v => s.vice = v),
+      mk('members', '车身成员（每行一位）', s.members.join('\n'), '一行一个名字', true, v => s.members = v.split(/\r?\n/).map(x => x.trim()).filter(Boolean).slice(0, 40))
+    );
+    row.append(head, grid);
+    box.appendChild(row);
+  });
+}
+function addSquad() {
+  squads.push({ id: newSquadId(), name: '', side: 'left', color: '', leader: '', vice: '', members: [] });
+  persist(); renderSquads();
+  const box = $('#squadList');
+  if (box) box.scrollTop = box.scrollHeight;
+}
+
 function renderPlans() {
   const box = $('#planList');
   if (!box) return;
@@ -177,6 +276,7 @@ function loadPlan(id) {
   marks = normalizeMarks(JSON.parse(JSON.stringify(p.marks)));
   arrows = normalizeArrows(p.arrows);
   notes = normalizeNotes(p.notes);
+  squads = normalizeSquads(p.squads);
   colorDefs = normalizeColors(p.colorDefs);
   title = p.title;
   noticeLines = p.notice.slice();
@@ -279,6 +379,22 @@ function normalizeNotes(list) {
     textColor: TEXT_COLORS.indexOf(n.textColor) >= 0 ? n.textColor : 'red'
   }));
 }
+/* 分队：车头(队长) / 副队长 / 车身成员，按左右岸分组显示在导出图两侧竖栏 */
+const SQUAD_SIDES = ['left', 'right'];
+function newSquadId() { return 'sq' + Date.now().toString(36) + Math.floor(Math.random() * 1e4).toString(36); }
+function normalizeSquads(list) {
+  return (Array.isArray(list) ? list : []).filter(s => s && typeof s === 'object').map((s, i) => ({
+    id: String(s.id || '').trim() || newSquadId(),
+    name: String(s.name == null ? '' : s.name).trim().slice(0, 16),
+    side: SQUAD_SIDES.indexOf(s.side) >= 0 ? s.side : 'left',
+    color: colorDefs.some(c => c.key === s.color) ? s.color : '',
+    leader: String(s.leader == null ? '' : s.leader).trim().slice(0, 16),
+    vice: String(s.vice == null ? '' : s.vice).trim().slice(0, 16),
+    members: (Array.isArray(s.members) ? s.members : [])
+      .map(m => String(m == null ? '' : m).trim().slice(0, 16)).filter(Boolean).slice(0, 40)
+  }));
+}
+function findSquad(id) { return squads.find(s => s.id === id) || null; }
 function findNote(id) { return notes.find(n => n.id === id) || null; }
 function isEmptyMark(m) {
   return !m || (!m.text && !m.time && !m.done && !m.color);
@@ -290,7 +406,7 @@ const $ = s => document.querySelector(s);
 function persist() {
   try {
     localStorage.setItem(KEY, JSON.stringify({
-      v: 8, title, notice: noticeLines, points, marks, arrows, notes, colorDefs, plans, activePlanId
+      v: 9, title, notice: noticeLines, points, marks, arrows, notes, squads, colorDefs, plans, activePlanId
     }));
   } catch (e) { /* 存储不可用 */ }
   if (window.kvSync) kvSync.push();
@@ -303,7 +419,7 @@ function load() {
     const o = JSON.parse(raw);
     if (!o) return;
     // v4 换成新底图(1076x710)，坐标全部重测：v4 以下存档只保留标注，点位用新版数据
-    // v5 新增画箭头，v6 新增 colorDefs，v7 新增 plans，v8 新增自由提醒 notes
+    // v5 新增画箭头，v6 新增 colorDefs，v7 新增 plans，v8 新增自由提醒 notes，v9 新增分队 squads
     if (Number(o.v) >= 4 && Array.isArray(o.points) && o.points.length) {
       points = clonePoints(o.points);
     } else {
@@ -313,16 +429,17 @@ function load() {
     if (o.marks) marks = normalizeMarks(o.marks);
     arrows = normalizeArrows(o.arrows);
     notes = normalizeNotes(o.notes);
+    if (Array.isArray(o.colorDefs) && o.colorDefs.length) colorDefs = normalizeColors(o.colorDefs);
+    if (Array.isArray(o.squads) && o.squads.length) squads = normalizeSquads(o.squads);
     if (typeof o.title === 'string') title = o.title;
     if (Array.isArray(o.notice)) noticeLines = o.notice.map(String);
-    if (Array.isArray(o.colorDefs) && o.colorDefs.length) colorDefs = normalizeColors(o.colorDefs);
     if (Array.isArray(o.plans)) plans = normalizePlans(o.plans);
     if (typeof o.activePlanId === 'string') activePlanId = o.activePlanId;
     if (activePlanId && !plans.some(p => p.id === activePlanId)) activePlanId = '';
   } catch (e) { /* 忽略损坏存档 */ }
   if (needSave) {
     try {
-      localStorage.setItem(KEY, JSON.stringify({ v: 8, title, notice: noticeLines, points, marks, arrows, notes, colorDefs, plans, activePlanId }));
+      localStorage.setItem(KEY, JSON.stringify({ v: 9, title, notice: noticeLines, points, marks, arrows, notes, squads, colorDefs, plans, activePlanId }));
     } catch (e) { /* 存储不可用 */ }
   }
 }
@@ -332,7 +449,7 @@ const kvSync = window.makeKVSync ? window.makeKVSync({
   key: 'canyon',
   debounceMs: 1200,
   pollMs: 30000,
-  collect: () => ({ v: 8, title, notice: noticeLines, points, marks, arrows, notes, colorDefs, plans, activePlanId }),
+  collect: () => ({ v: 9, title, notice: noticeLines, points, marks, arrows, notes, squads, colorDefs, plans, activePlanId }),
   apply: o => {
     try {
       if (!o || !Array.isArray(o.points)) return;
@@ -340,9 +457,10 @@ const kvSync = window.makeKVSync ? window.makeKVSync({
       marks = normalizeMarks(o.marks || {});
       arrows = normalizeArrows(o.arrows);
       notes = normalizeNotes(o.notes);
+      if (Array.isArray(o.colorDefs) && o.colorDefs.length) colorDefs = normalizeColors(o.colorDefs);
+      if (Array.isArray(o.squads) && o.squads.length) squads = normalizeSquads(o.squads);
       if (typeof o.title === 'string') title = o.title;
       if (Array.isArray(o.notice)) noticeLines = o.notice.map(String);
-      if (Array.isArray(o.colorDefs) && o.colorDefs.length) colorDefs = normalizeColors(o.colorDefs);
       if (Array.isArray(o.plans)) plans = normalizePlans(o.plans);
       if (typeof o.activePlanId === 'string') activePlanId = o.activePlanId;
       if (activePlanId && !plans.some(p => p.id === activePlanId)) activePlanId = '';
@@ -399,6 +517,7 @@ function renderAll() {
   renderPhases();
   renderStats();
   renderColorAdmin();
+  renderSquads();
   renderPlans();
 }
 /* 颜色选择控件：快捷上色栏 + 侧栏标记色，全部由 colorDefs 动态生成 */
@@ -978,6 +1097,69 @@ function currentExportTheme() {
   return EXPORT_THEMES[id] || EXPORT_THEMES.default;
 }
 
+/* 导出图左右竖栏宽度（地图两侧各一条） */
+const EXPORT_SIDE_W = 210;
+
+/* 在地图左右两侧绘制分队名单：车头(队长) / 副队长 / 车身成员 */
+function drawSquadColumns(ctx, mapX, mapY, mapW, mapH, TH, FONT) {
+  const SW = mapX;
+  const pad = 8;
+  [['left', 0], ['right', mapX + mapW]].forEach(([side, sx]) => {
+    const list = squads.filter(s => s.side === side);
+    // 竖栏底色 + 内侧分隔线
+    ctx.fillStyle = TH.rulesBg;
+    ctx.fillRect(sx, mapY, SW, mapH);
+    ctx.strokeStyle = TH.cardBorder; ctx.lineWidth = 1;
+    const lx = side === 'left' ? sx + SW - 0.5 : sx + 0.5;
+    ctx.beginPath(); ctx.moveTo(lx, mapY); ctx.lineTo(lx, mapY + mapH); ctx.stroke();
+
+    if (!list.length) {
+      ctx.fillStyle = TH.foot; ctx.font = '400 12px ' + FONT;
+      ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillText(side === 'left' ? '（左岸分队）' : '（右岸分队）', sx + SW / 2, mapY + mapH / 2);
+      return;
+    }
+    const cardLines = s => 1 + 1 + (s.vice ? 1 : 0) + Math.max(1, Math.ceil(s.members.length / 2));
+    const totalLines = list.reduce((a, s) => a + cardLines(s) + 1, 0);
+    const avail = mapH - pad * 2;
+    const lineH = Math.max(8, Math.min(20, avail / Math.max(1, totalLines)));
+    const fs = Math.max(8, Math.min(12, lineH - 3));
+
+    let y = mapY + pad;
+    list.forEach(s => {
+      const cl = cardLines(s);
+      const ch = cl * lineH + 4;
+      ctx.fillStyle = TH.cardBg;
+      ctx.fillRect(sx + 4, y - 2, SW - 8, ch);
+      ctx.strokeStyle = TH.cardBorder; ctx.lineWidth = 1;
+      ctx.strokeRect(sx + 4.5, y - 1.5, SW - 9, ch - 1);
+      ctx.fillStyle = hexOf(s.color) || '#8fa0ad';
+      ctx.fillRect(sx + 4, y - 2, 3, ch);
+
+      ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
+      let cy = y + lineH / 2;
+      ctx.fillStyle = TH.ruleGold; ctx.font = '800 ' + (fs + 1) + 'px ' + FONT;
+      ctx.fillText(s.name || ((labelOf(s.color) || '分队') + '队'), sx + 11, cy, SW - 20);
+      cy += lineH;
+      ctx.fillStyle = '#ffd76e'; ctx.font = '700 ' + fs + 'px ' + FONT;
+      ctx.fillText('车头 ' + (s.leader || '—'), sx + 11, cy, SW - 20);
+      cy += lineH;
+      if (s.vice) {
+        ctx.fillStyle = '#9beaff'; ctx.font = '600 ' + fs + 'px ' + FONT;
+        ctx.fillText('副队 ' + s.vice, sx + 11, cy, SW - 20);
+        cy += lineH;
+      }
+      ctx.fillStyle = TH.itemLabel; ctx.font = '400 ' + fs + 'px ' + FONT;
+      const mem = s.members.length ? s.members : ['—'];
+      for (let i = 0; i < mem.length; i += 2) {
+        ctx.fillText('车身 ' + mem.slice(i, i + 2).join('  '), sx + 11, cy, SW - 20);
+        cy += lineH;
+      }
+      y += ch + 2;
+    });
+  });
+}
+
 /* ============ 导出标注图片 ============ */
 function exportImage() {
   const img = new Image();
@@ -986,7 +1168,10 @@ function exportImage() {
   img.src = 'map.jpg?t=' + Date.now();
 }
 function drawExport(img) {
-  const W = MAP_W;
+  const SIDE_W = squads.length ? EXPORT_SIDE_W : 0;
+  const MW = MAP_W;
+  const W = MW + SIDE_W * 2;          // 总宽 = 地图 + 左右分队栏
+  const mapX = SIDE_W;                // 地图绘制起点（左侧栏之后）
   const mapH = MAP_H;
   const headH = noticeLines.length ? 46 + noticeLines.length * 30 : 46;
   const footH = 34;
@@ -1017,11 +1202,14 @@ function drawExport(img) {
     ctx.fillText(s, W / 2, yy); yy += 30;
   });
 
-  ctx.drawImage(img, 0, headH, W, mapH);
+  /* 左右分队竖栏（在地图下方先垫底，地图随后覆盖中间区域） */
+  if (SIDE_W) drawSquadColumns(ctx, mapX, headH, MW, mapH, TH, FONT);
+
+  ctx.drawImage(img, mapX, headH, MW, mapH);
 
   /* 手绘箭头 */
   arrows.forEach(a => {
-    const x1 = a.x1, y1 = headH + a.y1, x2 = a.x2, y2 = headH + a.y2;
+    const x1 = mapX + a.x1, y1 = headH + a.y1, x2 = mapX + a.x2, y2 = headH + a.y2;
     const ang = Math.atan2(y2 - y1, x2 - x1);
     const len = Math.min(16, Math.hypot(x2 - x1, y2 - y1) * 0.42);
     const p1x = x2 - len * Math.cos(ang - 0.42), p1y = y2 - len * Math.sin(ang - 0.42);
@@ -1038,7 +1226,7 @@ function drawExport(img) {
   points.forEach(p => {
     const m = marks[p.id];
     if (!m || isEmptyMark(m)) return;
-    const x = p.x, y = headH + p.y;
+    const x = mapX + p.x, y = headH + p.y;
     const col = hexOf(m.color) || '#8fa0ad';
     ctx.beginPath(); ctx.arc(x, y, p.kind === 'core' ? 22 : 15, 0, Math.PI * 2);
     ctx.fillStyle = col; ctx.fill();
@@ -1076,7 +1264,7 @@ function drawExport(img) {
         lines.push(cur);
       });
       const w = Math.max(24, ...lines.map(l => ctx.measureText(l).width));
-      const bx = Math.max(6, Math.min(W - w - 16, x - w / 2));
+      const bx = Math.max(mapX + 6, Math.min(mapX + MW - w - 6, x - w / 2));
       const by = y + 22;
       const bh = lines.length * lineH + 8;
       ctx.fillStyle = 'rgba(8,16,24,.86)';
@@ -1095,7 +1283,7 @@ function drawExport(img) {
   ctx.font = '800 13px ' + FONT;
   notes.forEach(n => {
     if (!n.text) return;
-    const x = n.x, y = headH + n.y;
+    const x = mapX + n.x, y = headH + n.y;
     const col = hexOf(n.color) || '#ffd065';
     const lineH = 17, maxW = 171, lines = [];
     String(n.text).split(/\r?\n/).forEach(raw => {
@@ -1111,7 +1299,7 @@ function drawExport(img) {
     ctx.textAlign = 'left'; ctx.textBaseline = 'top';
     const w = Math.max(24, ...lines.map(l => ctx.measureText(l).width));
     const bw = w + 14, bh = lines.length * lineH + 10;
-    const bx = Math.max(6, Math.min(W - bw - 6, x - bw / 2));
+    const bx = Math.max(mapX + 6, Math.min(mapX + MW - bw - 6, x - bw / 2));
     const by = Math.max(headH + 6, Math.min(headH + mapH - bh - 6, y - bh / 2));
     ctx.fillStyle = 'rgba(8,16,24,.88)'; ctx.fillRect(bx, by, bw, bh);
     ctx.fillStyle = col; ctx.fillRect(bx, by, 3, bh);
@@ -1209,9 +1397,10 @@ async function refreshData() {
           '\n\n当前内容将被替换，可点「撤销更新」恢复。继续？')) return;
         backup();
         points = clonePoints(p.points); marks = normalizeMarks(p.marks || {}); arrows = normalizeArrows(p.arrows); notes = normalizeNotes(p.notes);
+        if (Array.isArray(p.colorDefs) && p.colorDefs.length) colorDefs = normalizeColors(p.colorDefs);
+        if (Array.isArray(p.squads) && p.squads.length) squads = normalizeSquads(p.squads);
         if (typeof p.title === 'string') title = p.title;
         if (Array.isArray(p.notice)) noticeLines = p.notice.map(String);
-        if (Array.isArray(p.colorDefs) && p.colorDefs.length) colorDefs = normalizeColors(p.colorDefs);
         if (Array.isArray(p.plans)) plans = normalizePlans(p.plans);
         if (typeof p.activePlanId === 'string') activePlanId = p.activePlanId;
         if (activePlanId && !plans.some(x => x.id === activePlanId)) activePlanId = '';
@@ -1237,6 +1426,7 @@ async function refreshData() {
   if (data.marks) marks = normalizeMarks(data.marks);
   arrows = normalizeArrows(data.arrows);
   if (Array.isArray(data.colorDefs) && data.colorDefs.length) colorDefs = normalizeColors(data.colorDefs);
+  if (Array.isArray(data.squads) && data.squads.length) squads = normalizeSquads(data.squads);
   renderAll();
   $('#btnUndoRefresh').hidden = false;
   alert('已更新为最新内置数据（可撤销）');
@@ -1455,6 +1645,7 @@ if ($('#btnColorAdd')) $('#btnColorAdd').addEventListener('click', addColorDraft
 if ($('#btnColorApply')) $('#btnColorApply').addEventListener('click', applyColorDraft);
 if ($('#btnColorCancel')) $('#btnColorCancel').addEventListener('click', cancelColorDraft);
 if ($('#btnColorResetDefault')) $('#btnColorResetDefault').addEventListener('click', resetColorDraft);
+if ($('#btnSquadAdd')) $('#btnSquadAdd').addEventListener('click', addSquad);
 if ($('#btnPlanSaveAs')) $('#btnPlanSaveAs').addEventListener('click', savePlanAs);
 $('#btnClearAll').addEventListener('click', () => {
   if (!Object.keys(marks).length) { toast('暂无标注'); return; }
