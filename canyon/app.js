@@ -939,6 +939,45 @@ function exportCsv() {
   toast('CSV 已导出');
 }
 
+/* ============ 导出图配色：跟随全站主题 ============
+   只覆盖「框架色」（整图背景 / 标题栏 / 提醒 / 阶段规则区 / 页脚）；
+   地图底图、标注圆标与队色、手绘箭头、自选文字色、完成勾均保持原样。 */
+const EXPORT_THEMES = {
+  default: {
+    pageBg: '#0e1c2a', headBg: '#dcecfb', headText: '#16324a', notice: '#8a2b2b',
+    rulesBg: '#13293d', rulesTitle: '#1d3d59',
+    ruleGold: '#ffd065', cardBg: 'rgba(86,200,232,.06)', cardBorder: 'rgba(86,200,232,.28)',
+    phaseName: '#ffd065', phaseTime: '#8fb8cc', itemLabel: '#dcecfb', itemScore: '#3fd07f',
+    foot: '#8fa9b8'
+  },
+  'sci-blue': {
+    pageBg: '#040b16', headBg: '#bfeaff', headText: '#06263a', notice: '#b3264a',
+    rulesBg: '#071a2e', rulesTitle: '#0e2942',
+    ruleGold: '#7ee8ff', cardBg: 'rgba(69,200,255,.07)', cardBorder: 'rgba(69,200,255,.34)',
+    phaseName: '#7ee8ff', phaseTime: '#86b4d8', itemLabel: '#d8edff', itemScore: '#3ee0a8',
+    foot: '#86b4d8'
+  },
+  'pearl-white': {
+    pageBg: '#f7f8fa', headBg: '#eef3f8', headText: '#23364a', notice: '#a32323',
+    rulesBg: '#ffffff', rulesTitle: '#eef3f8',
+    ruleGold: '#997124', cardBg: 'rgba(47,127,184,.06)', cardBorder: 'rgba(47,127,184,.30)',
+    phaseName: '#205d8a', phaseTime: '#61778c', itemLabel: '#23364a', itemScore: '#2f9e74',
+    foot: '#61778c'
+  },
+  gold: {
+    pageBg: '#120d06', headBg: '#fdf3dc', headText: '#3a2c0a', notice: '#c0392b',
+    rulesBg: '#1b1308', rulesTitle: '#261c0d',
+    ruleGold: '#ffd76e', cardBg: 'rgba(240,195,74,.07)', cardBorder: 'rgba(240,195,74,.32)',
+    phaseName: '#ffd76e', phaseTime: '#b9a274', itemLabel: '#f4e7c8', itemScore: '#7fce8b',
+    foot: '#b9a274'
+  }
+};
+function currentExportTheme() {
+  let id = 'default';
+  try { id = (window.getSiteTheme && window.getSiteTheme()) || 'default'; } catch (e) {}
+  return EXPORT_THEMES[id] || EXPORT_THEMES.default;
+}
+
 /* ============ 导出标注图片 ============ */
 function exportImage() {
   const img = new Image();
@@ -965,15 +1004,16 @@ function drawExport(img) {
   const ctx = c.getContext('2d');
   ctx.scale(scale, scale);
   const FONT = '"Microsoft YaHei","PingFang SC",system-ui,sans-serif';
+  const TH = currentExportTheme();
 
-  ctx.fillStyle = '#0e1c2a'; ctx.fillRect(0, 0, W, H);
-  ctx.fillStyle = '#dcecfb'; ctx.fillRect(0, 0, W, headH);
+  ctx.fillStyle = TH.pageBg; ctx.fillRect(0, 0, W, H);
+  ctx.fillStyle = TH.headBg; ctx.fillRect(0, 0, W, headH);
   ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-  ctx.fillStyle = '#16324a'; ctx.font = '800 26px ' + FONT;
+  ctx.fillStyle = TH.headText; ctx.font = '800 26px ' + FONT;
   ctx.fillText(title, W / 2, 30);
   let yy = 54;
   noticeLines.forEach(s => {
-    ctx.fillStyle = '#8a2b2b'; ctx.font = '700 16px ' + FONT;
+    ctx.fillStyle = TH.notice; ctx.font = '700 16px ' + FONT;
     ctx.fillText(s, W / 2, yy); yy += 30;
   });
 
@@ -1085,37 +1125,37 @@ function drawExport(img) {
   /* 峡谷会战阶段与积分规则 */
   if (phases.length) {
     const rulesY = headH + mapH;
-    ctx.fillStyle = '#13293d'; ctx.fillRect(0, rulesY, W, rulesH);
-    ctx.fillStyle = '#1d3d59'; ctx.fillRect(0, rulesY, W, titleHR);
+    ctx.fillStyle = TH.rulesBg; ctx.fillRect(0, rulesY, W, rulesH);
+    ctx.fillStyle = TH.rulesTitle; ctx.fillRect(0, rulesY, W, titleHR);
     ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
-    ctx.fillStyle = '#ffd065'; ctx.font = '800 17px ' + FONT;
+    ctx.fillStyle = TH.ruleGold; ctx.font = '800 17px ' + FONT;
     ctx.fillText('峡谷会战阶段与积分规则', padR, rulesY + titleHR / 2);
 
     phases.forEach((ph, i) => {
       const cx = padR + i * (cardWR + gapR);
       const cy = rulesY + titleHR + 8;
-      ctx.fillStyle = 'rgba(86,200,232,.06)'; ctx.fillRect(cx, cy, cardWR, cardHR);
-      ctx.strokeStyle = 'rgba(86,200,232,.28)'; ctx.lineWidth = 1;
+      ctx.fillStyle = TH.cardBg; ctx.fillRect(cx, cy, cardWR, cardHR);
+      ctx.strokeStyle = TH.cardBorder; ctx.lineWidth = 1;
       ctx.strokeRect(cx + .5, cy + .5, cardWR - 1, cardHR - 1);
 
       ctx.textAlign = 'left'; ctx.textBaseline = 'top';
-      ctx.fillStyle = '#ffd065'; ctx.font = '800 13px ' + FONT;
+      ctx.fillStyle = TH.phaseName; ctx.font = '800 13px ' + FONT;
       ctx.fillText(ph.name, cx + 9, cy + 9, cardWR - 18);
-      ctx.fillStyle = '#8fb8cc'; ctx.font = '400 11px ' + FONT;
+      ctx.fillStyle = TH.phaseTime; ctx.font = '400 11px ' + FONT;
       ctx.fillText(ph.time || '', cx + 9, cy + 28, cardWR - 18);
 
       let iy = cy + 48;
       (ph.items || []).forEach(it => {
-        ctx.textAlign = 'left'; ctx.fillStyle = '#dcecfb'; ctx.font = '600 11.5px ' + FONT;
+        ctx.textAlign = 'left'; ctx.fillStyle = TH.itemLabel; ctx.font = '600 11.5px ' + FONT;
         ctx.fillText(it.label, cx + 9, iy, cardWR * .52);
-        ctx.textAlign = 'right'; ctx.fillStyle = '#3fd07f'; ctx.font = '700 11.5px ' + FONT;
+        ctx.textAlign = 'right'; ctx.fillStyle = TH.itemScore; ctx.font = '700 11.5px ' + FONT;
         ctx.fillText(it.score, cx + cardWR - 9, iy, cardWR * .46);
         iy += rowHR;
       });
     });
   }
 
-  ctx.fillStyle = '#8fa9b8'; ctx.font = '400 13px ' + FONT;
+  ctx.fillStyle = TH.foot; ctx.font = '400 13px ' + FONT;
   ctx.textAlign = 'left'; ctx.textBaseline = 'middle'; ctx.fillText('永誓盟 · 工具站 · 峡谷会战部署', 16, H - 16);
   ctx.textAlign = 'right'; ctx.fillText(fmtLocal(), W - 16, H - 16);
 
