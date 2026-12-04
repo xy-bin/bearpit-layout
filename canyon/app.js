@@ -36,6 +36,8 @@ let rosterDraft = '';
 let tagMode = false;               // 标签放置态：点地图空处放下待放置标签
 let pendingTag = null;             // 待放置的新标签
 let selectedTagId = '';
+let editingTagId = '';             // 正在编辑成员的标签 id（非空=编辑态，保留原标签与地图位置）
+let editBackup = null;             // 进入编辑态前的勾选快照，取消时恢复
 let title = DEF.title || '峡谷会战 · 部署提醒标注';
 let noticeLines = Array.isArray(DEF.notice) ? DEF.notice.slice() : (DEF.notice ? String(DEF.notice).split('\n') : []);
 let selectedId = null;
@@ -141,6 +143,22 @@ function renderRosterPanel() {
   const tc = $('#tagCount');
   if (tc) tc.textContent = teamTags.length ? (teamTags.length + ' 个') : '（无）';
 
+  // 编辑态提示条与按钮文案
+  const editing = !!editingTagId && !!findTag(editingTagId);
+  const eb = $('#tagEditBar');
+  if (eb) {
+    eb.hidden = !editing;
+    const label = $('#tagEditLabel');
+    if (label) {
+      const et = editing ? findTag(editingTagId) : null;
+      label.textContent = et ? ('正在改「' + (et.name || '队伍') + '」的成员 · 地图位置不变，改完点「保存修改」') : '';
+    }
+  }
+  const createBtn0 = $('#btnTagCreate');
+  if (createBtn0) createBtn0.textContent = editing ? '✓ 保存修改（位置不变）' : '生成标签 → 点地图放置';
+  const cancelBtn0 = $('#btnTagEditCancel');
+  if (cancelBtn0) cancelBtn0.hidden = !editing;
+
   // 名册勾选列表
   const pick = $('#rosterPick');
   if (pick) {
@@ -198,7 +216,9 @@ function renderRosterPanel() {
       box.appendChild(e);
     } else {
       teamTags.forEach((t, i) => {
-        const row = document.createElement('div'); row.className = 'tag-row'; row.dataset.id = t.id;
+        const row = document.createElement('div');
+        row.className = 'tag-row' + (editingTagId === t.id ? ' editing' : '');
+        row.dataset.id = t.id;
         const head = document.createElement('div'); head.className = 'tr-head';
         const name = document.createElement('input'); name.className = 'tr-name'; name.type = 'text';
         name.value = t.name; name.placeholder = '标签标题'; name.maxLength = 16;
@@ -224,6 +244,7 @@ function renderRosterPanel() {
           if (!confirm('删除标签「' + (t.name || '未命名') + '」？')) return;
           teamTags = teamTags.filter(x => x.id !== t.id);
           if (selectedTagId === t.id) selectedTagId = '';
+          if (editingTagId === t.id) { editingTagId = ''; editBackup = null; }
           persist(); renderRosterPanel(); renderTeamTags(); toast('已删除标签');
         });
         head.append(name, side, color, focus, del);
@@ -233,17 +254,12 @@ function renderRosterPanel() {
         leadSpan.textContent = '车头：' + (t.leader || '—');
         const memSpan = document.createElement('span'); memSpan.className = 'tr-others';
         memSpan.textContent = '成员：' + (t.members.length ? t.members.join('、') : '—');
-        const edit = document.createElement('button'); edit.type = 'button'; edit.className = 'btn mini ghost'; edit.textContent = '改成员';
+        const edit = document.createElement('button'); edit.type = 'button';
+        edit.className = 'btn mini ghost' + (editingTagId === t.id ? ' active' : '');
+        edit.textContent = editingTagId === t.id ? '编辑中…' : '改成员';
         edit.addEventListener('click', () => {
-          // 把该标签的成员回填到勾选区，删除原标签，用户重新生成
-          pickedMembers = [t.leader].concat(t.members).filter(Boolean);
-          pickedLeader = t.leader || pickedMembers[0] || '';
-          $('#inTagName').value = t.name;
-          $('#inTagSide').value = t.side;
-          teamTags = teamTags.filter(x => x.id !== t.id);
-          selectedTagId = '';
-          renderRosterPanel(); renderTeamTags();
-          toast('已回填勾选区，改好后点「生成标签」重新放置');
+          if (editingTagId === t.id) { cancelTagEdit(); return; }
+          beginTagEdit(t);
         });
         mem.append(leadSpan, memSpan, edit);
         row.append(head, mem);
@@ -251,6 +267,61 @@ function renderRosterPanel() {
       });
     }
   }
+}
+
+/* ---- 成员原地编辑：保留原标签与地图位置，只改勾选成员 ---- */
+function beginTagEdit(t) {
+  if (!t) return;
+  // 若正有另一个标签在编辑，先放弃它（不改动数据）
+  if (editingTagId) { editingTagId = ''; editBackup = null; }
+  // 备份当前勾选区与输入，取消时恢复
+  const n0 = $('#inTagName'), s0 = $('#inTagSide'), c0 = $('#inTagColor');
+  editBackup = {
+    members: pickedMembers.slice(), leader: pickedLeader,
+    name: n0 ? n0.value : '', side: s0 ? s0.value : 'left', color: c0 ? c0.value : ''
+  };
+  editingTagId = t.id;
+  pickedMembers = [t.leader].concat(t.members || []).filter(Boolean);
+  pickedLeader = t.leader || pickedMembers[0] || '';
+  const n = $('#inTagName'), s = $('#inTagSide'), c = $('#inTagColor');
+  if (n) n.value = t.name || '';
+  if (s) s.value = t.side || 'left';
+  if (c && c.dataset.ready) c.value = t.color || '';
+  selectedTagId = t.id;
+  if (tagMode) setTagMode(false);
+  renderRosterPanel(); renderTeamTags();
+  toast('正在改「' + (t.name || '队伍') + '」成员，位置不变；改完点「保存修改」');
+}
+function saveTagEdit() {
+  if (!editingTagId) return;
+  const t = findTag(editingTagId);
+  if (!t) { editingTagId = ''; editBackup = null; renderRosterPanel(); return; }
+  if (!pickedMembers.length) { alert('至少保留一名成员（车头）；如需删除整个标签请用「删除」'); return; }
+  const leader = pickedLeader || pickedMembers[0];
+  t.leader = leader;
+  t.members = pickedMembers.filter(x => x !== leader);
+  const n = $('#inTagName'), s = $('#inTagSide'), c = $('#inTagColor');
+  if (n) t.name = n.value.trim().slice(0, 16);
+  if (s) t.side = s.value;
+  if (c) t.color = c.value;
+  editingTagId = ''; editBackup = null;
+  pickedMembers = []; pickedLeader = '';
+  persist(); renderAll();
+  toast('已保存成员修改（地图位置不变）');
+}
+function cancelTagEdit() {
+  if (!editingTagId) return;
+  editingTagId = '';
+  if (editBackup) {
+    pickedMembers = editBackup.members.slice(); pickedLeader = editBackup.leader;
+    const n0 = $('#inTagName'), s0 = $('#inTagSide'), c0 = $('#inTagColor');
+    if (n0) n0.value = editBackup.name;
+    if (s0) s0.value = editBackup.side;
+    if (c0) c0.value = editBackup.color;
+  }
+  editBackup = null;
+  renderRosterPanel(); renderTeamTags();
+  toast('已取消编辑，原标签未改动');
 }
 
 function applyRosterText() {
@@ -443,6 +514,7 @@ function loadPlan(id) {
   if (!p) return;
   const curN = Object.keys(marks).filter(k => !isEmptyMark(marks[k])).length;
   if (!confirm('切换到方案「' + p.name + '」？\n\n当前工作区（' + curN + ' 条标注）将被替换为该方案（' + planMarkCount(p) + ' 条标注）。\n如要保留当前布置，请先点「另存为方案」。')) return;
+  editingTagId = ''; editBackup = null;
   marks = normalizeMarks(JSON.parse(JSON.stringify(p.marks)));
   arrows = normalizeArrows(p.arrows);
   notes = normalizeNotes(p.notes);
@@ -1129,6 +1201,7 @@ function renderTeamTags() {
       if (eraseMode) {
         teamTags = teamTags.filter(x => x.id !== t.id);
         if (selectedTagId === t.id) selectedTagId = '';
+        if (editingTagId === t.id) { editingTagId = ''; editBackup = null; }
         persist(); renderRosterPanel(); renderTeamTags(); toast('已删除队伍标签');
         return;
       }
@@ -2017,11 +2090,15 @@ if ($('#btnPickNone')) $('#btnPickNone').addEventListener('click', () => {
   pickedMembers = []; pickedLeader = ''; renderRosterPanel();
 });
 if ($('#btnTagCreate')) $('#btnTagCreate').addEventListener('click', () => {
+  if (editingTagId) { saveTagEdit(); return; }
   if (tagMode) { setTagMode(false); toast('已取消放置'); return; }
   createTag();
 });
+if ($('#btnTagEditCancel')) $('#btnTagEditCancel').addEventListener('click', cancelTagEdit);
 document.addEventListener('keydown', e => {
-  if (e.key === 'Escape' && tagMode) { setTagMode(false); toast('已取消放置'); }
+  if (e.key !== 'Escape') return;
+  if (tagMode) { setTagMode(false); toast('已取消放置'); return; }
+  if (editingTagId) { cancelTagEdit(); return; }
 });
 if ($('#btnPlanSaveAs')) $('#btnPlanSaveAs').addEventListener('click', savePlanAs);
 $('#btnClearAll').addEventListener('click', () => {

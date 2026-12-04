@@ -4,7 +4,7 @@
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <title>峡谷会战部署 · 永誓盟工具站</title>
-<link rel="stylesheet" href="styles.css?v=20261203c" />
+<link rel="stylesheet" href="styles.css?v=20261203d" />
 <link rel="stylesheet" href="../shared/topbar.css?v=20261128a" />
 <link rel="stylesheet" href="../shared/theme.css?v=20261204c" />
 <script src="../shared/theme.js?v=20261204c"></script>
@@ -192,7 +192,7 @@
   <details class="card squad-card" id="squadCard">
     <summary>🪖 名单勾选（粘贴名单 → 勾选人员 → 地图生成队伍标签）</summary>
     <div class="hint-line">
-      ① 粘贴成员名单（一行一个）解析成名册 → ② 勾选人员、指定车头、起标题 → ③ 点「生成标签」后在地图点位置放置（可拖动）。标签按截图样式显示：橙色胶囊标题 + 车头大名牌 + 成员小名牌；导出的部署图左右栏自动按标签的岸别展示。随方案存档同步，解锁管理员后同步云端。
+      ① 粘贴成员名单（一行一个）解析成名册 → ② 勾选人员、指定车头、起标题 → ③ 点「生成标签」后在地图点位置放置（可拖动）。标签按截图样式显示：橙色胶囊标题 + 车头大名牌 + 成员小名牌；导出的部署图左右栏自动按标签的岸别展示。<b>要改某个标签的成员，点该标签的「改成员」，在原位编辑后点「保存修改」即可——地图位置不变，不用重新放置；改错可点「取消编辑」。</b>随方案存档同步，解锁管理员后同步云端。
     </div>
     <div class="roster-block">
       <div class="roster-title">成员名册 <span class="roster-count" id="rosterCount"></span></div>
@@ -210,6 +210,10 @@
         <button class="btn mini ghost" id="btnPickAll" type="button">全选</button>
         <button class="btn mini ghost" id="btnPickNone" type="button">清空选择</button>
         <span class="roster-tip">点名字下方的「车头」按钮指定车头（默认第一个）</span>
+      </div>
+      <div class="tag-edit-bar" id="tagEditBar" hidden>
+        <span id="tagEditLabel"></span>
+        <button class="btn mini ghost" id="btnTagEditCancel" type="button">取消编辑</button>
       </div>
       <div class="tag-compose">
         <input id="inTagName" class="tag-name-input" type="text" maxlength="16" placeholder="标签标题，如：1号武器" aria-label="标签标题" />
@@ -254,6 +258,6 @@
 <link rel="stylesheet" href="../shared/cloud.css" />
 <script src="../shared/kv-store.js?v=20261128a"></script>
 <script src="default-data.js?v=20261128d"></script>
-<script src="app.js?v=20261203c"></script>
+<script src="app.js?v=20261203d"></script>
 </body>
 </html>
