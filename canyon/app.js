@@ -1142,7 +1142,7 @@ function drawSquadColumns(ctx, mapX, mapY, mapW, mapH, TH, FONT) {
       ctx.fillText(s.name || ((labelOf(s.color) || '分队') + '队'), sx + 11, cy, SW - 20);
       cy += lineH;
       ctx.fillStyle = '#ffd76e'; ctx.font = '700 ' + fs + 'px ' + FONT;
-      ctx.fillText('车头 ' + (s.leader || '—'), sx + 11, cy, SW - 20);
+      ctx.fillText(s.leader || '—', sx + 11, cy, SW - 20);
       cy += lineH;
       if (s.vice) {
         ctx.fillStyle = '#9beaff'; ctx.font = '600 ' + fs + 'px ' + FONT;
@@ -1152,7 +1152,7 @@ function drawSquadColumns(ctx, mapX, mapY, mapW, mapH, TH, FONT) {
       ctx.fillStyle = TH.itemLabel; ctx.font = '400 ' + fs + 'px ' + FONT;
       const mem = s.members.length ? s.members : ['—'];
       for (let i = 0; i < mem.length; i += 2) {
-        ctx.fillText('车身 ' + mem.slice(i, i + 2).join('  '), sx + 11, cy, SW - 20);
+        ctx.fillText(mem.slice(i, i + 2).join('  '), sx + 11, cy, SW - 20);
         cy += lineH;
       }
       y += ch + 2;
