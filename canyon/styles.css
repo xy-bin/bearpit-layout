@@ -359,6 +359,93 @@ body {
 .sq-field.vice input { color: #9beaff; font-weight: 600; }
 .sq-ops { display: flex; gap: 6px; margin-top: 8px; justify-content: flex-end; }
 
+/* ============ 名单勾选 ============ */
+.roster-block {
+  padding: 12px; margin-bottom: 10px;
+  background: rgba(255,255,255,.03); border: 1px solid var(--line); border-radius: 10px;
+}
+.roster-title { font-size: 12.5px; font-weight: 700; color: var(--txt); margin-bottom: 8px; }
+.roster-count { font-weight: 400; color: var(--dim); font-size: 11.5px; margin-left: 6px; }
+.roster-input {
+  width: 100%; box-sizing: border-box; border: 1px solid rgba(255,255,255,.14); background: rgba(0,0,0,.22);
+  color: var(--txt); border-radius: 8px; padding: 9px 11px; font-size: 12.5px; font-family: inherit;
+  line-height: 1.6; outline: none; resize: vertical;
+}
+.roster-input:focus { border-color: rgba(86,200,232,.55); }
+.roster-ops { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-top: 8px; }
+.roster-tip { font-size: 11px; color: var(--dim); }
+.roster-empty { padding: 12px; color: var(--dim); font-size: 12px; text-align: center; border: 1px dashed var(--line); border-radius: 8px; }
+.roster-pick {
+  display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 6px;
+  max-height: 240px; overflow-y: auto; padding: 4px;
+}
+.roster-item {
+  display: flex; align-items: center; gap: 6px; padding: 6px 8px; cursor: pointer;
+  border: 1px solid var(--line); border-radius: 8px; background: rgba(0,0,0,.16);
+  font-size: 12.5px; color: var(--txt);
+}
+.roster-item.picked { border-color: rgba(255,196,77,.5); background: rgba(255,196,77,.08); }
+.roster-item input { accent-color: #f0c34a; flex: 0 0 auto; }
+.roster-item .ri-name { flex: 1 1 auto; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.roster-item .ri-lead {
+  flex: 0 0 auto; border: 1px solid rgba(255,255,255,.16); background: rgba(0,0,0,.25);
+  color: var(--dim); border-radius: 999px; padding: 2px 7px; font-size: 10.5px; cursor: pointer; font-family: inherit;
+}
+.roster-item .ri-lead.active { background: #f0c34a; color: #2a1a04; border-color: #f0c34a; font-weight: 800; }
+.tag-compose { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 12px; padding-top: 12px; border-top: 1px dashed var(--line); }
+.tag-compose input, .tag-compose select {
+  border: 1px solid rgba(255,255,255,.14); background: rgba(0,0,0,.22); color: var(--txt);
+  border-radius: 8px; padding: 7px 9px; font-size: 12.5px; font-family: inherit; outline: none;
+}
+.tag-compose .tag-name-input { flex: 1 1 150px; min-width: 120px; }
+.tag-compose .tag-side-input, .tag-compose .tag-color-input { flex: 0 1 150px; }
+.tag-compose .btn.active { background: #ff9d42; color: #2a1000; border-color: #ff9d42; font-weight: 800; }
+.tag-row { padding: 9px 11px; margin-bottom: 8px; border: 1px solid var(--line); border-radius: 9px; background: rgba(0,0,0,.16); }
+.tag-row .tr-head { display: flex; align-items: center; gap: 7px; flex-wrap: wrap; }
+.tag-row .tr-name {
+  flex: 1 1 140px; min-width: 110px; border: 1px solid rgba(255,255,255,.14); background: rgba(0,0,0,.22);
+  color: #ffd76e; font-weight: 700; border-radius: 7px; padding: 5px 8px; font-size: 12.5px; font-family: inherit; outline: none;
+}
+.tag-row .tr-side, .tag-row .tr-color {
+  border: 1px solid rgba(255,255,255,.14); background: rgba(0,0,0,.22); color: var(--txt);
+  border-radius: 7px; padding: 5px 7px; font-size: 11.5px; font-family: inherit; outline: none;
+}
+.tag-row .tr-mem { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; margin-top: 7px; font-size: 11.5px; color: var(--dim); }
+.tag-row .tr-lead { color: #ffd76e; font-weight: 600; }
+.tag-row .tr-mem .btn { margin-left: auto; }
+
+/* 队伍标签气泡（地图上）：截图风格——橙色胶囊标题 + 车头大名牌 + 成员小名牌 */
+.team-tag {
+  --tag-accent: #ff9d42;
+  position: absolute; transform: translate(-50%, -50%); z-index: 16;
+  line-height: normal; cursor: move; display: flex; flex-direction: column; align-items: center; gap: 2px;
+  filter: drop-shadow(0 2px 5px rgba(0,0,0,.6));
+}
+.team-tag .tt-cap {
+  display: block; max-width: 190px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  padding: 3px 12px; border-radius: 999px;
+  background: linear-gradient(180deg, #ffb254, #f0801e); color: #2a1000;
+  font-size: 12px; font-weight: 800; text-align: center;
+  border: 1px solid rgba(255,255,255,.5); box-shadow: inset 0 1px 0 rgba(255,255,255,.45);
+}
+.team-tag .tt-leader {
+  display: block; max-width: 190px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  padding: 3px 11px; border-radius: 8px; background: rgba(255,255,255,.96); color: #14202b;
+  font-size: 13px; font-weight: 800; text-align: center;
+  border-left: 3px solid var(--tag-accent);
+}
+.team-tag .tt-member {
+  display: block; max-width: 190px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  padding: 2px 9px; border-radius: 7px; background: rgba(255,255,255,.88); color: #22313f;
+  font-size: 11px; font-weight: 600; text-align: center;
+  border-left: 2px solid var(--tag-accent);
+}
+.team-tag.selected .tt-cap, .team-tag:hover .tt-cap { box-shadow: 0 0 0 2px #fff, 0 0 12px rgba(255,157,66,.7); }
+.team-tag.at-edge .tt-cap { box-shadow: 0 0 0 2px #fff, 0 0 0 4px #ff5b5b; }
+.map-wrap.tag-mode { cursor: copy; }
+.map-wrap.tag-mode .pin, .map-wrap.tag-mode .free-note, .map-wrap.tag-mode .team-tag { pointer-events: none; }
+.map-wrap.erase-mode .team-tag, .map-wrap.note-mode .team-tag, .map-wrap.draw-arrow .team-tag { pointer-events: none; }
+
 /* ============ 方案管理 ============ */
 .plan-card summary { cursor: pointer; font-size: 14.5px; font-weight: 600; color: #ffe09a; }
 .plan-card .hint-line { margin: 12px 0; }

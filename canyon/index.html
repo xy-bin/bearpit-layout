@@ -4,7 +4,7 @@
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <title>峡谷会战部署 · 永誓盟工具站</title>
-<link rel="stylesheet" href="styles.css?v=20261202i" />
+<link rel="stylesheet" href="styles.css?v=20261203c" />
 <link rel="stylesheet" href="../shared/topbar.css?v=20261128a" />
 <link rel="stylesheet" href="../shared/theme.css?v=20261204c" />
 <script src="../shared/theme.js?v=20261204c"></script>
@@ -190,15 +190,41 @@
   </details>
 
   <details class="card squad-card" id="squadCard">
-    <summary>🪖 分队管理（车头 / 副队长 / 车身成员 · 导出图左右两侧展示）</summary>
+    <summary>🪖 名单勾选（粘贴名单 → 勾选人员 → 地图生成队伍标签）</summary>
     <div class="hint-line">
-      按左岸 / 右岸建立分队，填写车头（队长）、副队长和车身成员。导出的部署图会在地图左右各加一栏展示：左岸分队列左侧，右岸分队列右侧。分队随方案存档同步，解锁管理员后同步云端。
+      ① 粘贴成员名单（一行一个）解析成名册 → ② 勾选人员、指定车头、起标题 → ③ 点「生成标签」后在地图点位置放置（可拖动）。标签按截图样式显示：橙色胶囊标题 + 车头大名牌 + 成员小名牌；导出的部署图左右栏自动按标签的岸别展示。随方案存档同步，解锁管理员后同步云端。
     </div>
-    <div class="squad-topbar">
-      <span class="plan-current" id="squadCount"></span>
-      <button class="btn mini primary" id="btnSquadAdd" type="button">＋ 新增分队</button>
+    <div class="roster-block">
+      <div class="roster-title">成员名册 <span class="roster-count" id="rosterCount"></span></div>
+      <textarea id="inRoster" class="roster-input" rows="4" placeholder="粘贴名单，一行一个名字，例如：&#10;BKmurdu&#10;阿瑟&#10;大贵裤子&#10;不忘初心"></textarea>
+      <div class="roster-ops">
+        <button class="btn mini primary" id="btnRosterParse" type="button">解析名单</button>
+        <button class="btn mini ghost" id="btnRosterClear" type="button">清空名册</button>
+        <span class="roster-tip">支持换行 / 顿号 / 逗号分隔，自动去重</span>
+      </div>
     </div>
-    <div id="squadList"></div>
+    <div class="roster-block" id="rosterPickBlock">
+      <div class="roster-title">勾选人员 <span class="roster-count" id="pickCount"></span></div>
+      <div class="roster-pick" id="rosterPick"></div>
+      <div class="roster-ops">
+        <button class="btn mini ghost" id="btnPickAll" type="button">全选</button>
+        <button class="btn mini ghost" id="btnPickNone" type="button">清空选择</button>
+        <span class="roster-tip">点名字下方的「车头」按钮指定车头（默认第一个）</span>
+      </div>
+      <div class="tag-compose">
+        <input id="inTagName" class="tag-name-input" type="text" maxlength="16" placeholder="标签标题，如：1号武器" aria-label="标签标题" />
+        <select id="inTagSide" class="tag-side-input" aria-label="所属岸">
+          <option value="left">左岸（导出图左侧）</option>
+          <option value="right">右岸（导出图右侧）</option>
+        </select>
+        <select id="inTagColor" class="tag-color-input" aria-label="队色"></select>
+        <button class="btn mini primary" id="btnTagCreate" type="button">生成标签 → 点地图放置</button>
+      </div>
+    </div>
+    <div class="roster-block">
+      <div class="roster-title">已生成标签 <span class="roster-count" id="tagCount"></span></div>
+      <div id="tagList"></div>
+    </div>
   </details>
 
   <details class="card plan-card" id="planCard">
@@ -228,6 +254,6 @@
 <link rel="stylesheet" href="../shared/cloud.css" />
 <script src="../shared/kv-store.js?v=20261128a"></script>
 <script src="default-data.js?v=20261128d"></script>
-<script src="app.js?v=20261203b"></script>
+<script src="app.js?v=20261203c"></script>
 </body>
 </html>

@@ -29,6 +29,13 @@ let marks = normalizeMarks(DEF.marks || {});
 let arrows = normalizeArrows(DEF.arrows);
 let notes = normalizeNotes(DEF.notes);
 let squads = normalizeSquads(DEF.squads);
+/* 名单池 + 勾选生成的队伍标签（自由放置、可拖动） */
+let roster = normalizeRoster(DEF.roster);
+let teamTags = normalizeTeamTags(DEF.teamTags);
+let rosterDraft = '';
+let tagMode = false;               // 标签放置态：点地图空处放下待放置标签
+let pendingTag = null;             // 待放置的新标签
+let selectedTagId = '';
 let title = DEF.title || '峡谷会战 · 部署提醒标注';
 let noticeLines = Array.isArray(DEF.notice) ? DEF.notice.slice() : (DEF.notice ? String(DEF.notice).split('\n') : []);
 let selectedId = null;
@@ -91,6 +98,8 @@ function normalizePlans(list) {
       arrows: normalizeArrows(p.arrows),
       notes: normalizeNotes(p.notes),
       squads: normalizeSquads(p.squads),
+      roster: normalizeRoster(p.roster),
+      teamTags: normalizeTeamTags(p.teamTags),
       colorDefs: normalizeColors(p.colorDefs),
       title: typeof p.title === 'string' ? p.title : '',
       notice: Array.isArray(p.notice) ? p.notice.map(String) : [],
@@ -113,12 +122,173 @@ function snapshotPlan() {
     arrows: JSON.parse(JSON.stringify(arrows)),
     notes: JSON.parse(JSON.stringify(notes)),
     squads: JSON.parse(JSON.stringify(squads)),
+    roster: roster.slice(),
+    teamTags: JSON.parse(JSON.stringify(teamTags)),
     colorDefs: JSON.parse(JSON.stringify(colorDefs)),
     title: title,
     notice: noticeLines.slice()
   };
 }
-/* ============ 分队管理面板 ============ */
+/* ============ 名单勾选面板 ============ */
+let pickedMembers = [];           // 当前勾选的人员（顺序即展示顺序）
+let pickedLeader = '';            // 当前指定的车头
+
+function renderRosterPanel() {
+  const rc = $('#rosterCount');
+  if (rc) rc.textContent = roster.length ? (roster.length + ' 人') : '（空）';
+  const pc = $('#pickCount');
+  if (pc) pc.textContent = pickedMembers.length ? ('已选 ' + pickedMembers.length + ' 人') : '（未选）';
+  const tc = $('#tagCount');
+  if (tc) tc.textContent = teamTags.length ? (teamTags.length + ' 个') : '（无）';
+
+  // 名册勾选列表
+  const pick = $('#rosterPick');
+  if (pick) {
+    pick.textContent = '';
+    if (!roster.length) {
+      const e = document.createElement('div'); e.className = 'roster-empty';
+      e.textContent = '名册为空。先在上方粘贴名单并点「解析名单」。';
+      pick.appendChild(e);
+    } else {
+      roster.forEach(name => {
+        const item = document.createElement('label');
+        item.className = 'roster-item' + (pickedMembers.indexOf(name) >= 0 ? ' picked' : '');
+        const cb = document.createElement('input'); cb.type = 'checkbox'; cb.checked = pickedMembers.indexOf(name) >= 0;
+        cb.addEventListener('change', () => {
+          if (cb.checked) { if (pickedMembers.indexOf(name) < 0) pickedMembers.push(name); }
+          else pickedMembers = pickedMembers.filter(x => x !== name);
+          if (!pickedMembers.length) pickedLeader = '';
+          else if (!pickedLeader || pickedMembers.indexOf(pickedLeader) < 0) pickedLeader = pickedMembers[0];
+          renderRosterPanel();
+        });
+        const nm = document.createElement('span'); nm.className = 'ri-name'; nm.textContent = name;
+        const lead = document.createElement('button'); lead.type = 'button';
+        lead.className = 'ri-lead' + (pickedLeader === name && pickedMembers.indexOf(name) >= 0 ? ' active' : '');
+        lead.textContent = pickedLeader === name && pickedMembers.indexOf(name) >= 0 ? '★ 车头' : '设车头';
+        lead.addEventListener('click', e => {
+          e.preventDefault();
+          if (pickedMembers.indexOf(name) < 0) { toast('先勾选 ' + name); return; }
+          pickedLeader = pickedLeader === name ? '' : name;
+          renderRosterPanel();
+        });
+        item.append(cb, nm, lead);
+        pick.appendChild(item);
+      });
+    }
+  }
+
+  // 标题里的队色下拉（生成用）
+  const colorSel = $('#inTagColor');
+  if (colorSel && !colorSel.dataset.ready) {
+    colorSel.textContent = '';
+    colorDefs.forEach(c => {
+      const op = document.createElement('option'); op.value = c.key; op.textContent = c.label || c.key;
+      colorSel.appendChild(op);
+    });
+    colorSel.dataset.ready = '1';
+  }
+
+  // 已生成标签列表
+  const box = $('#tagList');
+  if (box) {
+    box.textContent = '';
+    if (!teamTags.length) {
+      const e = document.createElement('div'); e.className = 'roster-empty';
+      e.textContent = '暂无标签。勾选人员并点「生成标签」后在地图上点位置放置。';
+      box.appendChild(e);
+    } else {
+      teamTags.forEach((t, i) => {
+        const row = document.createElement('div'); row.className = 'tag-row'; row.dataset.id = t.id;
+        const head = document.createElement('div'); head.className = 'tr-head';
+        const name = document.createElement('input'); name.className = 'tr-name'; name.type = 'text';
+        name.value = t.name; name.placeholder = '标签标题'; name.maxLength = 16;
+        name.addEventListener('input', () => { t.name = name.value; persist(); renderTeamTags(); });
+        const side = document.createElement('select'); side.className = 'tr-side';
+        [['left', '左岸'], ['right', '右岸']].forEach(([v, lab]) => {
+          const op = document.createElement('option'); op.value = v; op.textContent = lab;
+          if (t.side === v) op.selected = true; side.appendChild(op);
+        });
+        side.addEventListener('change', () => { t.side = side.value; persist(); });
+        const color = document.createElement('select'); color.className = 'tr-color';
+        const none = document.createElement('option'); none.value = ''; none.textContent = '默认橙';
+        color.appendChild(none);
+        colorDefs.forEach(c => {
+          const op = document.createElement('option'); op.value = c.key; op.textContent = c.label || c.key;
+          if (t.color === c.key) op.selected = true; color.appendChild(op);
+        });
+        color.addEventListener('change', () => { t.color = color.value; persist(); renderTeamTags(); });
+        const focus = document.createElement('button'); focus.type = 'button'; focus.className = 'btn mini ghost'; focus.textContent = '定位';
+        focus.addEventListener('click', () => { selectedTagId = t.id; renderTeamTags(); toast('已选中标签，可在地图上拖动'); });
+        const del = document.createElement('button'); del.type = 'button'; del.className = 'btn mini danger'; del.textContent = '删除';
+        del.addEventListener('click', () => {
+          if (!confirm('删除标签「' + (t.name || '未命名') + '」？')) return;
+          teamTags = teamTags.filter(x => x.id !== t.id);
+          if (selectedTagId === t.id) selectedTagId = '';
+          persist(); renderRosterPanel(); renderTeamTags(); toast('已删除标签');
+        });
+        head.append(name, side, color, focus, del);
+
+        const mem = document.createElement('div'); mem.className = 'tr-mem';
+        const leadSpan = document.createElement('span'); leadSpan.className = 'tr-lead';
+        leadSpan.textContent = '车头：' + (t.leader || '—');
+        const memSpan = document.createElement('span'); memSpan.className = 'tr-others';
+        memSpan.textContent = '成员：' + (t.members.length ? t.members.join('、') : '—');
+        const edit = document.createElement('button'); edit.type = 'button'; edit.className = 'btn mini ghost'; edit.textContent = '改成员';
+        edit.addEventListener('click', () => {
+          // 把该标签的成员回填到勾选区，删除原标签，用户重新生成
+          pickedMembers = [t.leader].concat(t.members).filter(Boolean);
+          pickedLeader = t.leader || pickedMembers[0] || '';
+          $('#inTagName').value = t.name;
+          $('#inTagSide').value = t.side;
+          teamTags = teamTags.filter(x => x.id !== t.id);
+          selectedTagId = '';
+          renderRosterPanel(); renderTeamTags();
+          toast('已回填勾选区，改好后点「生成标签」重新放置');
+        });
+        mem.append(leadSpan, memSpan, edit);
+        row.append(head, mem);
+        box.appendChild(row);
+      });
+    }
+  }
+}
+
+function applyRosterText() {
+  const inp = $('#inRoster');
+  if (!inp) return;
+  const names = parseRosterText(inp.value);
+  if (!names.length) { alert('没解析出名字。请一行一个粘贴成员名单。'); return; }
+  roster = normalizeRoster(names);
+  pickedMembers = []; pickedLeader = '';
+  persist(); renderRosterPanel();
+  toast('已解析 ' + roster.length + ' 人，可开始勾选');
+}
+function clearRoster() {
+  if (!confirm('清空成员名册？（已生成的标签不受影响）')) return;
+  roster = []; pickedMembers = []; pickedLeader = '';
+  const inp = $('#inRoster'); if (inp) inp.value = '';
+  persist(); renderRosterPanel();
+  toast('名册已清空');
+}
+function createTag() {
+  if (!pickedMembers.length) { alert('请先勾选至少一名人员'); return; }
+  const inp = $('#inTagName');
+  const name = inp ? inp.value.trim().slice(0, 16) : '';
+  const sideEl = $('#inTagSide'), colorEl = $('#inTagColor');
+  const leader = pickedLeader || pickedMembers[0];
+  const members = pickedMembers.filter(x => x !== leader);
+  pendingTag = {
+    id: newTagId(), name: name, leader: leader, members: members,
+    color: colorEl ? colorEl.value : '', side: sideEl ? sideEl.value : 'left',
+    x: MAP_W / 2, y: MAP_H / 2
+  };
+  setTagMode(true);
+  if (inp) inp.value = '';
+  renderRosterPanel();
+  toast('请在地图上点击位置放置标签（再点「生成标签」或按 Esc 取消）');
+}
+
+/* ============ 分队管理面板（旧数据兼容，界面已由名单勾选替代） ============ */
 function renderSquads() {
   const box = $('#squadList');
   if (!box) return;
@@ -277,6 +447,8 @@ function loadPlan(id) {
   arrows = normalizeArrows(p.arrows);
   notes = normalizeNotes(p.notes);
   squads = normalizeSquads(p.squads);
+  roster = normalizeRoster(p.roster);
+  teamTags = normalizeTeamTags(p.teamTags);
   colorDefs = normalizeColors(p.colorDefs);
   title = p.title;
   noticeLines = p.notice.slice();
@@ -394,6 +566,35 @@ function normalizeSquads(list) {
       .map(m => String(m == null ? '' : m).trim().slice(0, 16)).filter(Boolean).slice(0, 40)
   }));
 }
+/* 名单池：粘贴文本解析成一行一个名字（支持换行/顿号/逗号/制表符分隔） */
+function parseRosterText(text) {
+  return String(text || '').split(/[\r\n,，、;；\t]+/)
+    .map(s => s.trim().replace(/^\d+[.、)]\s*/, '')).filter(Boolean)
+    .map(s => s.slice(0, 16)).filter(Boolean);
+}
+function normalizeRoster(list) {
+  const seen = new Set();
+  return (Array.isArray(list) ? list : [])
+    .map(x => String(x == null ? '' : x).trim().slice(0, 16)).filter(Boolean)
+    .filter(x => { if (seen.has(x)) return false; seen.add(x); return true; }).slice(0, 300);
+}
+/* 队伍标签：{id,name,leader,members[],color,side,x,y}
+   name=橙色胶囊标题；leader=车头大名牌；members=车身小名牌；side=导出图左右栏归属 */
+function newTagId() { return 'tg' + Date.now().toString(36) + Math.floor(Math.random() * 1e4).toString(36); }
+function normalizeTeamTags(list) {
+  return (Array.isArray(list) ? list : []).filter(t => t && typeof t === 'object').map((t, i) => ({
+    id: String(t.id || '').trim() || newTagId(),
+    name: String(t.name == null ? '' : t.name).trim().slice(0, 16),
+    leader: String(t.leader == null ? '' : t.leader).trim().slice(0, 16),
+    members: (Array.isArray(t.members) ? t.members : [])
+      .map(m => String(m == null ? '' : m).trim().slice(0, 16)).filter(Boolean).slice(0, 40),
+    color: colorDefs.some(c => c.key === t.color) ? t.color : '',
+    side: SQUAD_SIDES.indexOf(t.side) >= 0 ? t.side : 'left',
+    x: Math.max(0, Math.min(MAP_W, Number(t.x) || 0)),
+    y: Math.max(0, Math.min(MAP_H, Number(t.y) || 0))
+  }));
+}
+function findTag(id) { return teamTags.find(t => t.id === id) || null; }
 function findSquad(id) { return squads.find(s => s.id === id) || null; }
 function findNote(id) { return notes.find(n => n.id === id) || null; }
 function isEmptyMark(m) {
@@ -406,7 +607,7 @@ const $ = s => document.querySelector(s);
 function persist() {
   try {
     localStorage.setItem(KEY, JSON.stringify({
-      v: 9, title, notice: noticeLines, points, marks, arrows, notes, squads, colorDefs, plans, activePlanId
+      v: 10, title, notice: noticeLines, points, marks, arrows, notes, squads, roster, teamTags, colorDefs, plans, activePlanId
     }));
   } catch (e) { /* 存储不可用 */ }
   if (window.kvSync) kvSync.push();
@@ -419,7 +620,7 @@ function load() {
     const o = JSON.parse(raw);
     if (!o) return;
     // v4 换成新底图(1076x710)，坐标全部重测：v4 以下存档只保留标注，点位用新版数据
-    // v5 新增画箭头，v6 新增 colorDefs，v7 新增 plans，v8 新增自由提醒 notes，v9 新增分队 squads
+    // v5 新增画箭头，v6 新增 colorDefs，v7 新增 plans，v8 新增自由提醒 notes，v9 新增分队 squads，v10 新增名单池 roster/队伍标签 teamTags
     if (Number(o.v) >= 4 && Array.isArray(o.points) && o.points.length) {
       points = clonePoints(o.points);
     } else {
@@ -431,6 +632,8 @@ function load() {
     notes = normalizeNotes(o.notes);
     if (Array.isArray(o.colorDefs) && o.colorDefs.length) colorDefs = normalizeColors(o.colorDefs);
     if (Array.isArray(o.squads) && o.squads.length) squads = normalizeSquads(o.squads);
+    if (Array.isArray(o.roster)) roster = normalizeRoster(o.roster);
+    if (Array.isArray(o.teamTags)) teamTags = normalizeTeamTags(o.teamTags);
     if (typeof o.title === 'string') title = o.title;
     if (Array.isArray(o.notice)) noticeLines = o.notice.map(String);
     if (Array.isArray(o.plans)) plans = normalizePlans(o.plans);
@@ -439,7 +642,7 @@ function load() {
   } catch (e) { /* 忽略损坏存档 */ }
   if (needSave) {
     try {
-      localStorage.setItem(KEY, JSON.stringify({ v: 9, title, notice: noticeLines, points, marks, arrows, notes, squads, colorDefs, plans, activePlanId }));
+      localStorage.setItem(KEY, JSON.stringify({ v: 10, title, notice: noticeLines, points, marks, arrows, notes, squads, roster, teamTags, colorDefs, plans, activePlanId }));
     } catch (e) { /* 存储不可用 */ }
   }
 }
@@ -449,7 +652,7 @@ const kvSync = window.makeKVSync ? window.makeKVSync({
   key: 'canyon',
   debounceMs: 1200,
   pollMs: 30000,
-  collect: () => ({ v: 9, title, notice: noticeLines, points, marks, arrows, notes, squads, colorDefs, plans, activePlanId }),
+  collect: () => ({ v: 10, title, notice: noticeLines, points, marks, arrows, notes, squads, roster, teamTags, colorDefs, plans, activePlanId }),
   apply: o => {
     try {
       if (!o || !Array.isArray(o.points)) return;
@@ -459,6 +662,8 @@ const kvSync = window.makeKVSync ? window.makeKVSync({
       notes = normalizeNotes(o.notes);
       if (Array.isArray(o.colorDefs) && o.colorDefs.length) colorDefs = normalizeColors(o.colorDefs);
       if (Array.isArray(o.squads) && o.squads.length) squads = normalizeSquads(o.squads);
+      if (Array.isArray(o.roster)) roster = normalizeRoster(o.roster);
+      if (Array.isArray(o.teamTags)) teamTags = normalizeTeamTags(o.teamTags);
       if (typeof o.title === 'string') title = o.title;
       if (Array.isArray(o.notice)) noticeLines = o.notice.map(String);
       if (Array.isArray(o.plans)) plans = normalizePlans(o.plans);
@@ -511,12 +716,14 @@ function renderAll() {
   renderPoints();
   renderArrows();
   renderNotes();
+  renderTeamTags();
   renderSide();
   renderNoteEditor();
   renderList();
   renderPhases();
   renderStats();
   renderColorAdmin();
+  renderRosterPanel();
   renderSquads();
   renderPlans();
 }
@@ -852,6 +1059,86 @@ function renderNotes() {
     layer.appendChild(el);
   });
 }
+/* 队伍标签：按截图样式——橙色胶囊标题 + 车头大名牌 + 车身小名牌，自由放置可拖动 */
+function renderTeamTags() {
+  const layer = $('#pointsLayer');
+  if (!layer) return;
+  layer.querySelectorAll('.team-tag').forEach(x => x.remove());
+  teamTags.forEach(t => {
+    const el = document.createElement('div');
+    el.className = 'team-tag' + (selectedTagId === t.id ? ' selected' : '');
+    el.dataset.id = t.id;
+    el.style.left = (t.x / MAP_W * 100).toFixed(3) + '%';
+    el.style.top = (t.y / MAP_H * 100).toFixed(3) + '%';
+    const hex = hexOf(t.color);
+    if (hex) el.style.setProperty('--tag-accent', hex);
+
+    const cap = document.createElement('div'); cap.className = 'tt-cap';
+    cap.textContent = t.name || '队伍';
+    el.appendChild(cap);
+
+    if (t.leader) {
+      const ld = document.createElement('div'); ld.className = 'tt-leader';
+      ld.textContent = t.leader;
+      el.appendChild(ld);
+    }
+    t.members.forEach(m => {
+      const mb = document.createElement('div'); mb.className = 'tt-member';
+      mb.textContent = m;
+      el.appendChild(mb);
+    });
+
+    /* 拖动：与普通提醒一致，按气泡实际尺寸约束边界；点击（未拖动）选中 */
+    let dragging = false, sx = 0, sy = 0, ox = 0, oy = 0, halfW = 0, halfH = 0, atEdge = false;
+    el.addEventListener('pointerdown', e => {
+      if (eraseMode || noteMode || drawMode || tagMode || quickColor || e.button !== 0) return;
+      e.stopPropagation();
+      dragging = true; el._didDrag = false; atEdge = false;
+      sx = e.clientX; sy = e.clientY; ox = t.x; oy = t.y;
+      const mapRect = $('#mapWrap').getBoundingClientRect();
+      const r = el.getBoundingClientRect();
+      halfW = Math.min(MAP_W / 2 - 2, r.width / Math.max(1, mapRect.width) * MAP_W / 2 + 4);
+      halfH = Math.min(MAP_H / 2 - 2, r.height / Math.max(1, mapRect.height) * MAP_H / 2 + 4);
+      try { el.setPointerCapture(e.pointerId); } catch (err) {}
+    });
+    el.addEventListener('pointermove', e => {
+      if (!dragging) return;
+      const dx = e.clientX - sx, dy = e.clientY - sy;
+      if (Math.abs(dx) + Math.abs(dy) > 3) el._didDrag = true;
+      const rect = $('#mapWrap').getBoundingClientRect();
+      const wantX = ox + dx / rect.width * MAP_W;
+      const wantY = oy + dy / rect.height * MAP_H;
+      const nx = Math.max(halfW, Math.min(MAP_W - halfW, wantX));
+      const ny = Math.max(halfH, Math.min(MAP_H - halfH, wantY));
+      atEdge = Math.abs(nx - wantX) > 1 || Math.abs(ny - wantY) > 1;
+      t.x = nx; t.y = ny;
+      el.style.left = (t.x / MAP_W * 100).toFixed(3) + '%';
+      el.style.top = (t.y / MAP_H * 100).toFixed(3) + '%';
+      el.classList.toggle('at-edge', atEdge);
+    });
+    const endDrag = () => {
+      if (!dragging) return;
+      dragging = false;
+      if (el._didDrag) { persist(); toast(atEdge ? '标签已贴边（自动留边距不截断）' : '已移动队伍标签'); }
+    };
+    el.addEventListener('pointerup', endDrag);
+    el.addEventListener('pointercancel', endDrag);
+    el.addEventListener('click', e => {
+      e.stopPropagation();
+      if (el._didDrag) { el._didDrag = false; return; }
+      if (eraseMode) {
+        teamTags = teamTags.filter(x => x.id !== t.id);
+        if (selectedTagId === t.id) selectedTagId = '';
+        persist(); renderRosterPanel(); renderTeamTags(); toast('已删除队伍标签');
+        return;
+      }
+      if (tagMode || noteMode || drawMode || quickColor) return;
+      selectedTagId = selectedTagId === t.id ? '' : t.id;
+      renderTeamTags();
+    });
+    layer.appendChild(el);
+  });
+}
 function renderNoteEditor() {
   const ed = $('#noteEditor');
   if (!ed) return;
@@ -1100,12 +1387,25 @@ function currentExportTheme() {
 /* 导出图左右竖栏宽度（地图两侧各一条） */
 const EXPORT_SIDE_W = 210;
 
-/* 在地图左右两侧绘制分队名单：车头(队长) / 副队长 / 车身成员 */
+/* 导出图队伍栏数据源：优先用勾选生成的 teamTags，未用时兼容旧 squads */
+function exportTeams() {
+  if (teamTags.length) {
+    return teamTags.map(t => ({ name: t.name, leader: t.leader, members: t.members, color: t.color, side: t.side }));
+  }
+  // 老数据兼容：旧分队没有 teamTags 时仍按旧结构渲染
+  return squads.map(s => ({
+    name: s.name, leader: s.leader,
+    members: (s.vice ? [s.vice] : []).concat(s.members || []),
+    color: s.color, side: s.side
+  }));
+}
+/* 在地图左右两侧绘制队伍名单：截图风格——橙色胶囊标题 + 车头大名牌 + 成员小名牌 */
 function drawSquadColumns(ctx, mapX, mapY, mapW, mapH, TH, FONT) {
   const SW = mapX;
   const pad = 8;
+  const teams = exportTeams();
   [['left', 0], ['right', mapX + mapW]].forEach(([side, sx]) => {
-    const list = squads.filter(s => s.side === side);
+    const list = teams.filter(t => t.side === side);
     // 竖栏底色 + 内侧分隔线
     ctx.fillStyle = TH.rulesBg;
     ctx.fillRect(sx, mapY, SW, mapH);
@@ -1116,48 +1416,75 @@ function drawSquadColumns(ctx, mapX, mapY, mapW, mapH, TH, FONT) {
     if (!list.length) {
       ctx.fillStyle = TH.foot; ctx.font = '400 12px ' + FONT;
       ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-      ctx.fillText(side === 'left' ? '（左岸分队）' : '（右岸分队）', sx + SW / 2, mapY + mapH / 2);
+      ctx.fillText(side === 'left' ? '（左岸队伍）' : '（右岸队伍）', sx + SW / 2, mapY + mapH / 2);
       return;
     }
-    const cardLines = s => 1 + 1 + (s.vice ? 1 : 0) + Math.max(1, Math.ceil(s.members.length / 2));
-    const totalLines = list.reduce((a, s) => a + cardLines(s) + 1, 0);
+    // 每个队伍占 1 标题 + 1 车头 + N 成员行；行高按总量自适应
+    const linesOf = t => 2 + Math.max(0, t.members.length);
+    const totalLines = list.reduce((a, t) => a + linesOf(t) + 1, 0);
     const avail = mapH - pad * 2;
-    const lineH = Math.max(8, Math.min(20, avail / Math.max(1, totalLines)));
-    const fs = Math.max(8, Math.min(12, lineH - 3));
+    const lineH = Math.max(7, Math.min(19, avail / Math.max(1, totalLines)));
+    const fs = Math.max(7.5, Math.min(12, lineH - 2));
 
     let y = mapY + pad;
-    list.forEach(s => {
-      const cl = cardLines(s);
-      const ch = cl * lineH + 4;
+    list.forEach(t => {
+      const ch = linesOf(t) * lineH + 5;
+      const accent = hexOf(t.color) || '#ff9d42';
       ctx.fillStyle = TH.cardBg;
       ctx.fillRect(sx + 4, y - 2, SW - 8, ch);
       ctx.strokeStyle = TH.cardBorder; ctx.lineWidth = 1;
       ctx.strokeRect(sx + 4.5, y - 1.5, SW - 9, ch - 1);
-      ctx.fillStyle = hexOf(s.color) || '#8fa0ad';
-      ctx.fillRect(sx + 4, y - 2, 3, ch);
 
-      ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
+      ctx.textBaseline = 'middle';
       let cy = y + lineH / 2;
-      ctx.fillStyle = TH.ruleGold; ctx.font = '800 ' + (fs + 1) + 'px ' + FONT;
-      ctx.fillText(s.name || ((labelOf(s.color) || '分队') + '队'), sx + 11, cy, SW - 20);
+      // 橙色胶囊标题（截图风格）
+      const title = t.name || ((labelOf(t.color) || '队伍') + '队');
+      ctx.font = '800 ' + (fs + 1) + 'px ' + FONT;
+      const tw = Math.min(SW - 22, ctx.measureText(title).width + 22);
+      ctx.fillStyle = '#ff9d42';
+      roundRect(ctx, sx + (SW - tw) / 2, cy - lineH * .42, tw, lineH * .84, lineH * .42);
+      ctx.fill();
+      ctx.fillStyle = '#2a1000'; ctx.textAlign = 'center';
+      ctx.fillText(title, sx + SW / 2, cy, tw - 8);
       cy += lineH;
-      ctx.fillStyle = '#ffd76e'; ctx.font = '700 ' + fs + 'px ' + FONT;
-      ctx.fillText(s.leader || '—', sx + 11, cy, SW - 20);
+
+      // 车头大名牌：白底深字 + 左色条
+      const plateY = cy - lineH * .38, plateH = lineH * .78;
+      ctx.fillStyle = '#ffffff';
+      roundRect(ctx, sx + 8, plateY, SW - 16, plateH, 3); ctx.fill();
+      ctx.fillStyle = accent;
+      ctx.fillRect(sx + 8, plateY, 3, plateH);
+      ctx.fillStyle = '#14202b'; ctx.textAlign = 'left';
+      ctx.font = '800 ' + (fs + .5) + 'px ' + FONT;
+      ctx.fillText(t.leader || '—', sx + 14, cy, SW - 26);
       cy += lineH;
-      if (s.vice) {
-        ctx.fillStyle = '#9beaff'; ctx.font = '600 ' + fs + 'px ' + FONT;
-        ctx.fillText('副队 ' + s.vice, sx + 11, cy, SW - 20);
+
+      // 成员小名牌
+      ctx.font = '600 ' + fs + 'px ' + FONT;
+      t.members.forEach(m => {
+        const my = cy - lineH * .34, mh = lineH * .7;
+        ctx.fillStyle = 'rgba(255,255,255,.9)';
+        roundRect(ctx, sx + 10, my, SW - 20, mh, 3); ctx.fill();
+        ctx.fillStyle = accent;
+        ctx.fillRect(sx + 10, my, 2, mh);
+        ctx.fillStyle = '#22313f'; ctx.textAlign = 'left';
+        ctx.fillText(m, sx + 15, cy, SW - 28);
         cy += lineH;
-      }
-      ctx.fillStyle = TH.itemLabel; ctx.font = '400 ' + fs + 'px ' + FONT;
-      const mem = s.members.length ? s.members : ['—'];
-      for (let i = 0; i < mem.length; i += 2) {
-        ctx.fillText(mem.slice(i, i + 2).join('  '), sx + 11, cy, SW - 20);
-        cy += lineH;
-      }
+      });
       y += ch + 2;
     });
   });
+}
+/* 圆角矩形路径（导出画布用） */
+function roundRect(ctx, x, y, w, h, r) {
+  const rr = Math.max(0, Math.min(r, Math.min(w, h) / 2));
+  ctx.beginPath();
+  ctx.moveTo(x + rr, y);
+  ctx.arcTo(x + w, y, x + w, y + h, rr);
+  ctx.arcTo(x + w, y + h, x, y + h, rr);
+  ctx.arcTo(x, y + h, x, y, rr);
+  ctx.arcTo(x, y, x + w, y, rr);
+  ctx.closePath();
 }
 
 /* ============ 导出标注图片 ============ */
@@ -1168,7 +1495,8 @@ function exportImage() {
   img.src = 'map.jpg?t=' + Date.now();
 }
 function drawExport(img) {
-  const SIDE_W = squads.length ? EXPORT_SIDE_W : 0;
+  const teams = exportTeams();
+  const SIDE_W = teams.length ? EXPORT_SIDE_W : 0;
   const MW = MAP_W;
   const W = MW + SIDE_W * 2;          // 总宽 = 地图 + 左右分队栏
   const mapX = SIDE_W;                // 地图绘制起点（左侧栏之后）
@@ -1399,6 +1727,8 @@ async function refreshData() {
         points = clonePoints(p.points); marks = normalizeMarks(p.marks || {}); arrows = normalizeArrows(p.arrows); notes = normalizeNotes(p.notes);
         if (Array.isArray(p.colorDefs) && p.colorDefs.length) colorDefs = normalizeColors(p.colorDefs);
         if (Array.isArray(p.squads) && p.squads.length) squads = normalizeSquads(p.squads);
+        if (Array.isArray(p.roster)) roster = normalizeRoster(p.roster);
+        if (Array.isArray(p.teamTags)) teamTags = normalizeTeamTags(p.teamTags);
         if (typeof p.title === 'string') title = p.title;
         if (Array.isArray(p.notice)) noticeLines = p.notice.map(String);
         if (Array.isArray(p.plans)) plans = normalizePlans(p.plans);
@@ -1427,6 +1757,8 @@ async function refreshData() {
   arrows = normalizeArrows(data.arrows);
   if (Array.isArray(data.colorDefs) && data.colorDefs.length) colorDefs = normalizeColors(data.colorDefs);
   if (Array.isArray(data.squads) && data.squads.length) squads = normalizeSquads(data.squads);
+  if (Array.isArray(data.roster)) roster = normalizeRoster(data.roster);
+  if (Array.isArray(data.teamTags)) teamTags = normalizeTeamTags(data.teamTags);
   renderAll();
   $('#btnUndoRefresh').hidden = false;
   alert('已更新为最新内置数据（可撤销）');
@@ -1500,6 +1832,19 @@ document.querySelectorAll('.note-text-color-opt').forEach(b => b.addEventListene
   b.classList.add('active');
   $('#inNoteText').style.color = TEXT_COLOR_HEX[b.dataset.color];
 }));
+function setTagMode(on) {
+  tagMode = !!on;
+  if (!tagMode) pendingTag = null;
+  $('#mapWrap').classList.toggle('tag-mode', tagMode);
+  const b = $('#btnTagCreate'); if (b) b.classList.toggle('active', tagMode);
+  if (tagMode) {
+    if (eraseMode) setEraseMode(false);
+    if (noteMode) setNoteMode(false);
+    if (drawMode) setDrawMode(false);
+    quickColor = '';
+    document.querySelectorAll('#quickColorBar .qc').forEach(x => { x.classList.toggle('active', !x.dataset.color); if (x.dataset.color) x.style.color = ''; });
+  }
+}
 function setEraseMode(on) {
   eraseMode = !!on;
   $('#btnErase').classList.toggle('active', eraseMode);
@@ -1509,6 +1854,7 @@ function setEraseMode(on) {
     document.querySelectorAll('#quickColorBar .qc').forEach(x => { x.classList.toggle('active', !x.dataset.color); if (x.dataset.color) x.style.color = ''; });
     if (drawMode) setDrawMode(false);
     if (noteMode) { noteMode = false; const b = $('#btnAddNote'); if (b) b.classList.remove('active'); $('#mapWrap').classList.remove('note-mode'); }
+    if (tagMode) setTagMode(false);
   }
 }
 $('#btnErase').addEventListener('click', () => {
@@ -1525,6 +1871,7 @@ $('#btnDrawArrow').addEventListener('click', () => {
   if (drawMode) {
     if (eraseMode) setEraseMode(false);
     if (noteMode) { noteMode = false; const b = $('#btnAddNote'); if (b) b.classList.remove('active'); $('#mapWrap').classList.remove('note-mode'); }
+    if (tagMode) setTagMode(false);
   }
   toast(drawMode ? '在地图上拖动画箭头' : '已退出画箭头');
 });
@@ -1538,6 +1885,7 @@ function setNoteMode(on) {
     document.querySelectorAll('#quickColorBar .qc').forEach(x => { x.classList.toggle('active', !x.dataset.color); if (x.dataset.color) x.style.color = ''; });
     if (eraseMode) setEraseMode(false);
     if (drawMode) setDrawMode(false);
+    if (tagMode) setTagMode(false);
   }
 }
 if ($('#btnAddNote')) $('#btnAddNote').addEventListener('click', () => {
@@ -1563,6 +1911,19 @@ function mapCoords(e) {
 }
 mapWrap.addEventListener('pointerdown', e => {
   if (e.button !== 0) return;
+  if (tagMode && pendingTag) {
+    if (e.target.closest && e.target.closest('.pin, .free-note, .team-tag')) return;
+    e.preventDefault();
+    const p = mapCoords(e);
+    pendingTag.x = p.x; pendingTag.y = p.y;
+    teamTags.push(pendingTag);
+    selectedTagId = pendingTag.id;
+    pendingTag = null;
+    setTagMode(false);
+    persist(); renderAll();
+    toast('已放置队伍标签，可直接拖动调整位置');
+    return;
+  }
   if (noteMode) {
     if (e.target.closest && e.target.closest('.pin, .free-note')) return;
     e.preventDefault();
@@ -1646,6 +2007,22 @@ if ($('#btnColorApply')) $('#btnColorApply').addEventListener('click', applyColo
 if ($('#btnColorCancel')) $('#btnColorCancel').addEventListener('click', cancelColorDraft);
 if ($('#btnColorResetDefault')) $('#btnColorResetDefault').addEventListener('click', resetColorDraft);
 if ($('#btnSquadAdd')) $('#btnSquadAdd').addEventListener('click', addSquad);
+/* 名单勾选面板 */
+if ($('#btnRosterParse')) $('#btnRosterParse').addEventListener('click', applyRosterText);
+if ($('#btnRosterClear')) $('#btnRosterClear').addEventListener('click', clearRoster);
+if ($('#btnPickAll')) $('#btnPickAll').addEventListener('click', () => {
+  pickedMembers = roster.slice(); pickedLeader = pickedMembers[0] || ''; renderRosterPanel();
+});
+if ($('#btnPickNone')) $('#btnPickNone').addEventListener('click', () => {
+  pickedMembers = []; pickedLeader = ''; renderRosterPanel();
+});
+if ($('#btnTagCreate')) $('#btnTagCreate').addEventListener('click', () => {
+  if (tagMode) { setTagMode(false); toast('已取消放置'); return; }
+  createTag();
+});
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape' && tagMode) { setTagMode(false); toast('已取消放置'); }
+});
 if ($('#btnPlanSaveAs')) $('#btnPlanSaveAs').addEventListener('click', savePlanAs);
 $('#btnClearAll').addEventListener('click', () => {
   if (!Object.keys(marks).length) { toast('暂无标注'); return; }
