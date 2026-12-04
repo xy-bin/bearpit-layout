@@ -190,9 +190,9 @@
   </details>
 
   <details class="card squad-card" id="squadCard">
-    <summary>🪖 名单勾选（粘贴名单 → 勾选人员 → 地图生成队伍标签）</summary>
+    <summary>🪖 名单勾选（粘贴名单 → 勾选人员 → 生成队伍，导出图左右栏展示）</summary>
     <div class="hint-line">
-      ① 粘贴成员名单（一行一个）解析成名册 → ② 勾选人员、指定车头、起标题 → ③ 点「生成标签」后在地图点位置放置（可拖动）。标签按截图样式显示：橙色胶囊标题 + 车头大名牌 + 成员小名牌；导出的部署图左右栏自动按标签的岸别展示。<b>要改某个标签的成员，点该标签的「改成员」，在原位编辑后点「保存修改」即可——地图位置不变，不用重新放置；改错可点「取消编辑」。</b>随方案存档同步，解锁管理员后同步云端。
+      ① 粘贴成员名单（一行一个）解析成名册 → ② 勾选人员、指定车头、起标题、选左/右岸 → ③ 点「生成队伍」即可。<b>队伍分组不在地图上标记，只在导出的部署图左右栏显示</b>（左岸在左、右岸在右，橙色胶囊标题 + 车头 + 成员）。要改某队的成员，点该项的「改成员」编辑后点「保存修改」即可；改错可点「取消编辑」。随方案存档同步，解锁管理员后同步云端。
     </div>
     <div class="roster-block">
       <div class="roster-title">成员名册 <span class="roster-count" id="rosterCount"></span></div>
@@ -222,7 +222,7 @@
           <option value="right">右岸（导出图右侧）</option>
         </select>
         <select id="inTagColor" class="tag-color-input" aria-label="队色"></select>
-        <button class="btn mini primary" id="btnTagCreate" type="button">生成标签 → 点地图放置</button>
+        <button class="btn mini primary" id="btnTagCreate" type="button">生成队伍（显示在导出图）</button>
       </div>
     </div>
     <div class="roster-block">
@@ -258,6 +258,6 @@
 <link rel="stylesheet" href="../shared/cloud.css" />
 <script src="../shared/kv-store.js?v=20261128a"></script>
 <script src="default-data.js?v=20261128d"></script>
-<script src="app.js?v=20261203d"></script>
+<script src="app.js?v=20261203e"></script>
 </body>
 </html>

@@ -151,11 +151,11 @@ function renderRosterPanel() {
     const label = $('#tagEditLabel');
     if (label) {
       const et = editing ? findTag(editingTagId) : null;
-      label.textContent = et ? ('正在改「' + (et.name || '队伍') + '」的成员 · 地图位置不变，改完点「保存修改」') : '';
+      label.textContent = et ? ('正在改「' + (et.name || '队伍') + '」的成员 · 改完点「保存修改」') : '';
     }
   }
   const createBtn0 = $('#btnTagCreate');
-  if (createBtn0) createBtn0.textContent = editing ? '✓ 保存修改（位置不变）' : '生成标签 → 点地图放置';
+  if (createBtn0) createBtn0.textContent = editing ? '✓ 保存修改' : '生成队伍（显示在导出图）';
   const cancelBtn0 = $('#btnTagEditCancel');
   if (cancelBtn0) cancelBtn0.hidden = !editing;
 
@@ -212,7 +212,7 @@ function renderRosterPanel() {
     box.textContent = '';
     if (!teamTags.length) {
       const e = document.createElement('div'); e.className = 'roster-empty';
-      e.textContent = '暂无标签。勾选人员并点「生成标签」后在地图上点位置放置。';
+      e.textContent = '暂无队伍。勾选人员、起标题后点「生成队伍」，队伍会显示在导出图的左右栏。';
       box.appendChild(e);
     } else {
       teamTags.forEach((t, i) => {
@@ -237,8 +237,6 @@ function renderRosterPanel() {
           if (t.color === c.key) op.selected = true; color.appendChild(op);
         });
         color.addEventListener('change', () => { t.color = color.value; persist(); renderTeamTags(); });
-        const focus = document.createElement('button'); focus.type = 'button'; focus.className = 'btn mini ghost'; focus.textContent = '定位';
-        focus.addEventListener('click', () => { selectedTagId = t.id; renderTeamTags(); toast('已选中标签，可在地图上拖动'); });
         const del = document.createElement('button'); del.type = 'button'; del.className = 'btn mini danger'; del.textContent = '删除';
         del.addEventListener('click', () => {
           if (!confirm('删除标签「' + (t.name || '未命名') + '」？')) return;
@@ -247,7 +245,7 @@ function renderRosterPanel() {
           if (editingTagId === t.id) { editingTagId = ''; editBackup = null; }
           persist(); renderRosterPanel(); renderTeamTags(); toast('已删除标签');
         });
-        head.append(name, side, color, focus, del);
+        head.append(name, side, color, del);
 
         const mem = document.createElement('div'); mem.className = 'tr-mem';
         const leadSpan = document.createElement('span'); leadSpan.className = 'tr-lead';
@@ -290,7 +288,7 @@ function beginTagEdit(t) {
   selectedTagId = t.id;
   if (tagMode) setTagMode(false);
   renderRosterPanel(); renderTeamTags();
-  toast('正在改「' + (t.name || '队伍') + '」成员，位置不变；改完点「保存修改」');
+  toast('正在改「' + (t.name || '队伍') + '」成员，改完点「保存修改」');
 }
 function saveTagEdit() {
   if (!editingTagId) return;
@@ -307,7 +305,7 @@ function saveTagEdit() {
   editingTagId = ''; editBackup = null;
   pickedMembers = []; pickedLeader = '';
   persist(); renderAll();
-  toast('已保存成员修改（地图位置不变）');
+  toast('已保存成员修改，导出图已同步更新');
 }
 function cancelTagEdit() {
   if (!editingTagId) return;
@@ -348,15 +346,16 @@ function createTag() {
   const sideEl = $('#inTagSide'), colorEl = $('#inTagColor');
   const leader = pickedLeader || pickedMembers[0];
   const members = pickedMembers.filter(x => x !== leader);
-  pendingTag = {
+  // 队伍分组只在导出图左右栏显示，不在地图上标记，故生成即创建，无需点地图放置
+  teamTags.push({
     id: newTagId(), name: name, leader: leader, members: members,
     color: colorEl ? colorEl.value : '', side: sideEl ? sideEl.value : 'left',
     x: MAP_W / 2, y: MAP_H / 2
-  };
-  setTagMode(true);
+  });
   if (inp) inp.value = '';
-  renderRosterPanel();
-  toast('请在地图上点击位置放置标签（再点「生成标签」或按 Esc 取消）');
+  pickedMembers = []; pickedLeader = '';
+  persist(); renderAll();
+  toast('已创建队伍「' + (name || '未命名') + '」，将显示在导出图' + (sideEl && sideEl.value === 'right' ? '右侧' : '左侧'));
 }
 
 /* ============ 分队管理面板（旧数据兼容，界面已由名单勾选替代） ============ */
@@ -1133,9 +1132,11 @@ function renderNotes() {
 }
 /* 队伍标签：按截图样式——橙色胶囊标题 + 车头大名牌 + 车身小名牌，自由放置可拖动 */
 function renderTeamTags() {
+  // 队伍分组只在导出图左右栏显示，不再在地图上标记气泡
   const layer = $('#pointsLayer');
   if (!layer) return;
   layer.querySelectorAll('.team-tag').forEach(x => x.remove());
+  return;
   teamTags.forEach(t => {
     const el = document.createElement('div');
     el.className = 'team-tag' + (selectedTagId === t.id ? ' selected' : '');
@@ -1984,19 +1985,6 @@ function mapCoords(e) {
 }
 mapWrap.addEventListener('pointerdown', e => {
   if (e.button !== 0) return;
-  if (tagMode && pendingTag) {
-    if (e.target.closest && e.target.closest('.pin, .free-note, .team-tag')) return;
-    e.preventDefault();
-    const p = mapCoords(e);
-    pendingTag.x = p.x; pendingTag.y = p.y;
-    teamTags.push(pendingTag);
-    selectedTagId = pendingTag.id;
-    pendingTag = null;
-    setTagMode(false);
-    persist(); renderAll();
-    toast('已放置队伍标签，可直接拖动调整位置');
-    return;
-  }
   if (noteMode) {
     if (e.target.closest && e.target.closest('.pin, .free-note')) return;
     e.preventDefault();
@@ -2091,14 +2079,11 @@ if ($('#btnPickNone')) $('#btnPickNone').addEventListener('click', () => {
 });
 if ($('#btnTagCreate')) $('#btnTagCreate').addEventListener('click', () => {
   if (editingTagId) { saveTagEdit(); return; }
-  if (tagMode) { setTagMode(false); toast('已取消放置'); return; }
   createTag();
 });
 if ($('#btnTagEditCancel')) $('#btnTagEditCancel').addEventListener('click', cancelTagEdit);
 document.addEventListener('keydown', e => {
-  if (e.key !== 'Escape') return;
-  if (tagMode) { setTagMode(false); toast('已取消放置'); return; }
-  if (editingTagId) { cancelTagEdit(); return; }
+  if (e.key === 'Escape' && editingTagId) cancelTagEdit();
 });
 if ($('#btnPlanSaveAs')) $('#btnPlanSaveAs').addEventListener('click', savePlanAs);
 $('#btnClearAll').addEventListener('click', () => {
