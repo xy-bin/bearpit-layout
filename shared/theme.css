@@ -1,0 +1,256 @@
+/* ============================================================
+   全站主题系统 —— 蓝色科幻风（sci-blue）
+   用法：html[data-theme="sci-blue"]；由 shared/theme.js 写入
+   仅覆盖界面配色，不影响地图标注颜色 / 队色 / 导出图内容
+   ============================================================ */
+
+html[data-theme="sci-blue"] {
+  /* 通用底色（ fortress / arsenal / guides / chain / canyon / 首页 ） */
+  --bg0: #040b16;
+  --bg1: #071a2e;
+  --bg: #040b16;
+  --card: #0a1b2e;
+  --card-hi: #0e2942;
+  --panel: rgba(8, 24, 42, 0.86);
+  --line: rgba(64, 176, 246, 0.22);
+
+  --txt: #d8edff;
+  --text: #d8edff;
+  --dim: #86b4d8;
+  --txt-dim: #86b4d8;
+  --muted: #86b4d8;
+
+  --teal: #45c8ff;
+  --cyan: #45c8ff;
+  --gold: #7ee8ff;
+  --danger: #ff7a9c;
+  --red: #ff6b8a;
+  --green: #3ee0a8;
+  --orange: #ffb45e;
+  --purple: #a78bfa;
+
+  /* 熊坑专用 */
+  --blue: #45c8ff;
+  --teal2: #2fe0d0;
+}
+
+/* ---------- 深空网格 + 蓝色光晕背景 ---------- */
+html[data-theme="sci-blue"] body {
+  background-color: #040b16 !important;
+  background-image:
+    linear-gradient(rgba(69, 200, 255, .05) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(69, 200, 255, .05) 1px, transparent 1px),
+    radial-gradient(900px 480px at 10% -8%, rgba(16, 130, 210, .28), transparent 62%),
+    radial-gradient(760px 420px at 92% 4%, rgba(24, 190, 220, .16), transparent 58%),
+    linear-gradient(180deg, #040b16 0%, #071a2e 100%) !important;
+  background-size: 44px 44px, 44px 44px, auto, auto, auto !important;
+  background-attachment: fixed !important;
+  color: var(--txt);
+}
+
+/* ---------- 卡片：微光边框 + 内高光 ---------- */
+html[data-theme="sci-blue"] .card,
+html[data-theme="sci-blue"] .tool,
+html[data-theme="sci-blue"] .phase-item,
+html[data-theme="sci-blue"] .panel {
+  border-color: rgba(69, 200, 255, .20) !important;
+  box-shadow: inset 0 1px 0 rgba(126, 232, 255, .06), 0 8px 26px rgba(0, 0, 0, .30) !important;
+}
+html[data-theme="sci-blue"] .card:hover,
+html[data-theme="sci-blue"] .tool:hover {
+  border-color: rgba(69, 200, 255, .45) !important;
+  box-shadow: inset 0 1px 0 rgba(126, 232, 255, .12), 0 10px 30px rgba(0, 0, 0, .38), 0 0 18px rgba(69, 200, 255, .12) !important;
+}
+
+/* ---------- 顶栏：深空玻璃 + 青蓝分隔线 ---------- */
+html[data-theme="sci-blue"] .topbar {
+  background: linear-gradient(180deg, rgba(7, 26, 46, .96), rgba(4, 14, 26, .94)) !important;
+  border-bottom-color: rgba(69, 200, 255, .22) !important;
+}
+
+/* LOGO：金色 → 霓虹青蓝（覆盖各页硬编码渐变） */
+html[data-theme="sci-blue"] .logo,
+html[data-theme="sci-blue"] .topbar .brand .logo {
+  background: linear-gradient(145deg, #9beaff 0%, #45c8ff 48%, #0b78c4 100%) !important;
+  color: #032033 !important;
+  box-shadow: 0 4px 18px rgba(69, 200, 255, .40), inset 0 1px 0 rgba(255, 255, 255, .55) !important;
+}
+
+/* 主按钮：金色 → 青蓝霓虹 */
+html[data-theme="sci-blue"] .btn.primary,
+html[data-theme="sci-blue"] .topbar .actions .btn.primary,
+html[data-theme="sci-blue"] .topbar .actions.compact .btn.primary {
+  background: linear-gradient(135deg, #b3f0ff 0%, #45c8ff 45%, #0b86cf 100%) !important;
+  color: #032033 !important;
+  border-color: transparent !important;
+  box-shadow: 0 4px 18px rgba(69, 200, 255, .34), inset 0 1px 0 rgba(255, 255, 255, .5) !important;
+}
+html[data-theme="sci-blue"] .btn.primary:hover,
+html[data-theme="sci-blue"] .topbar .actions .btn.primary:hover {
+  box-shadow: 0 6px 24px rgba(69, 200, 255, .55) !important;
+}
+
+/* 普通按钮 / 链接：冷蓝调 */
+html[data-theme="sci-blue"] a,
+html[data-theme="sci-blue"] footer a { color: var(--teal); }
+html[data-theme="sci-blue"] .btn,
+html[data-theme="sci-blue"] .topbar .actions .btn {
+  border-color: rgba(69, 200, 255, .20) !important;
+  background: rgba(69, 200, 255, .07) !important;
+  color: #d8edff !important;
+}
+html[data-theme="sci-blue"] .btn:hover,
+html[data-theme="sci-blue"] .topbar .actions .btn:hover {
+  border-color: rgba(69, 200, 255, .48) !important;
+  background: rgba(69, 200, 255, .16) !important;
+}
+/* 云端胶囊按钮保留独立层次 */
+html[data-theme="sci-blue"] .topbar .actions .cloud-group .btn {
+  border-color: rgba(69, 200, 255, .30) !important;
+  background: rgba(69, 200, 255, .10) !important;
+  color: #bfeaff !important;
+}
+
+/* 徽标 / 标签 / 强调文字 */
+html[data-theme="sci-blue"] .badge,
+html[data-theme="sci-blue"] .tag {
+  color: var(--teal) !important;
+  border-color: rgba(69, 200, 255, .32) !important;
+  background: rgba(69, 200, 255, .08) !important;
+}
+html[data-theme="sci-blue"] .tool .go,
+html[data-theme="sci-blue"] h1 .snow { color: var(--teal) !important; }
+html[data-theme="sci-blue"] h1 .fire { color: var(--gold) !important; }
+
+/* 表格 / 输入框：深色玻璃质感 */
+html[data-theme="sci-blue"] input,
+html[data-theme="sci-blue"] textarea,
+html[data-theme="sci-blue"] select {
+  background: rgba(6, 20, 36, .82) !important;
+  border-color: rgba(69, 200, 255, .24) !important;
+  color: var(--txt) !important;
+}
+html[data-theme="sci-blue"] input:focus,
+html[data-theme="sci-blue"] textarea:focus,
+html[data-theme="sci-blue"] select:focus {
+  border-color: rgba(69, 200, 255, .62) !important;
+  box-shadow: 0 0 0 3px rgba(69, 200, 255, .12) !important;
+}
+html[data-theme="sci-blue"] th,
+html[data-theme="sci-blue"] thead {
+  background: rgba(69, 200, 255, .07);
+}
+html[data-theme="sci-blue"] tr:hover td { background: rgba(69, 200, 255, .045); }
+
+/* 折叠标题三角 / 小圆点强调 */
+html[data-theme="sci-blue"] .dot.gold,
+html[data-theme="sci-blue"] .dot.g { background: var(--teal) !important; }
+
+/* ============================================================
+   悬浮主题切换器
+   ============================================================ */
+.theme-switcher {
+  position: fixed;
+  right: 16px;
+  bottom: 16px;
+  z-index: 99999;
+  font-family: "Microsoft YaHei", "PingFang SC", "Segoe UI", system-ui, sans-serif;
+}
+.theme-fab {
+  width: 46px;
+  height: 46px;
+  border-radius: 14px;
+  border: 1px solid rgba(69, 200, 255, .42);
+  background: linear-gradient(150deg, rgba(16, 48, 78, .94), rgba(6, 20, 36, .96));
+  color: #9beaff;
+  font-size: 21px;
+  cursor: pointer;
+  display: grid;
+  place-items: center;
+  box-shadow: 0 6px 22px rgba(0, 0, 0, .42), 0 0 16px rgba(69, 200, 255, .18), inset 0 1px 0 rgba(255, 255, 255, .10);
+  transition: transform .18s ease, box-shadow .18s ease, border-color .18s ease;
+}
+.theme-fab:hover {
+  transform: translateY(-2px);
+  border-color: rgba(126, 232, 255, .8);
+  box-shadow: 0 8px 26px rgba(0, 0, 0, .5), 0 0 24px rgba(69, 200, 255, .34);
+}
+.theme-switcher.open .theme-fab { transform: rotate(45deg); }
+
+.theme-panel {
+  position: absolute;
+  right: 0;
+  bottom: 56px;
+  width: 224px;
+  padding: 12px;
+  border-radius: 14px;
+  border: 1px solid rgba(69, 200, 255, .34);
+  background: linear-gradient(160deg, rgba(9, 30, 52, .97), rgba(5, 17, 31, .98));
+  box-shadow: 0 16px 46px rgba(0, 0, 0, .55), 0 0 22px rgba(69, 200, 255, .12), inset 0 1px 0 rgba(255, 255, 255, .07);
+  backdrop-filter: blur(14px);
+  animation: theme-panel-in .16s ease-out;
+}
+.theme-panel[hidden] { display: none !important; }
+@keyframes theme-panel-in {
+  from { opacity: 0; transform: translateY(8px) scale(.97); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+.theme-panel-title {
+  font-size: 11px;
+  letter-spacing: 2px;
+  color: #7fb8dd;
+  padding: 2px 4px 10px;
+  text-transform: uppercase;
+}
+.theme-opt {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 9px 10px;
+  margin-bottom: 6px;
+  border-radius: 10px;
+  border: 1px solid rgba(255, 255, 255, .08);
+  background: rgba(255, 255, 255, .035);
+  color: #d8edff;
+  font: inherit;
+  font-size: 13px;
+  text-align: left;
+  cursor: pointer;
+  transition: all .15s ease;
+}
+.theme-opt:last-child { margin-bottom: 0; }
+.theme-opt:hover { border-color: rgba(69, 200, 255, .45); background: rgba(69, 200, 255, .10); }
+.theme-opt.active { border-color: rgba(69, 200, 255, .62); background: rgba(69, 200, 255, .14); }
+.theme-swatch {
+  flex: 0 0 30px;
+  width: 30px;
+  height: 30px;
+  border-radius: 8px;
+  border: 1px solid rgba(255, 255, 255, .16);
+  position: relative;
+  overflow: hidden;
+}
+.theme-swatch.default {
+  background: linear-gradient(145deg, #0e1c2a 0%, #0e1c2a 55%, #f0c34a 55%, #eaa42a 100%);
+}
+.theme-swatch.sci-blue {
+  background: linear-gradient(145deg, #040b16 0%, #071a2e 55%, #45c8ff 55%, #0b78c4 100%);
+  box-shadow: 0 0 10px rgba(69, 200, 255, .35);
+}
+.theme-opt-name { flex: 1 1 auto; }
+.theme-opt-check { flex: 0 0 auto; color: #7ee8ff; font-size: 14px; opacity: 0; }
+.theme-opt.active .theme-opt-check { opacity: 1; }
+.theme-panel-foot {
+  margin-top: 9px;
+  padding-top: 8px;
+  border-top: 1px solid rgba(255, 255, 255, .07);
+  font-size: 11px;
+  color: #6f9dc0;
+  line-height: 1.5;
+}
+
+@media (max-width: 720px) {
+  .theme-switcher { right: 12px; bottom: 12px; }
+  .theme-fab { width: 42px; height: 42px; font-size: 19px; }
+}
