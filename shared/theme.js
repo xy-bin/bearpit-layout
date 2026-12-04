@@ -3,7 +3,7 @@
    - localStorage 持久化，跨页面 / 跨刷新保持
    - 在 <head> 同步执行，尽早套用主题避免闪白
    - 对外暴露 window.setSiteTheme(id) / window.getSiteTheme()
-     id: 'default' | 'sci-blue' | 'pearl-white'
+     id: 'default' | 'sci-blue' | 'pearl-white' | 'gold'
    ============================================================ */
 (function () {
   'use strict';
@@ -12,13 +12,14 @@
   var THEMES = [
     { id: 'default', name: '经典暗色', meta: '#0a141e' },
     { id: 'sci-blue', name: '蓝色科幻', meta: '#040b16' },
-    { id: 'pearl-white', name: '珍珠白', meta: '#f7f8fa' }
+    { id: 'pearl-white', name: '珍珠白', meta: '#f7f8fa' },
+    { id: 'gold', name: '鎏金', meta: '#120d06' }
   ];
 
   function read() {
     try {
       var v = localStorage.getItem(KEY);
-      return v === 'sci-blue' || v === 'pearl-white' ? v : 'default';
+      return v === 'sci-blue' || v === 'pearl-white' || v === 'gold' ? v : 'default';
     } catch (e) { return 'default'; }
   }
 

@@ -496,3 +496,180 @@ html[data-theme="pearl-white"] .theme-fab {
   background: linear-gradient(145deg, #ffffff 0%, #f0f3f7 55%, #e8d5a8 55%, #c9a227 100%);
   border-color: rgba(90, 110, 140, .3);
 }
+
+/* ============================================================
+   鎏金主题（gold）—— 深棕黑底 + 鎏金高光
+   暖金奢华质感；仅覆盖界面配色，
+   地图底图 / 队色标注 / 导出图内容保持原样
+   ============================================================ */
+html[data-theme="gold"] {
+  /* 通用底色 */
+  --bg0: #120d06;
+  --bg1: #1d1409;
+  --bg: #120d06;
+  --card: #1b1308;
+  --card-hi: #261c0d;
+  --panel: rgba(27, 19, 8, .9);
+  --line: rgba(240, 195, 74, .24);
+
+  --txt: #f4e7c8;
+  --text: #f4e7c8;
+  --dim: #b9a274;
+  --txt-dim: #b9a274;
+  --muted: #b9a274;
+
+  --teal: #f0c34a;
+  --cyan: #f0c34a;
+  --gold: #ffd76e;
+  --danger: #ff8f6b;
+  --red: #e8705c;
+  --green: #7fce8b;
+  --orange: #f0a94a;
+  --purple: #c9a86a;
+
+  /* 熊坑专用 */
+  --blue: #f0c34a;
+  --teal2: #ffd76e;
+}
+
+/* ---------- 暖金光晕背景 + 极淡金线网格 ---------- */
+html[data-theme="gold"] body {
+  background-color: #120d06 !important;
+  background-image:
+    linear-gradient(rgba(240, 195, 74, .035) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(240, 195, 74, .035) 1px, transparent 1px),
+    radial-gradient(900px 480px at 10% -8%, rgba(196, 138, 28, .26), transparent 62%),
+    radial-gradient(760px 420px at 92% 4%, rgba(240, 195, 74, .15), transparent 58%),
+    linear-gradient(180deg, #120d06 0%, #1d1409 100%) !important;
+  background-size: 48px 48px, 48px 48px, auto, auto, auto !important;
+  background-attachment: fixed !important;
+  color: var(--txt);
+}
+
+/* ---------- 卡片：鎏金描边 + 暖光内高光 ---------- */
+html[data-theme="gold"] .card,
+html[data-theme="gold"] .tool,
+html[data-theme="gold"] .phase-item,
+html[data-theme="gold"] .panel {
+  border-color: rgba(240, 195, 74, .26) !important;
+  box-shadow: inset 0 1px 0 rgba(255, 215, 110, .09), 0 8px 26px rgba(0, 0, 0, .34) !important;
+}
+html[data-theme="gold"] .card:hover,
+html[data-theme="gold"] .tool:hover {
+  border-color: rgba(240, 195, 74, .55) !important;
+  box-shadow: inset 0 1px 0 rgba(255, 215, 110, .16), 0 10px 30px rgba(0, 0, 0, .42), 0 0 20px rgba(240, 195, 74, .14) !important;
+}
+
+/* ---------- 顶栏：深棕玻璃 + 鎏金分隔线 ---------- */
+html[data-theme="gold"] .topbar {
+  background: linear-gradient(180deg, rgba(29, 20, 9, .96), rgba(18, 13, 6, .95)) !important;
+  border-bottom-color: rgba(240, 195, 74, .28) !important;
+}
+
+/* LOGO：香槟金 → 鎏金（覆盖各页硬编码渐变） */
+html[data-theme="gold"] .logo,
+html[data-theme="gold"] .topbar .brand .logo {
+  background: linear-gradient(145deg, #fff4d0 0%, #f0c34a 48%, #a8781a 100%) !important;
+  color: #3a2c0a !important;
+  box-shadow: 0 4px 18px rgba(240, 195, 74, .42), inset 0 1px 0 rgba(255, 255, 255, .62) !important;
+}
+
+/* 主按钮：鎏金 */
+html[data-theme="gold"] .btn.primary,
+html[data-theme="gold"] .topbar .actions .btn.primary,
+html[data-theme="gold"] .topbar .actions.compact .btn.primary {
+  background: linear-gradient(135deg, #fff4d0 0%, #f0c34a 45%, #b98a1c 100%) !important;
+  color: #3a2c0a !important;
+  border-color: transparent !important;
+  box-shadow: 0 4px 18px rgba(240, 195, 74, .34), inset 0 1px 0 rgba(255, 255, 255, .55) !important;
+}
+html[data-theme="gold"] .btn.primary:hover,
+html[data-theme="gold"] .topbar .actions .btn.primary:hover {
+  box-shadow: 0 6px 24px rgba(240, 195, 74, .55) !important;
+}
+
+/* 普通按钮 / 链接：暖金调 */
+html[data-theme="gold"] a,
+html[data-theme="gold"] footer a { color: var(--teal); }
+html[data-theme="gold"] .btn,
+html[data-theme="gold"] .topbar .actions .btn {
+  border-color: rgba(240, 195, 74, .26) !important;
+  background: rgba(240, 195, 74, .07) !important;
+  color: #f4e7c8 !important;
+}
+html[data-theme="gold"] .btn:hover,
+html[data-theme="gold"] .topbar .actions .btn:hover {
+  border-color: rgba(240, 195, 74, .55) !important;
+  background: rgba(240, 195, 74, .16) !important;
+}
+html[data-theme="gold"] .topbar .actions .cloud-group .btn {
+  border-color: rgba(240, 195, 74, .34) !important;
+  background: rgba(240, 195, 74, .10) !important;
+  color: #ffdf9a !important;
+}
+
+/* 徽标 / 标签 / 强调文字 */
+html[data-theme="gold"] .badge,
+html[data-theme="gold"] .tag {
+  color: var(--gold) !important;
+  border-color: rgba(240, 195, 74, .38) !important;
+  background: rgba(240, 195, 74, .09) !important;
+}
+html[data-theme="gold"] .tool .go,
+html[data-theme="gold"] h1 .snow { color: var(--teal) !important; }
+html[data-theme="gold"] h1 .fire { color: var(--gold) !important; }
+
+/* 表格 / 输入框：深色玻璃质感 */
+html[data-theme="gold"] input,
+html[data-theme="gold"] textarea,
+html[data-theme="gold"] select {
+  background: rgba(18, 12, 5, .86) !important;
+  border-color: rgba(240, 195, 74, .28) !important;
+  color: var(--txt) !important;
+}
+html[data-theme="gold"] input:focus,
+html[data-theme="gold"] textarea:focus,
+html[data-theme="gold"] select:focus {
+  border-color: rgba(240, 195, 74, .68) !important;
+  box-shadow: 0 0 0 3px rgba(240, 195, 74, .14) !important;
+}
+html[data-theme="gold"] th,
+html[data-theme="gold"] thead { background: rgba(240, 195, 74, .07); }
+html[data-theme="gold"] tr:hover td { background: rgba(240, 195, 74, .045); }
+
+/* 折叠标题三角 / 小圆点强调 */
+html[data-theme="gold"] .dot.gold,
+html[data-theme="gold"] .dot.g { background: var(--teal) !important; }
+
+/* ---------- 切换器跟随鎏金主题 ---------- */
+html[data-theme="gold"] .theme-panel {
+  background: linear-gradient(160deg, rgba(29, 20, 9, .98), rgba(13, 9, 4, .99)) !important;
+  border-color: rgba(240, 195, 74, .38) !important;
+  box-shadow: 0 16px 46px rgba(0, 0, 0, .58), 0 0 22px rgba(240, 195, 74, .14), inset 0 1px 0 rgba(255, 255, 255, .07) !important;
+}
+html[data-theme="gold"] .theme-panel-title { color: #c9ab6e; }
+html[data-theme="gold"] .theme-opt {
+  color: #f4e7c8 !important;
+  border-color: rgba(240, 195, 74, .14) !important;
+  background: rgba(240, 195, 74, .045) !important;
+}
+html[data-theme="gold"] .theme-opt:hover { border-color: rgba(240, 195, 74, .5) !important; background: rgba(240, 195, 74, .11) !important; }
+html[data-theme="gold"] .theme-opt.active { border-color: rgba(240, 195, 74, .68) !important; background: rgba(240, 195, 74, .15) !important; }
+html[data-theme="gold"] .theme-opt-check { color: #ffd76e !important; }
+html[data-theme="gold"] .theme-panel-foot { color: #a08b60; border-top-color: rgba(240, 195, 74, .14) !important; }
+html[data-theme="gold"] .theme-fab {
+  background: linear-gradient(150deg, rgba(46, 33, 12, .96), rgba(18, 12, 5, .97));
+  color: #ffd76e;
+  border-color: rgba(240, 195, 74, .5);
+  box-shadow: 0 6px 22px rgba(0, 0, 0, .46), 0 0 16px rgba(240, 195, 74, .20), inset 0 1px 0 rgba(255, 255, 255, .10);
+}
+html[data-theme="gold"] .theme-fab:hover {
+  border-color: rgba(255, 215, 110, .85);
+  box-shadow: 0 8px 26px rgba(0, 0, 0, .54), 0 0 24px rgba(240, 195, 74, .38);
+}
+
+/* 鎏金色块预览 */
+.theme-swatch.gold {
+  background: linear-gradient(145deg, #120d06 0%, #1d1409 55%, #ffd76e 55%, #a8781a 100%);
+  box-shadow: 0 0 10px rgba(240, 195, 74, .35);
+}
