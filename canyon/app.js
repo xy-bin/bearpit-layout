@@ -155,7 +155,7 @@ function renderRosterPanel() {
     const label = $('#tagEditLabel');
     if (label) {
       const et = editing ? findTag(editingTagId) : null;
-      label.textContent = et ? ('正在改「' + (et.name || '队伍') + '」的成员 · 改完点「保存修改」') : '';
+      label.textContent = et ? ('正在改「' + (et.name || '队伍') + '」· 上方勾选成员，下面改名称/岸别/队色，改完点「保存修改」') : '';
     }
   }
   const createBtn0 = $('#btnTagCreate');
@@ -224,23 +224,16 @@ function renderRosterPanel() {
         row.className = 'tag-row' + (editingTagId === t.id ? ' editing' : '');
         row.dataset.id = t.id;
         const head = document.createElement('div'); head.className = 'tr-head';
-        const name = document.createElement('input'); name.className = 'tr-name'; name.type = 'text';
-        name.value = t.name; name.placeholder = '标签标题'; name.maxLength = 16;
-        name.addEventListener('input', () => { t.name = name.value; persist(); renderTeamTags(); });
-        const side = document.createElement('select'); side.className = 'tr-side';
-        [['left', '左岸'], ['right', '右岸']].forEach(([v, lab]) => {
-          const op = document.createElement('option'); op.value = v; op.textContent = lab;
-          if (t.side === v) op.selected = true; side.appendChild(op);
-        });
-        side.addEventListener('change', () => { t.side = side.value; persist(); });
-        const color = document.createElement('select'); color.className = 'tr-color';
-        const none = document.createElement('option'); none.value = ''; none.textContent = '默认橙';
-        color.appendChild(none);
-        colorDefs.forEach(c => {
-          const op = document.createElement('option'); op.value = c.key; op.textContent = c.label || c.key;
-          if (t.color === c.key) op.selected = true; color.appendChild(op);
-        });
-        color.addEventListener('change', () => { t.color = color.value; persist(); renderTeamTags(); });
+        // 列表行只显示，不提供编辑：名称/岸别/队色统一在下方「勾选人员」区的输入框修改，避免两处改同一支队伍
+        const name = document.createElement('span'); name.className = 'tr-name';
+        name.textContent = t.name || '未命名队伍'; name.title = '队伍名称在下方输入框修改';
+        const side = document.createElement('span'); side.className = 'tr-side';
+        side.textContent = t.side === 'right' ? '右岸' : '左岸'; side.title = '所属岸在下方输入框修改';
+        const color = document.createElement('span'); color.className = 'tr-color';
+        const cd = colorDefs.find(c => c.key === t.color);
+        const dot = document.createElement('i'); dot.style.background = cd ? cd.hex : '#f0c34a';
+        color.append(dot, document.createTextNode(cd ? (cd.label || cd.key) : '默认橙'));
+        color.title = '队色在下方输入框修改';
         const del = document.createElement('button'); del.type = 'button'; del.className = 'btn mini danger'; del.textContent = '删除';
         del.addEventListener('click', () => {
           if (!confirm('删除标签「' + (t.name || '未命名') + '」？')) return;
