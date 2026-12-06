@@ -102,6 +102,8 @@ function normalizePlans(list) {
       squads: normalizeSquads(p.squads),
       roster: normalizeRoster(p.roster),
       teamTags: normalizeTeamTags(p.teamTags),
+      pickedMembers: normalizeRoster(p.pickedMembers),
+      pickedLeader: String(p.pickedLeader == null ? '' : p.pickedLeader).trim().slice(0, 16),
       colorDefs: normalizeColors(p.colorDefs),
       title: typeof p.title === 'string' ? p.title : '',
       notice: Array.isArray(p.notice) ? p.notice.map(String) : [],
@@ -126,6 +128,8 @@ function snapshotPlan() {
     squads: JSON.parse(JSON.stringify(squads)),
     roster: roster.slice(),
     teamTags: JSON.parse(JSON.stringify(teamTags)),
+    pickedMembers: pickedMembers.slice(),
+    pickedLeader: pickedLeader,
     colorDefs: JSON.parse(JSON.stringify(colorDefs)),
     title: title,
     notice: noticeLines.slice()
@@ -475,8 +479,28 @@ function renderPlans() {
     const info = document.createElement('div'); info.className = 'plan-info';
     const nm = document.createElement('b'); nm.textContent = p.name;
     const meta = document.createElement('small');
-    meta.textContent = planMarkCount(p) + ' 条标注 · ' + p.arrows.length + ' 箭头 · ' + (p.updated ? fmtPlanTime(new Date(p.updated)) : '') + (p.id === activePlanId ? ' · 当前' : '');
+    const pTags = (p.teamTags && p.teamTags.length) ? p.teamTags : (p.squads || []);
+    meta.textContent = planMarkCount(p) + ' 条标注 · ' + p.arrows.length + ' 箭头' +
+      (pTags.length ? ' · ' + pTags.length + ' 个分队' : '') +
+      ((p.roster || []).length ? ' · ' + p.roster.length + ' 人名册' : '') +
+      ' · ' + (p.updated ? fmtPlanTime(new Date(p.updated)) : '') + (p.id === activePlanId ? ' · 当前' : '');
     info.append(nm, meta);
+    // 方案存档里直接展示分队成员，切换前就能看到该方案的车头/车身
+    if (pTags.length) {
+      const sq = document.createElement('div'); sq.className = 'plan-squads';
+      pTags.forEach(t => {
+        const names = [t.leader].concat(Array.isArray(t.members) ? t.members : []).filter(Boolean);
+        const badge = document.createElement('span'); badge.className = 'plan-squad';
+        const dot = document.createElement('i');
+        const c = (p.colorDefs || colorDefs).find(x => x.key === t.color);
+        dot.style.background = c ? c.hex : '#f0c34a';
+        const sideLabel = t.side === 'right' ? '右岸' : '左岸';
+        badge.append(dot, document.createTextNode('[' + sideLabel + ']' + (t.name || '队伍') + '：' + (names.join('、') || '—')));
+        badge.title = sideLabel + ' · ' + (t.name || '队伍') + '：' + (names.join('、') || '无成员');
+        sq.appendChild(badge);
+      });
+      info.appendChild(sq);
+    }
     const ops = document.createElement('div'); ops.className = 'plan-ops';
     const load = document.createElement('button');
     load.className = 'btn mini ghost'; load.textContent = '切换';
@@ -520,6 +544,8 @@ function loadPlan(id) {
   squads = normalizeSquads(p.squads);
   roster = normalizeRoster(p.roster);
   teamTags = normalizeTeamTags(p.teamTags);
+  pickedMembers = normalizeRoster(p.pickedMembers).filter(n => roster.includes(n));
+  pickedLeader = pickedMembers.includes(p.pickedLeader) ? p.pickedLeader : (pickedMembers[0] || '');
   colorDefs = normalizeColors(p.colorDefs);
   title = p.title;
   noticeLines = p.notice.slice();
@@ -678,7 +704,7 @@ const $ = s => document.querySelector(s);
 function persist() {
   try {
     localStorage.setItem(KEY, JSON.stringify({
-      v: 10, title, notice: noticeLines, points, marks, arrows, notes, squads, roster, teamTags, colorDefs, plans, activePlanId
+      v: 10, title, notice: noticeLines, points, marks, arrows, notes, squads, roster, teamTags, pickedMembers, pickedLeader, colorDefs, plans, activePlanId
     }));
   } catch (e) { /* 存储不可用 */ }
   if (window.kvSync) kvSync.push();
@@ -705,6 +731,9 @@ function load() {
     if (Array.isArray(o.squads) && o.squads.length) squads = normalizeSquads(o.squads);
     if (Array.isArray(o.roster)) roster = normalizeRoster(o.roster);
     if (Array.isArray(o.teamTags)) teamTags = normalizeTeamTags(o.teamTags);
+    if (Array.isArray(o.pickedMembers)) pickedMembers = normalizeRoster(o.pickedMembers).filter(n => roster.includes(n));
+    if (typeof o.pickedLeader === 'string') pickedLeader = o.pickedLeader;
+    if (!pickedLeader && pickedMembers.length) pickedLeader = pickedMembers[0];
     if (typeof o.title === 'string') title = o.title;
     if (Array.isArray(o.notice)) noticeLines = o.notice.map(String);
     if (Array.isArray(o.plans)) plans = normalizePlans(o.plans);
@@ -713,7 +742,7 @@ function load() {
   } catch (e) { /* 忽略损坏存档 */ }
   if (needSave) {
     try {
-      localStorage.setItem(KEY, JSON.stringify({ v: 10, title, notice: noticeLines, points, marks, arrows, notes, squads, roster, teamTags, colorDefs, plans, activePlanId }));
+      localStorage.setItem(KEY, JSON.stringify({ v: 10, title, notice: noticeLines, points, marks, arrows, notes, squads, roster, teamTags, pickedMembers, pickedLeader, colorDefs, plans, activePlanId }));
     } catch (e) { /* 存储不可用 */ }
   }
 }
@@ -723,7 +752,7 @@ const kvSync = window.makeKVSync ? window.makeKVSync({
   key: 'canyon',
   debounceMs: 1200,
   pollMs: 30000,
-  collect: () => ({ v: 10, title, notice: noticeLines, points, marks, arrows, notes, squads, roster, teamTags, colorDefs, plans, activePlanId }),
+  collect: () => ({ v: 10, title, notice: noticeLines, points, marks, arrows, notes, squads, roster, teamTags, pickedMembers, pickedLeader, colorDefs, plans, activePlanId }),
   apply: o => {
     try {
       if (!o || !Array.isArray(o.points)) return;
@@ -735,6 +764,9 @@ const kvSync = window.makeKVSync ? window.makeKVSync({
       if (Array.isArray(o.squads) && o.squads.length) squads = normalizeSquads(o.squads);
       if (Array.isArray(o.roster)) roster = normalizeRoster(o.roster);
       if (Array.isArray(o.teamTags)) teamTags = normalizeTeamTags(o.teamTags);
+      if (Array.isArray(o.pickedMembers)) pickedMembers = normalizeRoster(o.pickedMembers).filter(n => roster.includes(n));
+      if (typeof o.pickedLeader === 'string') pickedLeader = o.pickedLeader;
+      if (!pickedLeader && pickedMembers.length) pickedLeader = pickedMembers[0];
       if (typeof o.title === 'string') title = o.title;
       if (Array.isArray(o.notice)) noticeLines = o.notice.map(String);
       if (Array.isArray(o.plans)) plans = normalizePlans(o.plans);
@@ -1803,6 +1835,9 @@ async function refreshData() {
         if (Array.isArray(p.squads) && p.squads.length) squads = normalizeSquads(p.squads);
         if (Array.isArray(p.roster)) roster = normalizeRoster(p.roster);
         if (Array.isArray(p.teamTags)) teamTags = normalizeTeamTags(p.teamTags);
+        if (Array.isArray(p.pickedMembers)) pickedMembers = normalizeRoster(p.pickedMembers).filter(n => roster.includes(n));
+        if (typeof p.pickedLeader === 'string') pickedLeader = p.pickedLeader;
+        if (!pickedLeader && pickedMembers.length) pickedLeader = pickedMembers[0];
         if (typeof p.title === 'string') title = p.title;
         if (Array.isArray(p.notice)) noticeLines = p.notice.map(String);
         if (Array.isArray(p.plans)) plans = normalizePlans(p.plans);
@@ -1833,6 +1868,9 @@ async function refreshData() {
   if (Array.isArray(data.squads) && data.squads.length) squads = normalizeSquads(data.squads);
   if (Array.isArray(data.roster)) roster = normalizeRoster(data.roster);
   if (Array.isArray(data.teamTags)) teamTags = normalizeTeamTags(data.teamTags);
+  if (Array.isArray(data.pickedMembers)) pickedMembers = normalizeRoster(data.pickedMembers).filter(n => roster.includes(n));
+  if (typeof data.pickedLeader === 'string') pickedLeader = data.pickedLeader;
+  if (!pickedLeader && pickedMembers.length) pickedLeader = pickedMembers[0];
   renderAll();
   $('#btnUndoRefresh').hidden = false;
   alert('已更新为最新内置数据（可撤销）');
