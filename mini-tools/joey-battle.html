@@ -1,0 +1,650 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>乔伊战斗过程演示模型</title>
+<style>
+  :root{
+    --bg:#0f172a;
+    --panel:#111c33;
+    --panel2:#16223d;
+    --line:#2a3b61;
+    --text:#f8fafc;
+    --muted:#a8b3c7;
+    --good:#22c55e;
+    --warn:#f59e0b;
+    --bad:#ef4444;
+    --blue:#60a5fa;
+    --purple:#c084fc;
+    --cyan:#22d3ee;
+  }
+  *{box-sizing:border-box}
+  body{
+    margin:0;
+    background:
+      radial-gradient(circle at 18% 10%, rgba(96,165,250,.14), transparent 25%),
+      radial-gradient(circle at 85% 20%, rgba(192,132,252,.10), transparent 24%),
+      var(--bg);
+    color:var(--text);
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",Arial,sans-serif;
+    min-height:100vh;
+  }
+  .wrap{max-width:1180px;margin:0 auto;padding:24px}
+  h1{font-size:28px;margin:0 0 8px}
+  .sub{color:var(--muted);font-size:14px;line-height:1.7;margin-bottom:20px}
+  .grid{
+    display:grid;
+    grid-template-columns:360px 1fr;
+    gap:18px;
+    align-items:start;
+  }
+  .panel{
+    background:rgba(17,28,51,.92);
+    border:1px solid var(--line);
+    border-radius:18px;
+    box-shadow:0 14px 40px rgba(0,0,0,.20);
+  }
+  .controls{padding:18px;position:sticky;top:16px}
+  .section-title{font-size:14px;color:#dbeafe;margin:0 0 10px;font-weight:700}
+  .option-group{display:grid;gap:8px;margin-bottom:18px}
+  .radio{
+    display:flex;align-items:flex-start;gap:10px;
+    padding:11px 12px;border:1px solid var(--line);
+    border-radius:12px;cursor:pointer;background:var(--panel2);
+    transition:.2s;
+  }
+  .radio:hover{border-color:#5271a7}
+  .radio input{margin-top:3px}
+  .radio b{display:block;font-size:14px}
+  .radio small{display:block;color:var(--muted);margin-top:3px;line-height:1.5}
+  .buttons{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}
+  button{
+    border:none;border-radius:12px;padding:11px 14px;
+    font-weight:700;cursor:pointer;font-size:14px
+  }
+  #playBtn{background:#2563eb;color:white}
+  #stepBtn{background:#0ea5e9;color:white}
+  #resetBtn{background:#334155;color:white}
+  #skipBtn{background:#475569;color:white}
+  button:disabled{opacity:.45;cursor:not-allowed}
+  .speedRow{display:flex;gap:8px;align-items:center;margin-top:12px;color:var(--muted);font-size:13px}
+  select{
+    background:#0b1326;color:white;border:1px solid var(--line);
+    padding:7px 9px;border-radius:9px
+  }
+  .note{
+    margin-top:14px;padding:12px;border-radius:12px;background:#0b1326;
+    border:1px dashed #37517e;color:#bfdbfe;font-size:12px;line-height:1.7
+  }
+
+  .stage{padding:18px}
+  .topbar{
+    display:flex;justify-content:space-between;gap:12px;align-items:center;
+    margin-bottom:14px;flex-wrap:wrap
+  }
+  .roundBadge{
+    padding:8px 12px;border-radius:999px;background:#0b1326;border:1px solid var(--line);
+    font-weight:800
+  }
+  .status{font-size:13px;color:var(--muted)}
+  .battlefield{
+    position:relative;
+    display:grid;
+    grid-template-columns:1fr 84px 1fr;
+    gap:10px;
+    min-height:420px;
+    background:
+      linear-gradient(90deg,rgba(59,130,246,.06),transparent 40%,transparent 60%,rgba(239,68,68,.06)),
+      #0b1326;
+    border:1px solid var(--line);
+    border-radius:16px;padding:16px;overflow:hidden
+  }
+  .sideTitle{font-size:13px;color:var(--muted);margin-bottom:10px}
+  .units{display:grid;gap:10px}
+  .unit{
+    position:relative;
+    border:1px solid var(--line);
+    background:#121d35;border-radius:14px;padding:12px;
+    transition:.28s ease;
+    min-height:104px
+  }
+  .unit.enemy{background:#251725}
+  .unit.dead{opacity:.22;filter:grayscale(.8);transform:scale(.985)}
+  .unit.locked{
+    outline:2px solid var(--warn);
+    box-shadow:0 0 0 5px rgba(245,158,11,.10)
+  }
+  .unit.attack{
+    transform:translateX(8px) scale(1.01);
+    box-shadow:0 0 20px rgba(96,165,250,.28)
+  }
+  .enemy.attack{transform:translateX(-8px) scale(1.01)}
+  .unit.hit{
+    animation:hit .38s ease;
+  }
+  @keyframes hit{
+    0%,100%{transform:translateX(0)}
+    25%{transform:translateX(-7px)}
+    50%{transform:translateX(7px)}
+    75%{transform:translateX(-4px)}
+  }
+  .uhead{display:flex;align-items:center;justify-content:space-between;gap:8px}
+  .uname{font-weight:800;font-size:15px}
+  .dmg{font-size:12px;color:#bfdbfe}
+  .hptext{font-size:12px;color:var(--muted);margin:8px 0 5px}
+  .bar{height:9px;background:#26354f;border-radius:999px;overflow:hidden}
+  .fill{height:100%;background:linear-gradient(90deg,#22c55e,#84cc16);width:100%;transition:width .35s}
+  .enemy .fill{background:linear-gradient(90deg,#ef4444,#f97316)}
+  .target{
+    font-size:12px;color:#fde68a;margin-top:7px;min-height:18px
+  }
+
+  .center{
+    display:flex;flex-direction:column;align-items:center;justify-content:center;
+    color:#64748b;font-weight:800;gap:8px
+  }
+  .arrow{font-size:26px}
+  .vs{font-size:12px;letter-spacing:2px}
+
+  .projectile{
+    position:absolute;z-index:20;width:18px;height:18px;border-radius:50%;
+    background:#fde047;box-shadow:0 0 18px rgba(253,224,71,.8);
+    transform:translate(-50%,-50%);
+    pointer-events:none;transition:left .42s ease, top .42s ease, opacity .15s;
+  }
+  .projectile.spear{background:#c084fc;box-shadow:0 0 18px rgba(192,132,252,.8)}
+  .projectile.archer{background:#22d3ee;box-shadow:0 0 18px rgba(34,211,238,.8)}
+
+  .logWrap{
+    margin-top:14px;display:grid;grid-template-columns:1.1fr .9fr;gap:12px
+  }
+  .card{background:#0b1326;border:1px solid var(--line);border-radius:14px;padding:12px}
+  .card h3{font-size:13px;margin:0 0 8px;color:#dbeafe}
+  .log{height:210px;overflow:auto;font-size:13px;line-height:1.7}
+  .log p{margin:0 0 6px;color:#cbd5e1}
+  .log .key{color:#fde68a}
+  .log .bad{color:#fecaca}
+  .log .good{color:#bbf7d0}
+  .summary{font-size:13px;line-height:1.8;color:#cbd5e1}
+  .summary strong{color:white}
+  .legend{display:flex;gap:10px;flex-wrap:wrap;margin-top:10px}
+  .pill{font-size:11px;border:1px solid var(--line);padding:5px 8px;border-radius:999px;color:var(--muted)}
+  .result{
+    margin-top:10px;padding:10px;border-radius:10px;background:#111c33;border:1px solid var(--line);
+    font-size:13px;line-height:1.7
+  }
+
+  @media (max-width:860px){
+    .grid{grid-template-columns:1fr}
+    .controls{position:static}
+    .battlefield{grid-template-columns:1fr 44px 1fr;padding:10px;min-height:390px}
+    .unit{padding:9px;min-height:96px}
+    .uname{font-size:13px}
+    .logWrap{grid-template-columns:1fr}
+  }
+</style>
+
+<style id="mobile-layout">
+@media screen and (max-width:760px){
+  body>.wrap{padding-inline:6px}
+  .wrap :is(.controls,.stage,.note,.card,.radio){padding-inline:10px}
+}
+</style>
+<style id="wjdr-tutorial-style">.wjdr-tour-slot{display:flex;align-items:center;flex:0 0 auto;max-width:100%;gap:10px}
+.wjdr-tour-slot[data-row="true"]{justify-content:flex-end;width:100%;padding:10px 0;margin-bottom:8px}
+.wjdr-tour-slot[data-align="left"]{justify-content:flex-start}
+.wjdr-tour-toolbar{flex-wrap:wrap!important;gap:12px}
+body[data-wjdr-tutorial-tool="castle-planner"] .topbar{height:auto;min-height:76px;padding-top:16px;padding-bottom:16px;flex-wrap:wrap}
+#wjdr-tutorial-launch{box-sizing:border-box;display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:40px;padding:9px 15px;border:1px solid var(--wjdr-tour-accent,#6e56cf);border-radius:9px;background:var(--wjdr-tour-accent,#6e56cf);color:#fff;font:700 13px/1.4 "Microsoft YaHei UI","PingFang SC",sans-serif;white-space:nowrap;cursor:pointer;box-shadow:0 3px 9px #13203514;letter-spacing:0;text-decoration:none}
+#wjdr-tutorial-launch svg{width:20px;height:20px;flex:none}
+#wjdr-tutorial-launch:hover{filter:brightness(1.1)}
+#wjdr-tutorial-launch:focus-visible{outline:3px solid #9fc5f5;outline-offset:3px}
+#wjdr-tour-root{position:fixed;inset:0;width:100vw;height:100dvh;max-width:none;max-height:none;margin:0;padding:0;border:0;background:transparent;overflow:visible;pointer-events:none;z-index:2147483000;color:#233247;box-sizing:border-box;font:14px/1.6 "Microsoft YaHei UI","PingFang SC",sans-serif}
+#wjdr-tour-root[hidden]{display:none!important}
+#wjdr-tour-root *,#wjdr-tour-root *:before{box-sizing:border-box}
+#wjdr-tour-root .wjdr-tour-mask{position:fixed;background:#172334a6;backdrop-filter:grayscale(1);-webkit-backdrop-filter:grayscale(1);pointer-events:auto;touch-action:none}
+#wjdr-tour-root .wjdr-tour-highlight{position:fixed;border:3px solid #fff;border-radius:9px;box-shadow:0 0 0 2px var(--wjdr-tour-accent,#6e56cf),0 0 22px #fff4;pointer-events:none}
+#wjdr-tour-root .wjdr-tour-card{position:fixed;width:340px;max-width:calc(100vw - 24px);max-height:calc(100dvh - 80px);overflow:auto;padding:20px;border:1px solid #dae2ee;border-radius:13px;background:#fff;color:#233247;box-shadow:0 16px 50px #091b3045;pointer-events:auto;text-align:left;letter-spacing:normal}
+#wjdr-tour-root .wjdr-tour-count{display:block;margin:0 0 8px;font-size:12px;font-weight:600;color:#687a90}
+#wjdr-tour-root .wjdr-tour-title{margin:0 0 9px;padding:0;font-size:19px;font-weight:750;line-height:1.4;color:#213247}
+#wjdr-tour-root .wjdr-tour-text{margin:0;font-size:14px;line-height:1.8;color:#526276;white-space:pre-wrap;overflow-wrap:anywhere}
+#wjdr-tour-root .wjdr-tour-progress{height:3px;margin-top:18px;border-radius:3px;background:#edf1f6;overflow:hidden}
+#wjdr-tour-root .wjdr-tour-progress span{display:block;height:100%;background:var(--wjdr-tour-accent,#6e56cf)}
+#wjdr-tour-root .wjdr-tour-actions{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-top:14px}
+#wjdr-tour-root button{font:600 13px/1.4 "Microsoft YaHei UI","PingFang SC",sans-serif;cursor:pointer;touch-action:manipulation;letter-spacing:0}
+#wjdr-tour-root .wjdr-tour-next{min-height:40px;padding:10px 18px;border:1px solid var(--wjdr-tour-accent,#6e56cf);border-radius:8px;background:var(--wjdr-tour-accent,#6e56cf);color:#fff}
+#wjdr-tour-root .wjdr-tour-prev{min-height:40px;padding:8px 10px;border:0;border-radius:7px;background:#f1f4f8;color:#506075}
+#wjdr-tour-root button:disabled{opacity:.45;cursor:default}
+#wjdr-tour-root button:focus-visible{outline:3px solid #9fc5f5;outline-offset:2px}
+#wjdr-tour-root .wjdr-tour-skip{position:fixed;top:max(14px,env(safe-area-inset-top));right:max(16px,env(safe-area-inset-right));pointer-events:auto;min-height:40px;padding:9px 16px;border:1px solid #ffffff99;border-radius:8px;background:#fff;color:#35465b;box-shadow:0 3px 14px #10213433}
+#wjdr-tour-root .wjdr-tour-skip[hidden]{display:none}
+#wjdr-tour-root[data-moving="true"] .wjdr-tour-highlight,#wjdr-tour-root[data-moving="true"] .wjdr-tour-card{visibility:hidden}
+@media(max-width:600px){#wjdr-tutorial-launch{padding:9px 12px;font-size:12px}.wjdr-tour-slot[data-row="true"]{padding:8px 12px}#wjdr-tour-root .wjdr-tour-card{padding:16px;width:320px}#wjdr-tour-root .wjdr-tour-title{font-size:17px}#wjdr-tour-root .wjdr-tour-text{font-size:13px;line-height:1.75}}
+@media(max-width:700px){body[data-wjdr-tutorial-tool="castle-planner"] .topbar{min-height:65px;gap:10px;padding-top:14px;padding-bottom:14px}body[data-wjdr-tutorial-tool="castle-planner"] .top-actions{width:100%;justify-content:flex-end}}
+</style><script id="wjdr-tutorial-config" type="application/json">{"id": "joey-battle", "name": "乔伊战斗过程演示模型"}</script><script src="/mini-tools/tutorial.js" defer></script></head>
+<body>
+<div class="wrap">
+  <h1>乔伊战斗过程演示模型</h1>
+  <div class="sub">
+    用于展示“3 回合 + 回合开始锁定目标 + 回合内不重新索敌 + 矛兵奇袭改变目标”如何影响战斗结果。<br>
+    本页面使用<strong>归一化演示数值</strong>，只保证满足你设定的三档难度关系，不代表游戏官方伤害/血量。
+  </div>
+
+  <div class="grid">
+    <div class="panel controls">
+      <div class="section-title">① 选择矛兵奇袭情况</div>
+      <div class="option-group" id="surpriseGroup">
+        <label class="radio">
+          <input type="radio" name="surprise" value="none" checked>
+          <span><b>矛兵不触发奇袭</b><small>三回合都攻击当前前排。</small></span>
+        </label>
+        <label class="radio">
+          <input type="radio" name="surprise" value="r1">
+          <span><b>第一回合触发奇袭</b><small>R1 矛兵锁定乔伊后排射手。</small></span>
+        </label>
+        <label class="radio">
+          <input type="radio" name="surprise" value="r2">
+          <span><b>第二回合触发奇袭</b><small>R2 矛兵锁定乔伊后排射手。</small></span>
+        </label>
+      </div>
+
+      <div class="section-title">② 选择乔伊难度</div>
+      <div class="option-group" id="difficultyGroup">
+        <label class="radio">
+          <input type="radio" name="difficulty" value="1" checked>
+          <span><b>难度 1：盾兵单独即可击杀盾兵</b><small>乔伊血量：盾 &gt; 矛 &gt; 射手。</small></span>
+        </label>
+        <label class="radio">
+          <input type="radio" name="difficulty" value="2">
+          <span><b>难度 2：需要两兵种合力</b><small>盾+矛 或 盾+射手，可以击杀乔伊盾兵。</small></span>
+        </label>
+        <label class="radio">
+          <input type="radio" name="difficulty" value="3">
+          <span><b>难度 3：盾兵需三兵种合力</b><small>乔伊盾兵必须盾+矛+射手才能击杀；乔伊矛兵只需盾+矛或盾+射手。</small></span>
+        </label>
+      </div>
+
+      <div class="buttons">
+        <button id="playBtn">▶ 自动演示</button>
+        <button id="stepBtn">⏭ 单步</button>
+        <button id="resetBtn">↺ 重置</button>
+        <button id="skipBtn">⏩ 直接看结果</button>
+      </div>
+
+      <div class="speedRow">
+        动画速度
+        <select id="speed">
+          <option value="1.25">慢</option>
+          <option value="0.8" selected>正常</option>
+          <option value="0.45">快</option>
+        </select>
+      </div>
+
+      <div class="note">
+        <b>演示伤害：</b>我方盾 40、矛 55、射手 65。<br>
+        <b>锁敌规则：</b>每回合开始时确定目标；本回合内即使目标已死亡，也不重新索敌。<br>
+        <b>奇袭规则：</b>触发时，仅我方矛兵把本回合目标改为乔伊射手。
+      </div>
+    </div>
+
+    <div class="panel stage">
+      <div class="topbar">
+        <div class="roundBadge" id="roundBadge">准备阶段</div>
+        <div class="status" id="statusText">请选择场景后开始演示</div>
+      </div>
+
+      <div class="battlefield" id="battlefield">
+        <div>
+          <div class="sideTitle">我方部队｜固定伤害</div>
+          <div class="units">
+            <div class="unit" id="ally-shield" data-type="shield">
+              <div class="uhead"><span class="uname">🛡️ 盾兵</span><span class="dmg">伤害 40</span></div>
+              <div class="hptext">攻击目标：—</div>
+              <div class="bar"><div class="fill" style="width:100%"></div></div>
+              <div class="target">等待回合开始</div>
+            </div>
+            <div class="unit" id="ally-spear" data-type="spear">
+              <div class="uhead"><span class="uname">🗡️ 矛兵</span><span class="dmg">伤害 55</span></div>
+              <div class="hptext">攻击目标：—</div>
+              <div class="bar"><div class="fill" style="width:100%"></div></div>
+              <div class="target">等待回合开始</div>
+            </div>
+            <div class="unit" id="ally-archer" data-type="archer">
+              <div class="uhead"><span class="uname">🏹 射手</span><span class="dmg">伤害 65</span></div>
+              <div class="hptext">攻击目标：—</div>
+              <div class="bar"><div class="fill" style="width:100%"></div></div>
+              <div class="target">等待回合开始</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="center">
+          <div class="arrow">→</div><div class="vs">VS</div><div class="arrow">←</div>
+        </div>
+
+        <div>
+          <div class="sideTitle">乔伊部队｜盾 &gt; 矛 &gt; 射手</div>
+          <div class="units">
+            <div class="unit enemy" id="enemy-shield" data-type="shield">
+              <div class="uhead"><span class="uname">🛡️ 乔伊盾兵</span><span class="dmg" id="enemy-shield-max">HP</span></div>
+              <div class="hptext" id="enemy-shield-hp">—</div>
+              <div class="bar"><div class="fill" id="bar-shield"></div></div>
+              <div class="target" id="enemy-shield-state">前排</div>
+            </div>
+            <div class="unit enemy" id="enemy-spear" data-type="spear">
+              <div class="uhead"><span class="uname">🗡️ 乔伊矛兵</span><span class="dmg" id="enemy-spear-max">HP</span></div>
+              <div class="hptext" id="enemy-spear-hp">—</div>
+              <div class="bar"><div class="fill" id="bar-spear"></div></div>
+              <div class="target" id="enemy-spear-state">中排</div>
+            </div>
+            <div class="unit enemy" id="enemy-archer" data-type="archer">
+              <div class="uhead"><span class="uname">🏹 乔伊射手</span><span class="dmg" id="enemy-archer-max">HP</span></div>
+              <div class="hptext" id="enemy-archer-hp">—</div>
+              <div class="bar"><div class="fill" id="bar-archer"></div></div>
+              <div class="target" id="enemy-archer-state">后排</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="logWrap">
+        <div class="card">
+          <h3>战斗日志</h3>
+          <div class="log" id="log"></div>
+        </div>
+        <div class="card">
+          <h3>当前模型解释</h3>
+          <div class="summary" id="summary"></div>
+          <div class="legend">
+            <span class="pill">黄色描边＝本回合锁定目标</span>
+            <span class="pill">0 伤害＝锁定目标已被前序兵种击杀</span>
+          </div>
+          <div class="result" id="resultBox">等待演示。</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+const DMG = { shield:40, spear:55, archer:65 };
+const LABEL = { shield:'盾兵', spear:'矛兵', archer:'射手' };
+const ICON = { shield:'🛡️', spear:'🗡️', archer:'🏹' };
+const ORDER = ['shield','spear','archer'];
+
+const difficultyHP = {
+  1:{shield:35, spear:30, archer:25},
+  2:{shield:90, spear:70, archer:55},
+  3:{shield:120, spear:90, archer:70}
+};
+
+let state = {};
+let steps = [];
+let stepIndex = 0;
+let running = false;
+
+const $ = s => document.querySelector(s);
+const $$ = s => [...document.querySelectorAll(s)];
+const sleep = ms => new Promise(r=>setTimeout(r,ms));
+const speed = () => parseFloat($('#speed').value);
+
+function getSettings(){
+  return {
+    surprise: $('input[name="surprise"]:checked').value,
+    difficulty: parseInt($('input[name="difficulty"]:checked').value)
+  };
+}
+
+function resetState(){
+  const cfg = getSettings();
+  const hp = difficultyHP[cfg.difficulty];
+  state = {
+    round:0,
+    cfg,
+    enemy:{
+      shield:{hp:hp.shield,max:hp.shield,alive:true},
+      spear:{hp:hp.spear,max:hp.spear,alive:true},
+      archer:{hp:hp.archer,max:hp.archer,alive:true}
+    },
+    locks:{},
+    kills:{shield:0,spear:0,archer:0},
+    wasted:0,
+    finished:false
+  };
+  stepIndex=0; running=false;
+  $('#log').innerHTML='';
+  $('#roundBadge').textContent='准备阶段';
+  $('#statusText').textContent='点击“自动演示”或“单步”开始';
+  $('#resultBox').textContent='等待演示。';
+  clearVisuals();
+  updateEnemyUI();
+  updateSummary();
+  buildSteps();
+  toggleButtons(false);
+}
+
+function clearVisuals(){
+  $$('.unit').forEach(el=>el.classList.remove('dead','locked','attack','hit'));
+  ORDER.forEach(t=>{
+    const ally = $('#ally-'+t);
+    ally.querySelector('.hptext').textContent='攻击目标：—';
+    ally.querySelector('.target').textContent='等待回合开始';
+  });
+}
+
+function updateEnemyUI(){
+  ORDER.forEach(t=>{
+    const e=state.enemy[t], el=$('#enemy-'+t);
+    $('#enemy-'+t+'-max').textContent='最大 HP '+e.max;
+    $('#enemy-'+t+'-hp').textContent=`当前 HP：${Math.max(0,e.hp)} / ${e.max}`;
+    $('#bar-'+t).style.width=`${Math.max(0,e.hp)/e.max*100}%`;
+    el.classList.toggle('dead', !e.alive);
+    $('#enemy-'+t+'-state').textContent = e.alive ? ({shield:'前排',spear:'中排',archer:'后排'}[t]) : '已击杀';
+  });
+}
+
+function updateSummary(){
+  const d=state.cfg.difficulty;
+  const surpriseMap={none:'不触发奇袭',r1:'第一回合触发奇袭',r2:'第二回合触发奇袭'};
+  const hp=difficultyHP[d];
+  let diffText='';
+  if(d===1) diffText='盾兵单独的 40 伤害，就足以击杀乔伊盾兵。';
+  if(d===2) diffText='盾兵单独不足；盾+矛(95)或盾+射手(105)可以击杀乔伊盾兵。';
+  if(d===3) diffText='盾+矛(95)和盾+射手(105)都不足以击杀乔伊盾兵，必须三兵种合力(160)；但乔伊矛兵 HP=90，可被盾+矛或盾+射手击杀。';
+  $('#summary').innerHTML=`
+    <div><strong>奇袭：</strong>${surpriseMap[state.cfg.surprise]}</div>
+    <div><strong>难度：</strong>${d}</div>
+    <div><strong>乔伊 HP：</strong>盾 ${hp.shield} ＞ 矛 ${hp.spear} ＞ 射手 ${hp.archer}</div>
+    <div style="margin-top:6px"><strong>判定：</strong>${diffText}</div>`;
+}
+
+function aliveFront(){
+  return ORDER.find(t=>state.enemy[t].alive) || null;
+}
+
+function log(msg, cls=''){
+  const p=document.createElement('p');
+  if(cls) p.className=cls;
+  p.innerHTML=msg;
+  $('#log').appendChild(p);
+  $('#log').scrollTop=$('#log').scrollHeight;
+}
+
+function lockTargets(round){
+  const front=aliveFront();
+  state.locks={};
+  ORDER.forEach(t=>{
+    if(!front){ state.locks[t]=null; return; }
+    const surprise = (t==='spear') &&
+      ((state.cfg.surprise==='r1' && round===1)||(state.cfg.surprise==='r2' && round===2)) &&
+      state.enemy.archer.alive;
+    state.locks[t]= surprise ? 'archer' : front;
+  });
+}
+
+function visualizeLocks(){
+  $$('.unit.enemy').forEach(el=>el.classList.remove('locked'));
+  ORDER.forEach(t=>{
+    const target=state.locks[t];
+    const ally=$('#ally-'+t);
+    ally.querySelector('.hptext').textContent='攻击目标：'+(target?`乔伊${LABEL[target]}`:'无');
+    const isSurprise=t==='spear' && target==='archer' && aliveFront()!=='archer';
+    ally.querySelector('.target').textContent = isSurprise ? '⚡ 奇袭：绕后锁定射手' : (target?'本回合目标已锁定':'无目标');
+    if(target) $('#enemy-'+target).classList.add('locked');
+  });
+}
+
+function buildSteps(){
+  steps=[];
+  for(let round=1; round<=3; round++){
+    steps.push({kind:'roundStart',round});
+    ORDER.forEach(attacker=>steps.push({kind:'attack',round,attacker}));
+    steps.push({kind:'roundEnd',round});
+  }
+  steps.push({kind:'finish'});
+}
+
+async function projectile(attacker,target){
+  if(!target) return;
+  const field=$('#battlefield').getBoundingClientRect();
+  const a=$('#ally-'+attacker).getBoundingClientRect();
+  const e=$('#enemy-'+target).getBoundingClientRect();
+  const dot=document.createElement('div');
+  dot.className='projectile '+attacker;
+  dot.style.left=(a.right-field.left)+'px';
+  dot.style.top=(a.top+a.height/2-field.top)+'px';
+  $('#battlefield').appendChild(dot);
+  await sleep(40*speed());
+  dot.style.left=(e.left-field.left)+'px';
+  dot.style.top=(e.top+e.height/2-field.top)+'px';
+  await sleep(430*speed());
+  dot.remove();
+}
+
+async function executeStep(s, animate=true){
+  if(s.kind==='roundStart'){
+    if(!aliveFront()){
+      log(`第 ${s.round} 回合开始前，乔伊已经被清空。`,'good');
+      return;
+    }
+    state.round=s.round;
+    $('#roundBadge').textContent=`第 ${s.round} / 3 回合`;
+    lockTargets(s.round);
+    visualizeLocks();
+    const surpriseNow = (state.cfg.surprise==='r1'&&s.round===1)||(state.cfg.surprise==='r2'&&s.round===2);
+    log(`<span class="key">第 ${s.round} 回合开始：先锁定目标。</span>`);
+    if(surpriseNow && state.enemy.archer.alive){
+      log(`⚡ 矛兵触发奇袭：本回合矛兵改为锁定乔伊射手。`,'key');
+    }else{
+      log(`本回合未触发矛兵奇袭，三兵种默认锁定当前最前排。`);
+    }
+    $('#statusText').textContent='目标已锁定；本回合内不会重新索敌';
+    if(animate) await sleep(700*speed());
+  }
+
+  if(s.kind==='attack'){
+    if(!aliveFront() && !Object.values(state.enemy).some(x=>x.alive)) return;
+    const attacker=s.attacker;
+    const target=state.locks[attacker];
+    if(!target){
+      log(`${ICON[attacker]} 我方${LABEL[attacker]}：无目标。`);
+      return;
+    }
+    const allyEl=$('#ally-'+attacker);
+    allyEl.classList.add('attack');
+    if(animate) await projectile(attacker,target);
+
+    const enemy=state.enemy[target];
+    if(!enemy.alive){
+      state.wasted += DMG[attacker];
+      log(`${ICON[attacker]} 我方${LABEL[attacker]}攻击乔伊${LABEL[target]}：<span class="bad">目标已在本回合提前死亡 → 打空，0 有效伤害。</span>`);
+    }else{
+      const before=enemy.hp;
+      enemy.hp -= DMG[attacker];
+      $('#enemy-'+target).classList.add('hit');
+      const dealt=Math.min(before,DMG[attacker]);
+      log(`${ICON[attacker]} 我方${LABEL[attacker]} → 乔伊${LABEL[target]}：造成 ${dealt} 有效伤害。`);
+      if(enemy.hp<=0){
+        enemy.hp=0; enemy.alive=false;
+        state.kills[attacker]++;
+        log(`✅ 乔伊${LABEL[target]}被我方${LABEL[attacker]}击杀。`,'good');
+      }
+      updateEnemyUI();
+      if(animate) await sleep(360*speed());
+      $('#enemy-'+target).classList.remove('hit');
+    }
+    allyEl.classList.remove('attack');
+  }
+
+  if(s.kind==='roundEnd'){
+    $$('.unit.enemy').forEach(el=>el.classList.remove('locked'));
+    $('#statusText').textContent=`第 ${s.round} 回合结束`;
+    const alive = ORDER.filter(t=>state.enemy[t].alive).map(t=>'乔伊'+LABEL[t]);
+    log(`—— 第 ${s.round} 回合结束：${alive.length?('剩余 '+alive.join('、')):'乔伊已全部清空'} ——`);
+    if(animate) await sleep(650*speed());
+  }
+
+  if(s.kind==='finish'){
+    finishBattle();
+  }
+}
+
+function finishBattle(){
+  state.finished=true;
+  $$('.unit.enemy').forEach(el=>el.classList.remove('locked'));
+  const alive=ORDER.filter(t=>state.enemy[t].alive);
+  const cleared=alive.length===0;
+  $('#roundBadge').textContent='演示结束';
+  $('#statusText').textContent=cleared?'3 回合内清空乔伊':'3 回合结束，仍有乔伊部队存活';
+  const left = alive.map(t=>`${LABEL[t]} ${state.enemy[t].hp} HP`).join('、');
+  $('#resultBox').innerHTML = cleared
+    ? `<strong style="color:#bbf7d0">结果：3 回合内全部击杀。</strong><br>本模型中没有因为残余前排而丢失后续推进回合。`
+    : `<strong style="color:#fecaca">结果：3 回合结束后仍有敌军。</strong><br>剩余：${left}。<br>这通常意味着奇袭分流后，前排未能在预定回合清零，下一回合又被残余前排“吃掉”。`;
+  log(cleared?'🏁 战斗结束：乔伊全部清空。':'🏁 战斗结束：仍有乔伊部队存活。',cleared?'good':'bad');
+}
+
+async function runAuto(){
+  if(running) return;
+  running=true; toggleButtons(true);
+  while(stepIndex<steps.length && running){
+    await executeStep(steps[stepIndex++],true);
+  }
+  running=false; toggleButtons(false);
+}
+
+async function stepOnce(){
+  if(running || stepIndex>=steps.length) return;
+  toggleButtons(true);
+  await executeStep(steps[stepIndex++],true);
+  toggleButtons(false);
+}
+
+function toggleButtons(isRunning){
+  $('#playBtn').disabled=isRunning;
+  $('#stepBtn').disabled=isRunning;
+  $('#skipBtn').disabled=isRunning;
+}
+
+async function skipToEnd(){
+  if(running) return;
+  toggleButtons(true);
+  while(stepIndex<steps.length){
+    await executeStep(steps[stepIndex++],false);
+  }
+  toggleButtons(false);
+}
+
+$('#playBtn').addEventListener('click',runAuto);
+$('#stepBtn').addEventListener('click',stepOnce);
+$('#resetBtn').addEventListener('click',()=>resetState());
+$('#skipBtn').addEventListener('click',skipToEnd);
+
+$$('input[name="surprise"], input[name="difficulty"]').forEach(el=>{
+  el.addEventListener('change',resetState);
+});
+
+resetState();
+</script>
+</body>
+</html>

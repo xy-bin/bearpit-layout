@@ -1,0 +1,1209 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>米娅的许愿小屋 · 游玩模拟器</title>
+<style>
+  :root{
+    --bg1:#0b1530;
+    --bg2:#18103b;
+    --panel:#17294e;
+    --panel2:#223d70;
+    --line:#6eb8ff;
+    --text:#f5f8ff;
+    --muted:#b9c8e8;
+    --gold:#ffd86b;
+    --pink:#ef78ff;
+    --purple:#8f48ff;
+    --cyan:#58d8ff;
+    --danger:#ff718a;
+    --good:#73e6ac;
+    --shadow:0 18px 45px rgba(0,0,0,.34);
+  }
+
+  *{box-sizing:border-box}
+  html,body{margin:0;min-height:100%;font-family:"Microsoft YaHei","PingFang SC","Noto Sans SC",system-ui,sans-serif;color:var(--text);background:
+    radial-gradient(circle at 50% 15%, rgba(102,80,220,.24), transparent 35%),
+    radial-gradient(circle at 15% 55%, rgba(49,145,255,.14), transparent 32%),
+    linear-gradient(160deg,var(--bg1),var(--bg2) 70%,#0b1022);}
+  body{min-height:100vh;overflow-x:hidden}
+
+  
+  
+
+  .app{position:relative;z-index:1;max-width:1440px;margin:0 auto;padding:28px 20px 40px}
+  .topbar{
+    display:flex;align-items:flex-end;justify-content:space-between;gap:20px;flex-wrap:wrap;
+    margin-bottom:18px
+  }
+  .title-wrap{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+  h1{margin:0;font-size:clamp(26px,4vw,44px);letter-spacing:1px}
+  .signature{
+    padding:7px 12px;border:1px solid rgba(255,216,107,.7);border-radius:999px;
+    background:rgba(255,216,107,.10);color:var(--gold);font-weight:800;font-size:14px
+  }
+  .wechat{color:var(--muted);font-size:14px}
+  .stats{
+    display:flex;gap:10px;flex-wrap:wrap
+  }
+  .stat{
+    background:rgba(18,35,70,.88);border:1px solid rgba(110,184,255,.28);
+    border-radius:14px;padding:10px 14px;min-width:120px;box-shadow:0 8px 22px rgba(0,0,0,.17)
+  }
+  .stat .k{font-size:12px;color:var(--muted)}
+  .stat .v{font-size:22px;font-weight:900;margin-top:2px}
+  .stat .v.gold{color:var(--gold)}
+  .stat .v.cyan{color:var(--cyan)}
+
+  .layout{
+    display:grid;grid-template-columns:310px minmax(0,1fr) 340px;gap:16px;align-items:start
+  }
+  .card{
+    background:linear-gradient(180deg,rgba(25,47,88,.94),rgba(18,32,65,.96));
+    border:1px solid rgba(110,184,255,.26);border-radius:20px;box-shadow:var(--shadow);overflow:hidden
+  }
+  .card-h{
+    padding:14px 16px;background:linear-gradient(90deg,rgba(89,156,228,.20),rgba(136,73,255,.14));
+    border-bottom:1px solid rgba(255,255,255,.08);font-weight:900
+  }
+  .card-b{padding:15px}
+
+  .wish-grid{display:grid;grid-template-columns:1fr;gap:9px}
+  .wish{
+    border:1px solid rgba(255,255,255,.13);background:rgba(255,255,255,.045);border-radius:14px;
+    padding:11px 12px;cursor:pointer;transition:.15s;display:flex;align-items:center;gap:10px
+  }
+  .wish:hover{border-color:rgba(110,184,255,.7);transform:translateY(-1px)}
+  .wish.active{border-color:var(--gold);box-shadow:0 0 0 2px rgba(255,216,107,.16) inset;background:rgba(255,216,107,.08)}
+  .wish .emoji{font-size:24px;width:32px;text-align:center}
+  .wish .name{font-weight:800}
+  .wish .sub{font-size:12px;color:var(--muted);margin-top:2px}
+
+  .tip{
+    margin-top:12px;border-left:3px solid var(--cyan);padding:9px 10px;background:rgba(88,216,255,.06);
+    color:var(--muted);font-size:12px;line-height:1.65;border-radius:0 10px 10px 0
+  }
+
+  .pack-list{display:grid;gap:9px;margin-top:10px}
+  .pack{
+    display:grid;grid-template-columns:1fr auto;gap:10px;align-items:center;padding:10px 11px;border-radius:12px;
+    background:rgba(255,255,255,.045);border:1px solid rgba(255,255,255,.09)
+  }
+  .pack strong{color:#fff}
+  .pack small{display:block;color:var(--muted);margin-top:3px}
+  button{
+    font:inherit;color:inherit;border:0;cursor:pointer
+  }
+  .btn{
+    border-radius:12px;padding:10px 13px;font-weight:900;transition:.15s;
+    background:linear-gradient(180deg,#3e88e8,#2d64b5);box-shadow:0 6px 14px rgba(0,0,0,.2)
+  }
+  .btn:hover{filter:brightness(1.08);transform:translateY(-1px)}
+  .btn:disabled{cursor:not-allowed;opacity:.42;filter:none;transform:none}
+  .btn.gold{background:linear-gradient(180deg,#f2b746,#c97c24)}
+  .btn.purple{background:linear-gradient(180deg,#ad5df5,#7531c4)}
+  .btn.ghost{background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.12);box-shadow:none}
+  .btn.danger{background:linear-gradient(180deg,#e95977,#b63b56)}
+  .btn.sm{padding:7px 10px;border-radius:10px;font-size:13px}
+  .pack .btn{min-width:76px}
+
+  .game{padding:16px}
+  .game-stage{
+    position:relative;min-height:760px;border-radius:22px;padding:18px;
+    background:
+      radial-gradient(circle at 50% 13%,rgba(214,211,255,.30) 0 8%,transparent 24%),
+      radial-gradient(circle at 50% 25%,rgba(86,103,255,.18),transparent 28%),
+      linear-gradient(180deg,#24174c 0%,#251142 35%,#101734 100%);
+    border:1px solid rgba(160,124,255,.30);overflow:hidden
+  }
+  .curtain::before,.curtain::after{
+    content:"";position:absolute;top:-30px;width:38%;height:290px;background:
+      linear-gradient(135deg,rgba(89,19,118,.92),rgba(37,10,66,.92));filter:drop-shadow(0 10px 12px rgba(0,0,0,.3));
+    clip-path:polygon(0 0,100% 0,76% 100%,50% 72%,30% 100%,0 74%);
+    opacity:.75;pointer-events:none
+  }
+  .curtain::before{left:-6%}
+  .curtain::after{right:-6%;transform:scaleX(-1)}
+  .stage-head{position:relative;z-index:2;display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}
+  .round-title{font-size:18px;font-weight:900}
+  .round-sub{font-size:12px;color:var(--muted);margin-top:4px}
+  .mult{
+    padding:9px 13px;border-radius:14px;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.12);
+    font-weight:900
+  }
+  .mult.hot{color:var(--gold);box-shadow:0 0 20px rgba(255,216,107,.14) inset}
+
+  .wish-display{
+    position:relative;z-index:2;width:min(360px,86%);margin:36px auto 8px;text-align:center;
+    padding:18px;border-radius:20px;background:linear-gradient(180deg,rgba(129,67,203,.55),rgba(74,27,142,.55));
+    border:1px solid rgba(229,147,255,.55);box-shadow:0 15px 35px rgba(0,0,0,.22)
+  }
+  .wish-display .orbicon{font-size:44px;filter:drop-shadow(0 7px 14px rgba(0,0,0,.3))}
+  .wish-display .big{font-size:22px;font-weight:1000;color:#fff}
+  .wish-display .mini{font-size:12px;color:#e9d8ff;margin-top:4px}
+
+  .costbar{
+    position:relative;z-index:2;display:flex;justify-content:center;gap:20px;flex-wrap:wrap;
+    margin:12px auto 14px
+  }
+  .costpill{
+    min-width:160px;text-align:center;padding:8px 12px;border-radius:999px;
+    background:rgba(4,10,31,.55);border:1px solid rgba(255,255,255,.09);font-size:13px
+  }
+  .costpill b{color:var(--gold);font-size:17px;margin-left:6px}
+
+  .orbs{
+    position:relative;z-index:2;display:grid;grid-template-columns:repeat(5,minmax(72px,1fr));gap:16px;
+    max-width:690px;margin:18px auto 16px
+  }
+  .orb{
+    aspect-ratio:1;border-radius:50%;position:relative;display:flex;align-items:center;justify-content:center;
+    background:
+      radial-gradient(circle at 35% 24%,rgba(255,255,255,.72) 0 5%,rgba(224,164,255,.52) 6%,transparent 19%),
+      radial-gradient(circle at 50% 48%,#8e35df 0 24%,#5d159e 50%,#2c075c 76%,#180331 100%);
+    border:2px solid rgba(225,162,255,.28);box-shadow:
+      inset 0 -14px 22px rgba(0,0,0,.30),
+      inset 0 10px 20px rgba(255,255,255,.08),
+      0 14px 20px rgba(0,0,0,.30),
+      0 0 0 5px rgba(110,54,194,.06);
+    cursor:pointer;transition:.15s;overflow:hidden;min-width:0
+  }
+  .orb:hover:not(.opened){transform:translateY(-4px) scale(1.025);filter:brightness(1.08)}
+  .orb.opened{
+    border-radius:18px;aspect-ratio:auto;min-height:92px;background:linear-gradient(180deg,rgba(39,73,125,.96),rgba(27,47,88,.96));
+    border-color:rgba(110,184,255,.35);cursor:default;padding:7px
+  }
+  .orb .prize{display:none;text-align:center;line-height:1.25}
+  .orb.opened .prize{display:block}
+  .orb .pemoji{font-size:24px;margin-bottom:4px}
+  .orb .pname{font-size:12px;font-weight:900}
+  .orb .psrc{font-size:10px;color:var(--muted);margin-top:4px}
+  .orb.mult-reveal{background:linear-gradient(180deg,#7b3bc9,#4a1b8b);border-color:#f3c6ff}
+  .orb.wish-reveal{background:linear-gradient(180deg,#b77c32,#6c3c19);border-color:var(--gold)}
+
+  .game-actions{
+    position:relative;z-index:3;display:flex;justify-content:center;gap:10px;flex-wrap:wrap;margin-top:16px
+  }
+
+  .pool-list{display:grid;gap:8px;max-height:400px;overflow:auto;padding-right:4px}
+  .pool-row{
+    display:grid;grid-template-columns:auto 1fr auto;gap:8px;align-items:center;
+    padding:9px 10px;border-radius:11px;background:rgba(255,255,255,.045);border:1px solid rgba(255,255,255,.08)
+  }
+  .pool-row .ico{font-size:20px}
+  .pool-row .nm{font-weight:800;font-size:13px}
+  .pool-row .meta{font-size:11px;color:var(--muted);margin-top:2px}
+  .pool-row .prob{font-size:12px;color:var(--cyan);font-weight:900}
+  .pool-row.gone{opacity:.35;text-decoration:line-through}
+  .legend{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px}
+  .legend label{font-size:12px;color:var(--muted);display:flex;gap:6px;align-items:center}
+  input[type="checkbox"]{accent-color:#58d8ff}
+
+  .inventory{display:grid;gap:7px;max-height:320px;overflow:auto}
+  .inv-row{display:flex;justify-content:space-between;gap:12px;padding:8px 10px;border-radius:10px;background:rgba(255,255,255,.045)}
+  .inv-row .nm{font-size:12px;color:var(--muted)}
+  .inv-row .amt{font-weight:900;font-size:13px;text-align:right}
+  .empty{color:var(--muted);font-size:13px;text-align:center;padding:18px 8px}
+
+  .history{margin-top:12px;display:grid;gap:6px;max-height:190px;overflow:auto}
+  .hist{
+    padding:8px 9px;border-radius:10px;background:rgba(255,255,255,.04);font-size:11px;color:#d9e4ff;line-height:1.45
+  }
+  .hist b{color:#fff}
+  .hist .m{color:var(--gold)}
+
+  .footer-actions{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-top:12px}
+
+  .modal{
+    position:fixed;inset:0;z-index:20;background:rgba(3,8,23,.78);backdrop-filter:blur(8px);
+    display:none;align-items:center;justify-content:center;padding:20px
+  }
+  .modal.show{display:flex}
+  .modal-card{
+    width:min(760px,100%);max-height:88vh;overflow:auto;background:linear-gradient(180deg,#1f3765,#131f42);
+    border:1px solid rgba(110,184,255,.42);border-radius:22px;box-shadow:0 30px 80px rgba(0,0,0,.55)
+  }
+  .modal-h{padding:18px 20px;border-bottom:1px solid rgba(255,255,255,.10);display:flex;justify-content:space-between;gap:12px;align-items:center}
+  .modal-h h2{margin:0;font-size:22px}
+  .modal-b{padding:18px 20px}
+  .settle-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:9px;margin-bottom:14px}
+  .settle-stat{padding:12px;border-radius:12px;background:rgba(255,255,255,.055);text-align:center}
+  .settle-stat .k{font-size:11px;color:var(--muted)}
+  .settle-stat .v{font-size:20px;font-weight:1000;margin-top:4px}
+  .summary-list{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  .sum-row{display:flex;justify-content:space-between;gap:10px;padding:9px 10px;border-radius:10px;background:rgba(255,255,255,.045)}
+  .sum-row span:first-child{color:var(--muted)}
+  .modal-actions{display:flex;gap:9px;justify-content:flex-end;flex-wrap:wrap;margin-top:16px}
+
+  .fineprint{margin-top:10px;color:#8fa4cb;font-size:10px;line-height:1.6}
+  .milestone-wrap{display:grid;gap:9px}
+  .milestone{padding:11px;border-radius:13px;background:rgba(255,255,255,.045);border:1px solid rgba(255,255,255,.09)}
+  .milestone.done{border-color:rgba(115,230,172,.5);background:rgba(115,230,172,.07)}
+  .milestone-top{display:flex;justify-content:space-between;gap:10px;align-items:center;font-size:13px}
+  .milestone-top b{color:var(--gold)}
+  .milestone.done .milestone-top b{color:var(--good)}
+  .milestone-reward{font-size:11px;color:var(--muted);line-height:1.6;margin-top:5px}
+  .progress{height:8px;border-radius:999px;background:rgba(255,255,255,.08);overflow:hidden;margin:9px 0 4px}
+  .progress>i{display:block;height:100%;background:linear-gradient(90deg,#4aa9ff,#bd6cff);border-radius:999px}
+  .setup-note{font-size:12px;color:var(--muted);line-height:1.7;margin:8px 0 14px}
+  .setup-input{width:100%;padding:13px 14px;border-radius:12px;border:1px solid rgba(110,184,255,.35);background:rgba(6,16,39,.6);color:#fff;font:inherit;outline:none}
+  .setup-input:focus{border-color:var(--cyan);box-shadow:0 0 0 3px rgba(88,216,255,.09)}
+  .chest-info{padding:10px 11px;border-radius:11px;background:rgba(255,216,107,.06);border:1px solid rgba(255,216,107,.13);font-size:11px;color:#e7d9b8;line-height:1.65;margin-top:9px}
+  .badge{
+    display:inline-block;padding:2px 7px;border-radius:999px;background:rgba(88,216,255,.10);border:1px solid rgba(88,216,255,.18);
+    color:#a9ecff;font-size:10px;font-weight:800
+  }
+
+  @media (max-width:1180px){
+    .layout{grid-template-columns:280px minmax(0,1fr)}
+    .right-col{grid-column:1/-1;display:grid;grid-template-columns:1fr 1fr;gap:16px}
+  }
+  @media (max-width:760px){
+    .app{padding:16px 10px 26px}
+    .layout{grid-template-columns:1fr}
+    .right-col{grid-column:auto;display:block}
+    .right-col .card{margin-bottom:14px}
+    .orbs{grid-template-columns:repeat(3,1fr);gap:12px}
+    .game-stage{min-height:0;padding:12px}
+    .settle-grid{grid-template-columns:1fr 1fr}
+    .summary-list{grid-template-columns:1fr}
+    .stats{width:100%}
+    .stat{flex:1;min-width:100px}
+  }
+</style>
+
+<style id="mobile-layout">
+@media screen and (max-width:760px){
+  body>.app,.modal{padding-inline:6px}
+  .card-h,.card-b,.modal-h,.modal-b{padding-inline:10px}
+}
+</style>
+<style id="wjdr-tutorial-style">.wjdr-tour-slot{display:flex;align-items:center;flex:0 0 auto;max-width:100%;gap:10px}
+.wjdr-tour-slot[data-row="true"]{justify-content:flex-end;width:100%;padding:10px 0;margin-bottom:8px}
+.wjdr-tour-slot[data-align="left"]{justify-content:flex-start}
+.wjdr-tour-toolbar{flex-wrap:wrap!important;gap:12px}
+body[data-wjdr-tutorial-tool="castle-planner"] .topbar{height:auto;min-height:76px;padding-top:16px;padding-bottom:16px;flex-wrap:wrap}
+#wjdr-tutorial-launch{box-sizing:border-box;display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:40px;padding:9px 15px;border:1px solid var(--wjdr-tour-accent,#6e56cf);border-radius:9px;background:var(--wjdr-tour-accent,#6e56cf);color:#fff;font:700 13px/1.4 "Microsoft YaHei UI","PingFang SC",sans-serif;white-space:nowrap;cursor:pointer;box-shadow:0 3px 9px #13203514;letter-spacing:0;text-decoration:none}
+#wjdr-tutorial-launch svg{width:20px;height:20px;flex:none}
+#wjdr-tutorial-launch:hover{filter:brightness(1.1)}
+#wjdr-tutorial-launch:focus-visible{outline:3px solid #9fc5f5;outline-offset:3px}
+#wjdr-tour-root{position:fixed;inset:0;width:100vw;height:100dvh;max-width:none;max-height:none;margin:0;padding:0;border:0;background:transparent;overflow:visible;pointer-events:none;z-index:2147483000;color:#233247;box-sizing:border-box;font:14px/1.6 "Microsoft YaHei UI","PingFang SC",sans-serif}
+#wjdr-tour-root[hidden]{display:none!important}
+#wjdr-tour-root *,#wjdr-tour-root *:before{box-sizing:border-box}
+#wjdr-tour-root .wjdr-tour-mask{position:fixed;background:#172334a6;backdrop-filter:grayscale(1);-webkit-backdrop-filter:grayscale(1);pointer-events:auto;touch-action:none}
+#wjdr-tour-root .wjdr-tour-highlight{position:fixed;border:3px solid #fff;border-radius:9px;box-shadow:0 0 0 2px var(--wjdr-tour-accent,#6e56cf),0 0 22px #fff4;pointer-events:none}
+#wjdr-tour-root .wjdr-tour-card{position:fixed;width:340px;max-width:calc(100vw - 24px);max-height:calc(100dvh - 80px);overflow:auto;padding:20px;border:1px solid #dae2ee;border-radius:13px;background:#fff;color:#233247;box-shadow:0 16px 50px #091b3045;pointer-events:auto;text-align:left;letter-spacing:normal}
+#wjdr-tour-root .wjdr-tour-count{display:block;margin:0 0 8px;font-size:12px;font-weight:600;color:#687a90}
+#wjdr-tour-root .wjdr-tour-title{margin:0 0 9px;padding:0;font-size:19px;font-weight:750;line-height:1.4;color:#213247}
+#wjdr-tour-root .wjdr-tour-text{margin:0;font-size:14px;line-height:1.8;color:#526276;white-space:pre-wrap;overflow-wrap:anywhere}
+#wjdr-tour-root .wjdr-tour-progress{height:3px;margin-top:18px;border-radius:3px;background:#edf1f6;overflow:hidden}
+#wjdr-tour-root .wjdr-tour-progress span{display:block;height:100%;background:var(--wjdr-tour-accent,#6e56cf)}
+#wjdr-tour-root .wjdr-tour-actions{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-top:14px}
+#wjdr-tour-root button{font:600 13px/1.4 "Microsoft YaHei UI","PingFang SC",sans-serif;cursor:pointer;touch-action:manipulation;letter-spacing:0}
+#wjdr-tour-root .wjdr-tour-next{min-height:40px;padding:10px 18px;border:1px solid var(--wjdr-tour-accent,#6e56cf);border-radius:8px;background:var(--wjdr-tour-accent,#6e56cf);color:#fff}
+#wjdr-tour-root .wjdr-tour-prev{min-height:40px;padding:8px 10px;border:0;border-radius:7px;background:#f1f4f8;color:#506075}
+#wjdr-tour-root button:disabled{opacity:.45;cursor:default}
+#wjdr-tour-root button:focus-visible{outline:3px solid #9fc5f5;outline-offset:2px}
+#wjdr-tour-root .wjdr-tour-skip{position:fixed;top:max(14px,env(safe-area-inset-top));right:max(16px,env(safe-area-inset-right));pointer-events:auto;min-height:40px;padding:9px 16px;border:1px solid #ffffff99;border-radius:8px;background:#fff;color:#35465b;box-shadow:0 3px 14px #10213433}
+#wjdr-tour-root .wjdr-tour-skip[hidden]{display:none}
+#wjdr-tour-root[data-moving="true"] .wjdr-tour-highlight,#wjdr-tour-root[data-moving="true"] .wjdr-tour-card{visibility:hidden}
+@media(max-width:600px){#wjdr-tutorial-launch{padding:9px 12px;font-size:12px}.wjdr-tour-slot[data-row="true"]{padding:8px 12px}#wjdr-tour-root .wjdr-tour-card{padding:16px;width:320px}#wjdr-tour-root .wjdr-tour-title{font-size:17px}#wjdr-tour-root .wjdr-tour-text{font-size:13px;line-height:1.75}}
+@media(max-width:700px){body[data-wjdr-tutorial-tool="castle-planner"] .topbar{min-height:65px;gap:10px;padding-top:14px;padding-bottom:14px}body[data-wjdr-tutorial-tool="castle-planner"] .top-actions{width:100%;justify-content:flex-end}}
+</style><script id="wjdr-tutorial-config" type="application/json">{"id": "wish-house", "name": "米娅的许愿小屋·游玩模拟器"}</script><script src="/mini-tools/tutorial.js" defer></script></head>
+<body>
+
+
+<div class="app">
+  <div class="topbar">
+    <div>
+      <div class="title-wrap">
+        <h1>米娅的许愿小屋 · 游玩模拟器</h1>
+        
+      </div>
+      <div class="wechat"><span class="badge">基于活动截图规则模拟</span></div>
+    </div>
+    <div class="stats">
+      <div class="stat"><div class="k">剩余许愿券</div><div class="v gold" id="ticketStat">46</div></div>
+      <div class="stat"><div class="k">累计氪金</div><div class="v cyan" id="spendStat">¥0</div></div>
+      <div class="stat"><div class="k">累计消耗许愿券</div><div class="v" id="consumedStat">0</div></div>
+      <div class="stat"><div class="k">累计点击</div><div class="v" id="drawStat">0</div></div>
+      <div class="stat"><div class="k">当前轮次</div><div class="v" id="roundStat">1</div></div>
+    </div>
+  </div>
+
+  <div class="layout">
+    <div class="left-col">
+      <div class="card">
+        <div class="card-h">心愿奖励（下轮生效）</div>
+        <div class="card-b">
+          <div class="wish-grid" id="wishGrid"></div>
+          <div class="tip">
+            心愿奖励四选一：85火晶、18专精石、75小时通用加速、25,000钻石。<br>
+            当前轮已经生成后，更换选择会在下一轮生效。
+          </div>
+        </div>
+      </div>
+
+      <div class="card" style="margin-top:16px">
+        <div class="card-h">许愿券礼包</div>
+        <div class="card-b">
+          <div style="font-size:13px;color:var(--muted)">免费赠送：22×2+2 = <b style="color:var(--gold)">46张</b></div>
+          <div class="pack-list" id="packList"></div>
+          <div class="fineprint">每个档位最多购买2次。购买后立即增加许愿券并计入总花费；本模拟器不提供退款，重新开始可清空记录。</div>
+        </div>
+      </div>
+
+      <div class="card" style="margin-top:16px">
+        <div class="card-h">累计许愿奖励</div>
+        <div class="card-b">
+          <div style="font-size:13px;color:var(--muted);margin-bottom:10px">当前累计消耗：<b id="milestoneConsumed" style="color:var(--gold)">0</b> 张 <span style="font-size:10px">（点击与付费刷新均计入）</span></div>
+          <div class="milestone-wrap" id="milestoneList"></div>
+          <div class="chest-info">火晶宝箱开箱概率：5火晶 55%、10火晶 27%、20火晶 10.5%、50火晶 5.5%、100火晶 1.5%、200火晶 0.5%。单箱期望 12.8 火晶；模拟中获得宝箱后会自动逐个开箱。</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card game">
+      <div class="game-stage curtain">
+        <div class="stage-head">
+          <div>
+            <div class="round-title" id="roundTitle">第1轮许愿</div>
+            <div class="round-sub" id="roundSub">本轮卡池已生成，可查看未开奖励</div>
+          </div>
+          <div class="mult" id="multBox">当前倍率：×1</div>
+        </div>
+
+        <div class="wish-display">
+          <div class="orbicon">🔮</div>
+          <div class="big" id="currentWishText">心愿：85火晶</div>
+          <div class="mini">本轮固定加入1件心愿奖励</div>
+        </div>
+
+        <div class="costbar">
+          <div class="costpill">下一次点击 <b id="nextDrawCost">1</b> 张</div>
+          <div class="costpill">立即刷新 <b id="refreshCost">15</b> 张</div>
+        </div>
+
+        <div class="orbs" id="orbs"></div>
+
+        <div class="game-actions">
+          <button class="btn purple" id="peekBtn">🔍 查看未开奖励</button>
+          <button class="btn gold" id="refreshBtn">刷新本轮</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="right-col">
+      <div class="card">
+        <div class="card-h">本轮未开奖励</div>
+        <div class="card-b">
+          <div class="legend">
+            <span style="font-size:12px;color:var(--muted)">知道卡池内容，但不知道具体球位</span>
+            <label><input type="checkbox" id="showProb" checked> 显示下一抽概率</label>
+          </div>
+          <div class="pool-list" id="poolList"></div>
+        </div>
+      </div>
+
+      <div class="card" style="margin-top:16px">
+        <div class="card-h">累计获得</div>
+        <div class="card-b">
+          <div class="inventory" id="inventory"></div>
+          <div class="history" id="history"></div>
+          <div class="footer-actions">
+            <button class="btn ghost" id="settleBtn">结束模拟 / 结算</button>
+            <button class="btn danger" id="resetBtn">重新开始</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="modal show" id="setupModal">
+  <div class="modal-card" style="width:min(520px,100%)">
+    <div class="modal-h"><h2>开始模拟</h2></div>
+    <div class="modal-b">
+      <div style="font-weight:900;margin-bottom:6px">往期活动剩余许愿券</div>
+      <div class="setup-note">本期固定免费获得 22×2+2 = <b style="color:var(--gold)">46张</b>。在下面输入你从往期活动保留下来的许愿券数量，开始时会与46张免费券相加。</div>
+      <input class="setup-input" id="legacyTicketInput" type="number" min="0" step="1" value="0" inputmode="numeric" placeholder="例如：30">
+      <div style="font-weight:900;margin:16px 0 6px">第一轮心愿奖励</div>
+      <select class="setup-input" id="firstWishSelect">
+        <option value="0">85火晶</option>
+        <option value="1">18专精石</option>
+        <option value="2">75小时通用加速</option>
+        <option value="3">25,000钻石</option>
+      </select>
+      <div class="setup-note" id="setupTotalPreview">开始时共有：46张许愿券</div>
+      <div class="modal-actions"><button class="btn gold" id="startSimBtn">开始模拟</button></div>
+    </div>
+  </div>
+</div>
+
+<div class="modal" id="settleModal">
+  <div class="modal-card">
+    <div class="modal-h">
+      <h2>本次模拟结算</h2>
+      <button class="btn ghost sm" id="closeModal">关闭</button>
+    </div>
+    <div class="modal-b">
+      <div class="settle-grid" id="settleStats"></div>
+      <div id="settleExtra" class="tip" style="margin:0 0 14px"></div>
+      <div style="font-weight:900;margin:8px 0 10px">获得奖励汇总</div>
+      <div class="summary-list" id="summaryList"></div>
+      <div class="modal-actions">
+        <button class="btn ghost" id="continueBtn">继续模拟</button>
+        <button class="btn danger" id="resetFromModal">重新开始</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+(() => {
+  "use strict";
+
+  // -----------------------------
+  // 规则参数
+  // -----------------------------
+  const DRAW_COSTS = [1,2,3,4,6,8,12,15,20,25];
+  const REFRESH_COSTS = [15,14,13,10,6,5,4,3,2,1,0];
+  const BASE_FREE_TICKETS = 46;
+  const FIRE_CHEST = [
+    {amount:5,p:55.0},{amount:10,p:27.0},{amount:20,p:10.5},
+    {amount:50,p:5.5},{amount:100,p:1.5},{amount:200,p:0.5}
+  ];
+  const MILESTONES = [
+    {need:20, rewards:[
+      {kind:"ticket",key:"许愿券",amount:5},
+      {kind:"time",key:"建造加速",amount:5},
+      {kind:"time",key:"训练加速",amount:5}
+    ]},
+    {need:100, rewards:[
+      {kind:"ticket",key:"许愿券",amount:12},
+      {kind:"time",key:"建造加速",amount:60},
+      {kind:"time",key:"训练加速",amount:60}
+    ]},
+    {need:250, rewards:[
+      {kind:"chest",key:"火晶宝箱",amount:3},
+      {kind:"time",key:"通用加速",amount:360}
+    ]},
+    {need:750, rewards:[
+      {kind:"item",key:"火晶",amount:100},
+      {kind:"time",key:"通用加速",amount:720}
+    ]}
+  ];
+
+  const POOL_WEIGHTS = {
+    wish: 1.79,
+    I: 19.95,
+    II: 7.67,
+    III: 7.67,
+    IV: 9.21,
+    V: 3.07,
+    VI: 3.07
+  };
+
+  const WISHES = [
+    {id:"wish_fire", name:"85火晶", emoji:"🔥", key:"火晶", amount:85, kind:"item"},
+    {id:"wish_stone", name:"18专精石", emoji:"💠", key:"专精石", amount:18, kind:"item"},
+    {id:"wish_speed", name:"75小时通用加速", emoji:"⏩", key:"通用加速", amount:75*60, kind:"time"},
+    {id:"wish_gem", name:"25,000钻石", emoji:"💎", key:"钻石", amount:25000, kind:"item"}
+  ];
+
+  const PACKS = [
+    {price:30, tickets:50},
+    {price:68, tickets:90},
+    {price:128, tickets:170},
+    {price:328, tickets:340},
+    {price:648, tickets:550}
+  ];
+
+  const I = [
+    item("火晶",10,1.590,"🔥"), item("火晶",5,3.170,"🔥"),
+    item("宝石图纸",3,3.170,"📜"), item("宝石图纸",1,3.170,"📜"),
+    item("钻石",500,3.170,"💎"), item("钻石",100,3.170,"💎"),
+    timeItem("通用加速",180,3.170,"⏩"),
+    item("英雄经验",20000,3.170,"📘"),
+    item("强化经验",300,3.170,"⚙️"), item("强化经验",100,3.250,"⚙️"),
+    timeItem("通用加速",60,3.170,"⏩"),
+    timeItem("建造加速",60,3.170,"🏗️"),
+    timeItem("训练加速",60,3.170,"🪖"),
+    timeItem("研究加速",60,3.170,"🔬"),
+    item("生肉",100000,9.520,"🥩"), item("木材",100000,9.520,"🪵"),
+    item("煤矿",100000,9.520,"⚫"), item("铁矿",100000,9.520,"⛓️"),
+    timeItem("通用加速",15,4.760,"⏩"),
+    timeItem("建造加速",15,4.760,"🏗️"),
+    timeItem("训练加速",15,4.760,"🪖"),
+    timeItem("研究加速",15,4.760,"🔬")
+  ];
+
+  const II = [
+    item("火晶",15,2.560,"🔥"), item("火晶",8,5.130,"🔥"),
+    timeItem("通用加速",480,5.130,"⏩"),
+    item("英雄经验",200000,5.130,"📘"),
+    item("宝石图纸",5,5.130,"📜"), item("宝石图纸",2,5.130,"📜"),
+    item("钻石",1500,5.130,"💎"), item("钻石",500,5.130,"💎"),
+    timeItem("通用加速",360,5.130,"⏩"), timeItem("通用加速",180,5.130,"⏩"),
+    item("生肉",1000000,5.130,"🥩"), item("木材",1000000,5.130,"🪵"),
+    item("煤矿",1000000,5.130,"⚫"), item("铁矿",1000000,5.130,"⛓️"),
+    item("强化经验",600,5.130,"⚙️"), item("强化经验",200,5.100,"⚙️"),
+    timeItem("通用加速",180,5.130,"⏩"),
+    timeItem("建造加速",180,5.130,"🏗️"),
+    timeItem("训练加速",180,5.130,"🪖"),
+    timeItem("研究加速",180,5.130,"🔬")
+  ];
+
+  const III = [
+    multiplier(3,4.840),
+    item("火晶",15,2.440,"🔥"), item("火晶",8,4.880,"🔥"),
+    timeItem("通用加速",480,4.880,"⏩"),
+    item("英雄经验",200000,4.880,"📘"),
+    item("宝石图纸",5,4.880,"📜"), item("宝石图纸",2,4.880,"📜"),
+    item("钻石",1500,4.880,"💎"), item("钻石",500,4.880,"💎"),
+    timeItem("通用加速",360,4.880,"⏩"), timeItem("通用加速",180,4.880,"⏩"),
+    item("生肉",1000000,4.880,"🥩"), item("木材",1000000,4.880,"🪵"),
+    item("煤矿",1000000,4.880,"⚫"), item("铁矿",1000000,4.880,"⛓️"),
+    item("强化经验",600,4.880,"⚙️"), item("强化经验",200,4.880,"⚙️"),
+    timeItem("通用加速",180,4.880,"⏩"),
+    timeItem("建造加速",180,4.880,"🏗️"),
+    timeItem("训练加速",180,4.880,"🪖"),
+    timeItem("研究加速",180,4.880,"🔬")
+  ];
+
+  const V = [
+    item("钻石",10000,6.670,"💎"), item("钻石",5000,6.670,"💎"),
+    item("火晶",30,6.670,"🔥"), item("火晶",20,6.670,"🔥"), item("火晶",10,6.670,"🔥"),
+    timeItem("通用加速",960,6.670,"⏩"), timeItem("通用加速",480,6.670,"⏩"),
+    item("宝石图纸",5,6.670,"📜"),
+    timeItem("通用加速",360,6.670,"⏩"), timeItem("通用加速",180,6.670,"⏩"),
+    item("强化经验",800,6.620,"⚙️"),
+    timeItem("通用加速",300,6.670,"⏩"),
+    timeItem("建造加速",300,6.670,"🏗️"),
+    timeItem("训练加速",300,6.670,"🪖"),
+    timeItem("研究加速",300,6.670,"🔬")
+  ];
+
+  const VI = [
+    multiplier(5,5.920), multiplier(4,5.880),
+    item("钻石",10000,5.880,"💎"), item("钻石",5000,5.880,"💎"),
+    item("火晶",30,5.880,"🔥"), item("火晶",20,5.880,"🔥"), item("火晶",10,5.880,"🔥"),
+    timeItem("通用加速",960,5.880,"⏩"), timeItem("通用加速",480,5.880,"⏩"),
+    item("宝石图纸",5,5.880,"📜"),
+    timeItem("通用加速",360,5.880,"⏩"), timeItem("通用加速",180,5.880,"⏩"),
+    item("强化经验",800,5.880,"⚙️"),
+    timeItem("通用加速",300,5.880,"⏩"),
+    timeItem("建造加速",300,5.880,"🏗️"),
+    timeItem("训练加速",300,5.880,"🪖"),
+    timeItem("研究加速",300,5.880,"🔬")
+  ];
+
+  function item(key, amount, p, emoji){
+    return {kind:"item", key, amount, p, emoji};
+  }
+  function timeItem(key, minutes, p, emoji){
+    return {kind:"time", key, amount:minutes, p, emoji};
+  }
+  function multiplier(factor, p){
+    return {kind:"mult", factor, p, emoji:"✖️"};
+  }
+
+  // -----------------------------
+  // 状态
+  // -----------------------------
+  let state;
+
+  function freshState(legacyTickets=0){
+    const legacy = Math.max(0, Math.floor(Number(legacyTickets)||0));
+    return {
+      tickets:BASE_FREE_TICKETS + legacy,
+      initialLegacyTickets:legacy,
+      spend:0,
+      purchasedTickets:0,
+      milestoneTicketGains:0,
+      totalConsumed:0,
+      milestoneClaimed:MILESTONES.map(()=>false),
+      chestOpened:0,
+      chestFireGained:0,
+      packCounts:PACKS.map(()=>0),
+      selectedWish:0,
+      currentWish:0,
+      round:1,
+      opened:0,
+      roundEnded:false,
+      currentMultiplier:1,
+      roundRewards:[],
+      revealedSlots:Array(10).fill(null),
+      totalDraws:0,
+      totalRefreshes:0,
+      inventory:{},
+      inventoryKinds:{},
+      history:[]
+    };
+  }
+
+  // -----------------------------
+  // 随机与卡池生成
+  // -----------------------------
+  function weightedPick(pool){
+    const total = pool.reduce((s,x)=>s+x.p,0);
+    let r = Math.random()*total;
+    for(const x of pool){
+      r -= x.p;
+      if(r <= 0) return structuredCloneSafe(x);
+    }
+    return structuredCloneSafe(pool[pool.length-1]);
+  }
+
+  function structuredCloneSafe(x){
+    return JSON.parse(JSON.stringify(x));
+  }
+
+  function makeReward(base, source){
+    const r = structuredCloneSafe(base);
+    r.source = source;
+    r.poolWeight = POOL_WEIGHTS[source];
+    r.uid = Math.random().toString(36).slice(2) + Date.now().toString(36);
+    return r;
+  }
+
+  function buildRound(){
+    state.currentWish = state.selectedWish;
+    state.opened = 0;
+    state.roundEnded = false;
+    state.currentMultiplier = 1;
+    state.revealedSlots = Array(10).fill(null);
+
+    const wish = WISHES[state.currentWish];
+    const rewards = [{
+      kind:wish.kind,
+      key:wish.key,
+      amount:wish.amount,
+      emoji:wish.emoji,
+      source:"wish",
+      poolWeight:POOL_WEIGHTS.wish,
+      uid:"wish_" + Math.random().toString(36).slice(2)
+    }];
+
+    for(let n=0;n<3;n++) rewards.push(makeReward(weightedPick(I),"I"));
+    for(let n=0;n<2;n++) rewards.push(makeReward(weightedPick(II),"II"));
+    rewards.push(makeReward(weightedPick(III),"III"));
+    rewards.push(makeReward(multiplier(2,100),"IV"));
+    rewards.push(makeReward(weightedPick(V),"V"));
+    rewards.push(makeReward(weightedPick(VI),"VI"));
+
+    state.roundRewards = rewards;
+    renderAll();
+  }
+
+  function nextWeightedReward(){
+    const remaining = state.roundRewards;
+    const total = remaining.reduce((s,r)=>s+r.poolWeight,0);
+    let x = Math.random()*total;
+    for(let i=0;i<remaining.length;i++){
+      x -= remaining[i].poolWeight;
+      if(x <= 0){
+        return remaining.splice(i,1)[0];
+      }
+    }
+    return remaining.pop();
+  }
+
+  // -----------------------------
+  // 抽取与倍率
+  // -----------------------------
+  function clickOrb(index){
+    if(state.roundEnded) return;
+    if(state.revealedSlots[index]) return;
+    if(state.opened >= 10) return;
+
+    const cost = DRAW_COSTS[state.opened];
+    if(state.tickets < cost){
+      alert(`许愿券不足：本次需要 ${cost} 张，当前只有 ${state.tickets} 张。`);
+      return;
+    }
+
+    consumeTickets(cost, `第${state.opened+1}次点击`);
+
+    // 第一轮保底：
+    // 如果前5抽都没有抽中心愿奖励，则第6抽必定抽中心愿奖励。
+    // 若心愿奖励已在前5抽出现，本轮会按规则提前结束，因此不会执行到这里。
+    let reward;
+    if(state.round === 1 && state.opened === 5){
+      const wishIndex = state.roundRewards.findIndex(r => r.source === "wish");
+      if(wishIndex >= 0){
+        reward = state.roundRewards.splice(wishIndex, 1)[0];
+      }else{
+        reward = nextWeightedReward();
+      }
+    }else{
+      reward = nextWeightedReward();
+    }
+
+    state.revealedSlots[index] = reward;
+    state.opened++;
+    state.totalDraws++;
+
+    if(reward.kind === "mult"){
+      if(state.currentMultiplier === 1){
+        state.currentMultiplier = reward.factor;
+      }else{
+        state.currentMultiplier += reward.factor;
+      }
+      state.history.unshift({
+        round:state.round,
+        text:`抽到 ×${reward.factor} 加倍，当前倍率变为 ×${state.currentMultiplier}`,
+        mult:true
+      });
+    }else{
+      const applied = state.currentMultiplier;
+      const qty = reward.amount * applied;
+      addInventory(reward.key, qty, reward.kind);
+      state.history.unshift({
+        round:state.round,
+        text:`获得 ${formatReward(reward, applied)}${applied>1 ? `（倍率触发 ×${applied}）` : ""}`,
+        mult:applied>1
+      });
+      state.currentMultiplier = 1;
+
+      // 抽中心愿奖励：本轮立即结束，剩余水晶球不能继续点击，下一轮免费刷新。
+      if(reward.source === "wish"){
+        state.roundEnded = true;
+        state.history.unshift({
+          round:state.round,
+          text:"抽中心愿奖励，本轮许愿立即结束；进入下一轮免费",
+          mult:false
+        });
+      }
+    }
+
+    renderAll();
+
+    if(state.roundEnded){
+      setTimeout(() => alert("已获得心愿奖励：本轮许愿结束，可免费进入下一轮。"), 50);
+    }else if(state.opened >= 10){
+      state.roundEnded = true;
+      setTimeout(() => alert("本轮10个水晶球已全部揭开，可免费进入下一轮。"), 50);
+    }
+  }
+
+  function consumeTickets(amount, reason="消耗"){
+    if(amount <= 0) return;
+    state.tickets -= amount;
+    const before = state.totalConsumed;
+    state.totalConsumed += amount;
+    checkMilestones(before, state.totalConsumed);
+  }
+
+  function checkMilestones(before, after){
+    MILESTONES.forEach((m,idx)=>{
+      if(!state.milestoneClaimed[idx] && after >= m.need){
+        state.milestoneClaimed[idx] = true;
+        grantMilestone(m);
+      }
+    });
+  }
+
+  function grantMilestone(m){
+    const details=[];
+    for(const r of m.rewards){
+      if(r.kind === "ticket"){
+        state.tickets += r.amount;
+        state.milestoneTicketGains += r.amount;
+        details.push(`${r.amount}张许愿券`);
+      }else if(r.kind === "chest"){
+        let gained=0;
+        const opens=[];
+        for(let i=0;i<r.amount;i++){
+          const x=openFireChest();
+          gained += x;
+          opens.push(x);
+        }
+        state.chestOpened += r.amount;
+        state.chestFireGained += gained;
+        addInventory("火晶", gained, "item");
+        details.push(`火晶宝箱×${r.amount}（开出 ${opens.join("+")} = ${gained}火晶）`);
+      }else{
+        addInventory(r.key, r.amount, r.kind);
+        details.push(r.kind === "time" ? `${r.key}${formatMinutes(r.amount)}` : `${r.key}×${formatNum(r.amount)}`);
+      }
+    }
+    state.history.unshift({round:state.round,text:`累计消耗达到 ${m.need} 张：自动领取 ${details.join("、")}`,mult:false});
+  }
+
+  function openFireChest(){
+    const total = FIRE_CHEST.reduce((s,x)=>s+x.p,0);
+    let r=Math.random()*total;
+    for(const x of FIRE_CHEST){
+      r-=x.p;
+      if(r<=0) return x.amount;
+    }
+    return FIRE_CHEST[FIRE_CHEST.length-1].amount;
+  }
+
+  function addInventory(key, amount, kind){
+    state.inventory[key] = (state.inventory[key] || 0) + amount;
+    state.inventoryKinds[key] = kind;
+  }
+
+  function formatReward(r, mult=1){
+    if(r.kind === "mult") return `×${r.factor}`;
+    const amount = r.amount * mult;
+    if(r.kind === "time") return `${r.key} ${formatMinutes(amount)}`;
+    return `${r.key} ×${formatNum(amount)}`;
+  }
+
+  function formatMinutes(minutes){
+    const rounded = Math.round(minutes);
+    if(rounded % 60 === 0) return `${rounded/60}小时`;
+    if(rounded > 60) return `${Math.floor(rounded/60)}小时${rounded%60}分钟`;
+    return `${rounded}分钟`;
+  }
+
+  function formatNum(n){
+    if(Number.isInteger(n)) return n.toLocaleString("zh-CN");
+    return Number(n.toFixed(2)).toLocaleString("zh-CN");
+  }
+
+  // -----------------------------
+  // 刷新 / 氪金 / 结算
+  // -----------------------------
+  function refreshRound(){
+    const cost = (state.roundEnded || state.opened >= 10) ? 0 : REFRESH_COSTS[state.opened];
+
+    if(state.tickets < cost){
+      alert(`许愿券不足：刷新需要 ${cost} 张，当前只有 ${state.tickets} 张。`);
+      return;
+    }
+
+    if(!state.roundEnded && state.currentMultiplier > 1){
+      const ok = confirm(`当前还有 ×${state.currentMultiplier} 倍率未触发，刷新后倍率会消失。确定刷新吗？`);
+      if(!ok) return;
+    } else if(!state.roundEnded && state.opened < 10){
+      const ok = confirm(`当前已点击 ${state.opened} 个球，刷新需要 ${cost} 张许愿券。确定进入下一轮吗？`);
+      if(!ok) return;
+    }
+
+    consumeTickets(cost, "刷新本轮");
+    state.totalRefreshes++;
+    state.history.unshift({
+      round:state.round,
+      text:cost===0 ? "免费进入下一轮" : `刷新本轮，消耗 ${cost} 张许愿券`,
+      mult:false
+    });
+    state.round++;
+    buildRound();
+  }
+
+  function buyPack(i){
+    if(state.packCounts[i] >= 2) return;
+    const p = PACKS[i];
+    state.packCounts[i]++;
+    state.spend += p.price;
+    state.tickets += p.tickets;
+    state.purchasedTickets += p.tickets;
+    state.history.unshift({
+      round:state.round,
+      text:`购买 ¥${p.price} 礼包，获得 ${p.tickets} 张许愿券`,
+      mult:false
+    });
+    renderAll();
+  }
+
+  function resetAll(){
+    const ok = confirm("确定重新开始吗？当前抽奖、礼包购买和奖励记录都会清空。");
+    if(!ok) return;
+    closeSettlement();
+    document.getElementById("legacyTicketInput").value = "0";
+    document.getElementById("firstWishSelect").value = "0";
+    updateSetupPreview();
+    document.getElementById("setupModal").classList.add("show");
+  }
+
+  // -----------------------------
+  // 渲染
+  // -----------------------------
+  function renderAll(){
+    renderStats();
+    renderWish();
+    renderPacks();
+    renderMilestones();
+    renderStage();
+    renderPool();
+    renderInventory();
+    renderHistory();
+  }
+
+  function renderStats(){
+    document.getElementById("ticketStat").textContent = formatNum(state.tickets);
+    document.getElementById("spendStat").textContent = `¥${formatNum(state.spend)}`;
+    document.getElementById("consumedStat").textContent = formatNum(state.totalConsumed);
+    document.getElementById("drawStat").textContent = state.totalDraws;
+    document.getElementById("roundStat").textContent = state.round;
+  }
+
+  function renderWish(){
+    const grid = document.getElementById("wishGrid");
+    grid.innerHTML = "";
+    WISHES.forEach((w,i)=>{
+      const div = document.createElement("div");
+      div.className = "wish" + (state.selectedWish===i ? " active" : "");
+      div.innerHTML = `<div class="emoji">${w.emoji}</div><div><div class="name">${w.name}</div><div class="sub">${state.currentWish===i ? "当前轮心愿" : "点击选择"}</div></div>`;
+      div.onclick = () => {
+        state.selectedWish = i;
+        renderWish();
+      };
+      grid.appendChild(div);
+    });
+  }
+
+  function renderPacks(){
+    const box = document.getElementById("packList");
+    box.innerHTML = "";
+    PACKS.forEach((p,i)=>{
+      const div = document.createElement("div");
+      div.className="pack";
+      div.innerHTML = `
+        <div><strong>¥${p.price}</strong><small>${p.tickets}张许愿券 · 已购 ${state.packCounts[i]}/2</small></div>
+        <button class="btn sm ${state.packCounts[i]>=2 ? "" : "gold"}" ${state.packCounts[i]>=2 ? "disabled" : ""}>
+          ${state.packCounts[i]>=2 ? "已购满" : "购买"}
+        </button>
+      `;
+      div.querySelector("button").onclick = ()=>buyPack(i);
+      box.appendChild(div);
+    });
+  }
+
+  function renderMilestones(){
+    document.getElementById("milestoneConsumed").textContent = formatNum(state.totalConsumed);
+    const box=document.getElementById("milestoneList");
+    box.innerHTML=MILESTONES.map((m,i)=>{
+      const done=state.milestoneClaimed[i];
+      const prev=i===0?0:MILESTONES[i-1].need;
+      const pct=Math.max(0,Math.min(100,(state.totalConsumed-prev)/(m.need-prev)*100));
+      const rewards=m.rewards.map(r=>{
+        if(r.kind==="ticket") return `许愿券×${r.amount}`;
+        if(r.kind==="chest") return `火晶宝箱×${r.amount}`;
+        if(r.kind==="time") return `${formatMinutes(r.amount)}${r.key}`;
+        return `${r.key}×${r.amount}`;
+      }).join(" + ");
+      return `<div class="milestone ${done?"done":""}">
+        <div class="milestone-top"><span>累计消耗 <b>${m.need}</b> 张</span><span>${done?"已领取":"未达成"}</span></div>
+        <div class="progress"><i style="width:${done?100:pct}%"></i></div>
+        <div class="milestone-reward">${rewards}</div>
+      </div>`;
+    }).join("");
+  }
+
+  function renderStage(){
+    document.getElementById("roundTitle").textContent = `第${state.round}轮许愿`;
+    document.getElementById("roundSub").textContent = state.roundEnded
+      ? `本轮已结束 · 已点击 ${state.opened}/10 · 剩余奖励作废`
+      : (state.round === 1
+          ? `已点击 ${state.opened}/10 · 剩余 ${10-state.opened} 个奖励 · 第一轮第6抽心愿保底`
+          : `已点击 ${state.opened}/10 · 剩余 ${10-state.opened} 个奖励`);
+    document.getElementById("currentWishText").textContent = `心愿：${WISHES[state.currentWish].name}`;
+
+    const mult = document.getElementById("multBox");
+    mult.textContent = `当前倍率：×${state.currentMultiplier}`;
+    mult.className = "mult" + (state.currentMultiplier>1 ? " hot" : "");
+
+    document.getElementById("nextDrawCost").textContent = (!state.roundEnded && state.opened<10) ? DRAW_COSTS[state.opened] : "—";
+    document.getElementById("refreshCost").textContent = state.roundEnded ? 0 : REFRESH_COSTS[state.opened];
+
+    const orbs = document.getElementById("orbs");
+    orbs.innerHTML = "";
+    for(let i=0;i<10;i++){
+      const r = state.revealedSlots[i];
+      const el = document.createElement("button");
+      el.className = "orb";
+      if(r){
+        el.classList.add("opened");
+        if(r.kind==="mult") el.classList.add("mult-reveal");
+        if(r.source==="wish") el.classList.add("wish-reveal");
+        el.innerHTML = `
+          <div class="prize">
+            <div class="pemoji">${r.kind==="mult" ? "✖️" : r.emoji}</div>
+            <div class="pname">${r.kind==="mult" ? `×${r.factor} 加倍` : formatReward(r,1)}</div>
+            <div class="psrc">${sourceName(r.source)}</div>
+          </div>`;
+      }else{
+        if(state.roundEnded){
+          el.style.opacity=".36";
+          el.style.cursor="not-allowed";
+          el.title="本轮已结束";
+        }else{
+          el.title = state.opened<10 ? `点击开启：消耗 ${DRAW_COSTS[state.opened]} 张许愿券` : "";
+          el.onclick = ()=>clickOrb(i);
+        }
+      }
+      orbs.appendChild(el);
+    }
+
+    const refreshBtn = document.getElementById("refreshBtn");
+    const rc = state.roundEnded ? 0 : REFRESH_COSTS[state.opened];
+    refreshBtn.textContent = (state.roundEnded || state.opened===10) ? "免费进入下一轮" : `刷新本轮（${rc}张）`;
+    refreshBtn.disabled = state.tickets < rc;
+  }
+
+  function sourceName(src){
+    if(src==="wish") return "心愿奖励";
+    return `奖池 ${src}`;
+  }
+
+  function renderPool(){
+    const list = document.getElementById("poolList");
+    list.innerHTML = "";
+    const showProb = document.getElementById("showProb").checked;
+    const totalWeight = state.roundRewards.reduce((s,r)=>s+r.poolWeight,0);
+    if(state.roundEnded && state.roundRewards.length){
+      const note=document.createElement("div");
+      note.className="empty";
+      note.style.padding="8px";
+      note.textContent="本轮已结束，以下为未获得的剩余奖励。";
+      list.appendChild(note);
+    }
+
+    if(state.roundRewards.length===0){
+      list.innerHTML = `<div class="empty">本轮奖励已全部揭开。</div>`;
+      return;
+    }
+
+    state.roundRewards.forEach(r=>{
+      const row = document.createElement("div");
+      row.className = "pool-row";
+      const prob = totalWeight>0 ? (r.poolWeight/totalWeight*100) : 0;
+      const title = r.kind==="mult" ? `×${r.factor} 加倍` : formatReward(r,1);
+      row.innerHTML = `
+        <div class="ico">${r.kind==="mult" ? "✖️" : r.emoji}</div>
+        <div>
+          <div class="nm">${title}</div>
+          <div class="meta">${sourceName(r.source)} · 权重 ${r.poolWeight.toFixed(2)}</div>
+        </div>
+        <div class="prob">${showProb && !state.roundEnded ? prob.toFixed(2)+"%" : (state.roundEnded ? "—" : "")}</div>
+      `;
+      list.appendChild(row);
+    });
+  }
+
+  function renderInventory(){
+    const box = document.getElementById("inventory");
+    const entries = Object.entries(state.inventory);
+    if(entries.length===0){
+      box.innerHTML = `<div class="empty">还没有获得奖励。</div>`;
+      return;
+    }
+    const order = ["火晶","专精石","钻石","宝石图纸","强化经验","英雄经验","通用加速","建造加速","训练加速","研究加速","生肉","木材","煤矿","铁矿"];
+    entries.sort((a,b)=>{
+      const ia = order.indexOf(a[0]), ib = order.indexOf(b[0]);
+      return (ia<0?999:ia)-(ib<0?999:ib);
+    });
+    box.innerHTML = entries.map(([k,v])=>{
+      const kind = state.inventoryKinds[k];
+      return `<div class="inv-row"><span class="nm">${k}</span><span class="amt">${kind==="time" ? formatMinutes(v) : "×"+formatNum(v)}</span></div>`;
+    }).join("");
+  }
+
+  function renderHistory(){
+    const box = document.getElementById("history");
+    if(state.history.length===0){
+      box.innerHTML = "";
+      return;
+    }
+    box.innerHTML = state.history.slice(0,25).map(h=>
+      `<div class="hist">第${h.round}轮 · <span class="${h.mult ? "m" : ""}">${escapeHtml(h.text)}</span></div>`
+    ).join("");
+  }
+
+  function escapeHtml(s){
+    return String(s).replace(/[&<>"']/g,m=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#039;"}[m]));
+  }
+
+  // -----------------------------
+  // 结算
+  // -----------------------------
+  function openSettlement(){
+    const modal = document.getElementById("settleModal");
+    const stats = document.getElementById("settleStats");
+    stats.innerHTML = `
+      <div class="settle-stat"><div class="k">总花费</div><div class="v" style="color:var(--gold)">¥${formatNum(state.spend)}</div></div>
+      <div class="settle-stat"><div class="k">累计消耗许愿券</div><div class="v">${formatNum(state.totalConsumed)}</div></div>
+      <div class="settle-stat"><div class="k">累计点击</div><div class="v">${state.totalDraws}</div></div>
+      <div class="settle-stat"><div class="k">剩余许愿券</div><div class="v">${formatNum(state.tickets)}</div></div>
+    `;
+
+    document.getElementById("settleExtra").innerHTML = `初始免费46张 + 往期剩余 <b>${formatNum(state.initialLegacyTickets)}</b> 张；礼包获得 <b>${formatNum(state.purchasedTickets)}</b> 张；累计档位返还 <b>${formatNum(state.milestoneTicketGains)}</b> 张。` +
+      (state.chestOpened ? `<br>火晶宝箱共开启 <b>${state.chestOpened}</b> 个，合计开出 <b>${formatNum(state.chestFireGained)}</b> 火晶。` : "");
+
+    const list = document.getElementById("summaryList");
+    const entries = Object.entries(state.inventory);
+    if(entries.length===0){
+      list.innerHTML = `<div class="empty" style="grid-column:1/-1">本次模拟尚未获得奖励。</div>`;
+    }else{
+      list.innerHTML = entries.map(([k,v])=>{
+        const kind = state.inventoryKinds[k];
+        return `<div class="sum-row"><span>${k}</span><b>${kind==="time" ? formatMinutes(v) : "×"+formatNum(v)}</b></div>`;
+      }).join("");
+    }
+    modal.classList.add("show");
+  }
+
+  function closeSettlement(){
+    document.getElementById("settleModal").classList.remove("show");
+  }
+
+  function updateSetupPreview(){
+    const v=Math.max(0,Math.floor(Number(document.getElementById("legacyTicketInput").value)||0));
+    document.getElementById("setupTotalPreview").innerHTML=`开始时共有：<b style="color:var(--gold)">${BASE_FREE_TICKETS+v}</b> 张许愿券（46 + ${v}）`;
+  }
+
+  function startSimulation(){
+    const legacy=Math.max(0,Math.floor(Number(document.getElementById("legacyTicketInput").value)||0));
+    state=freshState(legacy);
+    const firstWish=Math.max(0,Math.min(WISHES.length-1,Number(document.getElementById("firstWishSelect").value)||0));
+    state.selectedWish=firstWish;
+    state.currentWish=firstWish;
+    buildRound();
+    document.getElementById("setupModal").classList.remove("show");
+  }
+
+  // -----------------------------
+  // 水印
+  // -----------------------------
+  // -----------------------------
+  // 事件
+  // -----------------------------
+  document.getElementById("refreshBtn").addEventListener("click",refreshRound);
+  document.getElementById("peekBtn").addEventListener("click",()=>{
+    const list = document.getElementById("poolList");
+    list.scrollIntoView({behavior:"smooth",block:"center"});
+    list.animate([{filter:"brightness(1)"},{filter:"brightness(1.45)"},{filter:"brightness(1)"}],{duration:700});
+  });
+  document.getElementById("showProb").addEventListener("change",renderPool);
+  document.getElementById("settleBtn").addEventListener("click",openSettlement);
+  document.getElementById("resetBtn").addEventListener("click",resetAll);
+  document.getElementById("closeModal").addEventListener("click",closeSettlement);
+  document.getElementById("continueBtn").addEventListener("click",closeSettlement);
+  document.getElementById("resetFromModal").addEventListener("click",resetAll);
+  document.getElementById("settleModal").addEventListener("click",(e)=>{
+    if(e.target.id==="settleModal") closeSettlement();
+  });
+  document.getElementById("legacyTicketInput").addEventListener("input",updateSetupPreview);
+  document.getElementById("startSimBtn").addEventListener("click",startSimulation);
+
+
+  // 初始化：先显示往期剩余券输入界面，正式状态在点击“开始模拟”后创建。
+  const restored=window.ToolProgress?.get('model');
+  if(restored?.started && restored.state && Array.isArray(restored.state.revealedSlots) && restored.state.revealedSlots.length===10){
+    state=restored.state;
+    document.getElementById('setupModal').classList.remove('show');
+    renderAll();
+  }else{ state=freshState(0); buildRound(); }
+  window.ToolProgress?.register(()=>({started:!document.getElementById('setupModal').classList.contains('show'),state}));
+  updateSetupPreview();
+
+})();
+</script>
+</body>
+</html>

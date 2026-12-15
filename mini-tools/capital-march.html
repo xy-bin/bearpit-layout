@@ -1,0 +1,576 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#083d5c">
+<title>王城集结行军计算器</title>
+<style>
+:root{color-scheme:light;--navy:#083d5c;--blue:#087dae;--teal:#168795;--water:#e9f5fc;--paper:#fff;--text:#173e55;--muted:#48657a;--line:#cfe2ed;--danger:#b13c38;--font:"Microsoft YaHei UI","PingFang SC","Microsoft YaHei",sans-serif}
+*{box-sizing:border-box}body{margin:0;background:#f3f8fb;color:var(--text);font:14px/1.65 var(--font)}button,input,select{font:inherit}button,input,select,summary{touch-action:manipulation}button{cursor:pointer}input,select{color:var(--navy)}input[type=checkbox]{width:19px;height:19px;flex:0 0 19px;accent-color:var(--blue);cursor:pointer;margin:0}button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visible{outline:3px solid #41abd8;outline-offset:3px}button:disabled{cursor:default;opacity:.45}input:disabled,select:disabled{opacity:.5;cursor:default}[hidden]{display:none!important}h1,h2,h3,p{margin:0}svg{display:block}button svg{width:17px;height:17px}a{color:var(--blue)}
+.masthead{border-bottom:1px solid var(--line);background:var(--paper)}.masthead-inner{max-width:calc(50% + 630px);padding:13.5px 15px;margin:auto;display:flex;align-items:center;justify-content:space-between;gap:20px}.brand{display:flex;align-items:center;gap:17px}.crest{width:49px;height:53px;flex-shrink:0}.brand h1{font-size:27px;letter-spacing:.02em;font-weight:750;line-height:1.4}.brand p{margin-top:5px;color:var(--muted);font-size:13px}
+.workspace{max-width:calc(50% + 630px);margin:14px auto 0;padding:0 15px;display:grid;grid-template-columns:376px minmax(0,1fr);align-items:start;gap:25px}.settings{background:var(--paper);border:1px solid var(--line);border-radius:20px;overflow:hidden}.settings-section{padding:23px 24px}.settings-section+.settings-section{border-top:1px solid var(--line)}.section-head{display:flex;justify-content:space-between;align-items:baseline;gap:12px;margin-bottom:16px}h2{font-size:17px;font-weight:700}h3{font-size:15px}.micro{font-size:12px;color:var(--muted)}.route-picker{display:grid;gap:10px;margin-bottom:21px}.route-option{display:flex;align-items:center;gap:11px;border:1px solid var(--line);border-radius:11px;min-height:55px;padding:11px 12px;cursor:pointer}.route-option:has(input:checked){background:var(--water);border-color:#8fc2dc}.route-option .route-name{font-weight:650}.route-swatch{width:28px;height:0;border-top:3px solid var(--navy);margin-left:auto}.route-swatch.rider{border-top:3px dashed var(--teal)}.coordinate-block+.coordinate-block{margin-top:17px}.coordinate-title{display:flex;gap:8px;align-items:center;margin-bottom:8px;font-weight:650}.pin-dot{width:8px;height:8px;border-radius:50%;background:var(--navy)}.pin-dot.teal{background:var(--teal)}.xy{display:grid;grid-template-columns:1fr 1fr;gap:10px}.coordinate-input{display:flex;align-items:center;gap:10px;background:#f6fafc;border:1px solid var(--line);border-radius:9px;padding:0 12px;min-height:46px}.coordinate-input:focus-within{border-color:var(--blue)}.coordinate-input span{color:#5b7a8d;font:13px "Segoe UI",sans-serif}.coordinate-input input{width:100%;min-width:0;border:0;background:none;outline:none;font:600 17px "Segoe UI",sans-serif;padding:11px 0}.coordinate-input input:focus-visible{outline:0}.coordinate-input:has(input[aria-invalid=true]){border-color:var(--danger)}.coordinate-block.is-disabled{opacity:.45}.input-error{margin-top:6px;font-size:12px;color:var(--danger)}.anchor-note{margin-top:14px;color:var(--muted);font-size:12px;display:flex;align-items:center;gap:7px}.anchor-note svg{width:14px;height:14px;flex-shrink:0}.bonus-total{font:700 23px/1.2 "Segoe UI",sans-serif;color:var(--blue)}.bonus-list{display:grid;gap:0}.bonus-row{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:48px}.bonus-row .check-label{display:flex;align-items:center;gap:11px;cursor:pointer;min-height:44px;flex:1}.bonus-value{color:var(--blue);font:600 14px "Segoe UI",sans-serif;white-space:nowrap}.select-wrap{display:flex;gap:9px;align-items:center}.select-wrap select{min-height:38px;max-width:122px;border:1px solid var(--line);background:#f6fafc;border-radius:7px;padding:5px 25px 5px 10px}.rock-label{padding-left:30px}.snow-level{margin:0 0 7px 30px;display:flex;align-items:center;justify-content:space-between;gap:10px}.snow-level select{min-height:36px;border:1px solid var(--line);background:#f6fafc;border-radius:7px;padding:5px 9px;max-width:130px}.extra-settings{margin-top:8px;border-top:1px dashed var(--line);padding-top:10px}.extra-settings summary{color:var(--muted);font-size:12px;cursor:pointer;min-height:28px}.extra-row{display:flex;align-items:center;justify-content:space-between;gap:9px;margin-top:9px;font-size:12px}.extra-row input{width:75px;border:1px solid var(--line);background:#f6fafc;border-radius:7px;padding:7px}.shared-toggle{display:flex;align-items:center;gap:10px;min-height:44px;cursor:pointer;font-weight:600}.rider-settings{border-top:1px solid var(--line);margin-top:15px;padding-top:18px}.rider-settings .section-head{margin-bottom:10px}.settings-actions{display:flex;justify-content:space-between;align-items:center;padding:16px 24px;border-top:1px solid var(--line);background:#f7fbfd}.text-button{border:0;background:none;color:var(--muted);padding:6px 0;min-height:36px;font-size:12px}.text-button:hover{color:var(--blue)}.auto-status{display:flex;align-items:center;gap:6px;color:var(--blue);font-size:12px}.auto-status svg{width:14px;height:14px}
+.results{min-width:0}.results-title{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0 0 14px;padding-top:1px}.copy-button{display:flex;align-items:center;gap:7px;border:1px solid var(--line);border-radius:8px;background:var(--paper);color:var(--muted);font-size:12px;padding:8px 11px;min-height:38px}.copy-button:hover{border-color:#85b5ce;color:var(--blue)}.time-board{display:grid;grid-template-columns:1fr 1fr;border:1px solid var(--line);border-radius:17px;overflow:hidden;background:var(--paper)}.time-board.single{grid-template-columns:1fr}.time-cell{padding:22px 22px 19px;min-width:0;position:relative}.time-cell.leader{background:var(--navy);color:#fff}.time-cell.rider{color:var(--teal)}.time-name{display:flex;align-items:center;gap:7px;font-size:14px;font-weight:600}.time-name svg{width:18px;height:18px}.time-value{font:650 clamp(29px,3.3vw,43px)/1.3 "Segoe UI",sans-serif;letter-spacing:-.03em;font-variant-numeric:tabular-nums;margin:11px 0 3px}.time-caption{font-size:12px;opacity:.8;min-height:20px}.time-cell.inactive{background:#eaf1f5;color:#748a97}.time-cell.inactive .time-value{font-size:28px;line-height:1.99;letter-spacing:0}.trip-summary{display:flex;align-items:baseline;justify-content:space-between;gap:15px;padding:14px 2px 0;color:var(--muted);font-size:12px}.trip-summary strong{font:650 19px "Segoe UI",sans-serif;color:var(--navy);margin-left:5px}.result-warning{padding:13px 16px;background:#fff2ef;border:1px solid #e7c2bb;border-radius:10px;color:var(--danger);margin-top:14px}.map-panel{border:1px solid var(--line);border-radius:17px;overflow:hidden;background:var(--paper);margin-top:21px}.map-heading{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:17px 21px 12px}.map-heading span{font-size:12px;color:var(--muted)}.route-map{width:100%;height:auto;background:#e9f5fc}.map-legend{display:flex;flex-wrap:wrap;align-items:center;gap:10px 20px;border-top:1px solid #d5e6f0;padding:12px 20px;font-size:12px;color:var(--muted)}.legend-item{display:flex;align-items:center;gap:7px}.legend-line{width:21px;border-top:3px solid var(--navy)}.legend-line.rider{border-top:3px dashed var(--teal)}.legend-square{width:13px;height:13px;background:#c5e2f0;border:1px dashed #729fb7}.map-empty{height:270px;display:grid;place-items:center;color:var(--muted);background:var(--water);padding:25px;text-align:center}.fineprint{margin-top:17px;padding:0 2px;color:var(--muted);font-size:12px}.fineprint p+p{margin-top:5px}.route-details{border-top:1px solid var(--line);margin-top:18px}.route-details summary{cursor:pointer;font-size:13px;color:var(--blue);padding:13px 0;min-height:44px}.detail-route+.detail-route{margin-top:19px}.detail-route h3{margin-bottom:8px;font-size:13px}.detail-scroll{overflow:auto;border:1px solid var(--line);border-radius:8px}table{width:100%;border-collapse:collapse;text-align:left;white-space:nowrap;font-size:12px}th{background:var(--water);font-weight:500;color:var(--muted)}td,th{padding:8px 11px;border-bottom:1px solid #e0edf4}tr:last-child td{border-bottom:0}.method-note{font-size:12px;color:var(--muted);margin-top:12px}.method-note p+p{margin-top:5px}.footer{max-width:calc(50% + 630px);padding:12px 15px 15px;margin:auto;color:#5a798b;font-size:11px;display:flex;justify-content:space-between;gap:15px}.toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%);z-index:10;background:var(--navy);color:white;box-shadow:0 8px 30px #083d5c26;padding:11px 19px;border-radius:10px;max-width:calc(100% - 32px);font-size:13px}.copy-fallback{margin-top:12px;width:100%;min-height:130px;border:1px solid var(--line);border-radius:9px;background:var(--paper);color:var(--text);padding:12px;font:12px/1.6 var(--font)}
+@media(min-width:1500px){.workspace{margin-top:18px}.masthead-inner{padding-top:15.5px;padding-bottom:15.5px}}
+@media(max-width:1000px){.workspace{grid-template-columns:335px minmax(0,1fr);padding:0 11px;gap:20px}.masthead-inner{padding:11.5px 11px}.brand h1{font-size:24px}.settings-section{padding:20px}.time-cell{padding:19px 16px}.time-value{font-size:32px}.time-caption{font-size:11px}.map-heading{padding-left:16px;padding-right:16px}.map-legend{padding:11px 16px;gap:10px 13px}.trip-summary{flex-wrap:wrap;gap:3px}.footer{padding-left:11px;padding-right:11px}}
+@media(max-width:760px){.masthead-inner{padding:10px}.brand{gap:12px}.crest{width:38px;height:42px}.brand h1{font-size:21px}.brand p{font-size:11px;max-width:320px}.workspace{grid-template-columns:1fr;max-width:calc(50% + 290px);padding:0 9px;margin-top:10px;gap:23px}.settings{border-radius:16px}.settings-section{padding:20px}.route-picker{grid-template-columns:1fr 1fr;gap:9px}.route-option{gap:7px;padding:10px;font-size:12px;min-height:50px}.route-swatch{width:18px}.settings-section:first-child{padding-bottom:20px}.results-title{margin-bottom:11px}.time-value{font-size:38px}.time-cell{padding:20px 18px}.trip-summary{justify-content:space-between;gap:10px}.footer{max-width:calc(50% + 290px);flex-direction:column;gap:4px;padding:11px 10px}.map-panel{margin-top:19px}.fineprint{font-size:11px}.map-heading{padding:15px 17px 10px}.map-heading span{font-size:11px}}
+@media(max-width:420px){.masthead-inner{padding:9px 8px;gap:8px}.brand h1{font-size:18px;letter-spacing:0}.brand p{max-width:220px;font-size:10px}.crest{width:32px;height:36px}.brand{gap:9px}.workspace{padding:0 7px}.route-option{font-size:11px}.route-swatch{width:13px}.settings-section{padding:18px}.time-cell{padding:18px 14px}.time-name{font-size:12px}.time-value{font-size:32px}.time-caption{font-size:10px}.map-legend{gap:9px 12px;font-size:10px}.map-heading span{font-size:10px}.trip-summary{font-size:11px}}
+@media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important}}
+@media print{body{background:white}.masthead-inner{padding:10px 0}.workspace{display:block;padding:0}.settings{display:none}.results{max-width:740px;margin:auto}.copy-button,.footer,.toast{display:none}.route-details{break-inside:avoid}.map-panel{break-inside:avoid}.time-cell.leader{color:var(--navy);background:#e9f5fc}.route-map{max-height:330px}}
+/* Four visibly separate sources; their level selectors stay inside the source. */
+.bonus-list{gap:10px}
+.bonus-item{border:1px solid var(--line);border-radius:10px;padding:9px 11px;background:#fbfdff;min-width:0}
+.bonus-item .bonus-row{min-height:36px;font-size:13px}
+.bonus-item .check-label{min-height:36px;gap:9px}
+.bonus-item .rock-label{padding-left:0;font-weight:500}
+.bonus-item .snow-level{margin:7px 0 1px;padding-top:9px;border-top:1px dashed var(--line)}
+.bonus-item .select-wrap select{padding:5px 18px 5px 8px;max-width:99px}
+.bonus-item .bonus-value{font-size:13px}
+.mode-shell,.group-workspace{max-width:calc(50% + 630px);margin:14px auto 0;padding:0 15px}
+.mode-tabs{display:inline-flex;gap:4px;padding:4px;background:#dfeef6;border:1px solid #c8e0ee;border-radius:11px}
+.mode-tab{border:0;background:transparent;border-radius:8px;padding:9px 21px;min-height:42px;color:var(--muted);font-weight:600;font-size:13px}
+.mode-tab[aria-selected=true]{background:var(--paper);color:var(--navy);box-shadow:0 2px 5px #083d5c0d}
+.mode-tab:not([aria-selected=true]):hover{color:var(--blue)}
+.group-workspace{margin-top:20px}
+.group-toolbar{display:flex;justify-content:space-between;align-items:center;gap:16px;margin-bottom:17px}
+.group-toolbar h2{font-size:21px}.group-toolbar p{margin-top:4px;color:var(--muted);font-size:12px}
+.primary-button{border:1px solid var(--blue);border-radius:9px;background:var(--blue);color:var(--paper);padding:9px 16px;font-size:13px;font-weight:600;min-height:42px;white-space:nowrap}
+.primary-button:hover{background:var(--navy);border-color:var(--navy)}
+.group-list{display:grid;gap:22px}.march-group{background:var(--paper);border:1px solid var(--line);border-radius:16px;overflow:hidden;min-width:0}
+.group-header{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:18px 21px 13px}
+.group-identity{display:flex;align-items:center;gap:12px;min-width:0;flex:1}
+.group-icon{background:var(--water);width:36px;height:36px;border-radius:9px;display:grid;place-items:center;color:var(--blue);flex-shrink:0}.group-icon svg{width:19px;height:19px}
+.group-name{border:1px solid transparent;background:transparent;min-width:0;width:230px;max-width:100%;font:700 18px/1.5 var(--font);padding:5px 7px;border-radius:6px;color:var(--navy)}
+.group-name:hover,.group-name:focus{background:#f6fafc;border-color:var(--line)}
+.group-remove{white-space:nowrap;font-size:12px;color:var(--muted);border:1px solid var(--line);border-radius:7px;background:white;padding:6px 10px;min-height:36px}
+.group-remove:hover,.row-remove:hover{color:var(--danger);border-color:#d9a4a2;background:#fff7f5}
+.group-shared{padding:0 21px 17px}.shared-title{font-size:12px;color:var(--muted);margin-bottom:9px}
+.shared-grid{display:grid;grid-template-columns:minmax(180px,1fr) minmax(260px,1.4fr) minmax(175px,.9fr);gap:10px}
+.shared-source{display:flex;align-items:center;gap:10px;border:1px solid var(--line);background:#f5fafd;border-radius:9px;padding:10px 12px;min-height:53px;min-width:0;font-size:13px}
+.shared-source label{display:flex;gap:9px;align-items:center;min-height:30px;cursor:pointer}.shared-source .shared-number{color:var(--blue);margin-left:auto;font:600 14px "Segoe UI",sans-serif}
+.shared-source select{margin-left:auto;width:108px;min-width:100px;min-height:34px;border:1px solid var(--line);border-radius:6px;background:white;padding:4px 7px;font-size:12px}
+.shared-source input[type=number]{width:65px;min-width:0;min-height:34px;border:1px solid var(--line);border-radius:6px;padding:4px 8px;background:white;margin-left:auto}
+.shared-source:has(input[aria-invalid=true]){border-color:var(--danger)}
+.group-members{border-top:1px solid var(--line)}
+.furnace-columns,.furnace-row{display:grid;grid-template-columns:minmax(120px,1.5fr) 72px 72px minmax(125px,1.1fr) minmax(90px,.9fr) minmax(75px,.7fr) 135px 32px;gap:10px;align-items:center;padding:12px 21px}
+.furnace-columns{color:var(--muted);background:var(--water);font-size:12px;padding-top:10px;padding-bottom:10px}
+.furnace-row+.furnace-row{border-top:1px solid #dfebf2}.furnace-cell{min-width:0}
+.furnace-label{display:none;color:var(--muted);font-size:11px;margin-bottom:5px}
+.furnace-cell input,.furnace-cell select{width:100%;min-width:0;min-height:40px;border:1px solid var(--line);border-radius:7px;padding:7px 8px;background:#fbfdff;font-size:13px}
+.furnace-cell input[type=number]{font-family:"Segoe UI",sans-serif;font-size:16px;font-variant-numeric:tabular-nums}
+.furnace-cell input[aria-invalid=true]{border-color:var(--danger);background:#fff9f7}
+.furnace-bonus{font:650 17px "Segoe UI",sans-serif;color:var(--blue);white-space:nowrap}
+.furnace-time{font:650 24px/1.35 "Segoe UI",sans-serif;font-variant-numeric:tabular-nums;color:var(--navy);white-space:nowrap}
+.furnace-status{display:block;font-size:10px;color:var(--muted);line-height:1.5}.furnace-status.invalid{color:var(--danger)}
+.row-remove{width:30px;min-height:34px;background:white;border:1px solid var(--line);border-radius:7px;color:var(--muted);font-size:20px;line-height:1;padding:0}
+.group-bottom{display:flex;align-items:center;justify-content:space-between;gap:15px;border-top:1px solid var(--line);padding:12px 21px;background:#fbfdff}
+.add-furnace{border:1px solid #9ac6dc;color:var(--blue);background:white;border-radius:8px;padding:7px 13px;min-height:38px;font-size:12px;font-weight:600}
+.add-furnace:hover{background:var(--water)}.group-count{font-size:11px;color:var(--muted)}
+.group-empty{border:1px dashed #aacddb;background:var(--paper);padding:40px 20px;border-radius:13px;text-align:center;color:var(--muted)}
+.no-furnaces{padding:24px 20px;color:var(--muted);font-size:12px;text-align:center}
+.group-footnote{margin-top:18px;color:var(--muted);font-size:12px}.group-footnote p+p{margin-top:4px}
+@media(min-width:1500px){.mode-shell{margin-top:18px}}
+@media(max-width:1080px){
+  .shared-grid{grid-template-columns:1fr 1fr}.shared-source:last-child{grid-column:1/-1;justify-content:flex-start}.shared-source:last-child input{margin-left:12px}
+  .furnace-columns{display:none}.group-members{background:#f3f8fb;padding:13px;display:grid;grid-template-columns:1fr 1fr;gap:13px}
+  .furnace-row{padding:15px;grid-template-columns:1fr 1fr;gap:12px;background:white;border:1px solid var(--line);border-radius:11px;position:relative}
+  .furnace-row+.furnace-row{border-top:1px solid var(--line)}.furnace-label{display:block}.furnace-note{grid-column:1/-1;padding-right:33px}.furnace-delete{position:absolute;right:15px;top:36px}
+  .furnace-result{border-top:1px dashed var(--line);padding-top:10px}.furnace-total{border-top:1px dashed var(--line);padding-top:10px}.no-furnaces{grid-column:1/-1}
+}
+@media(max-width:1000px){.mode-shell,.group-workspace{padding-left:11px;padding-right:11px}}
+@media(max-width:760px){
+  .mode-shell,.group-workspace{max-width:calc(50% + 290px);padding-left:9px;padding-right:9px}.mode-shell{margin-top:10px}.mode-tabs{display:flex}.mode-tab{flex:1}
+  .group-toolbar{align-items:flex-start}.group-toolbar h2{font-size:19px}.group-toolbar p{max-width:280px;font-size:11px}
+  .group-header{padding:15px 15px 12px}.group-name{font-size:16px;width:180px}.group-identity{gap:7px}.group-icon{width:30px;height:32px}
+  .group-shared{padding:0 15px 15px}.shared-grid{grid-template-columns:1fr}.shared-source:last-child{grid-column:auto}.shared-source:last-child input{margin-left:auto}
+  .shared-source{font-size:12px;min-height:49px}.group-members{grid-template-columns:1fr;padding:12px;gap:12px}.group-bottom{padding:12px 15px}.group-count{font-size:10px}
+}
+@media(max-width:420px){.mode-shell,.group-workspace{padding-left:7px;padding-right:7px}.group-name{width:150px}.group-remove{padding:6px 8px;font-size:11px}.group-toolbar{gap:9px}.primary-button{padding:9px 12px;font-size:12px}.group-toolbar p{max-width:220px}.furnace-time{font-size:23px}.group-header{gap:7px}}
+@media print{.mode-shell,.group-toolbar .primary-button,.group-remove,.add-furnace,.row-remove{display:none}.group-workspace{max-width:none;padding:0}.march-group{break-inside:avoid}.group-list{gap:15px}}
+
+</style>
+
+<style id="mobile-layout">
+@media screen and (max-width:760px){
+  .workspace,.group-workspace,.mode-shell,.masthead-inner{padding-inline:6px}
+  .settings-section,.settings-actions,.time-cell,.map-heading,.map-legend,.group-header{padding-inline:10px}
+  .settings-section .bonus-item{padding-inline:8px}
+}
+</style>
+<style id="wjdr-tutorial-style">.wjdr-tour-slot{display:flex;align-items:center;flex:0 0 auto;max-width:100%;gap:10px}
+.wjdr-tour-slot[data-row="true"]{justify-content:flex-end;width:100%;padding:10px 0;margin-bottom:8px}
+.wjdr-tour-slot[data-align="left"]{justify-content:flex-start}
+.wjdr-tour-toolbar{flex-wrap:wrap!important;gap:12px}
+body[data-wjdr-tutorial-tool="castle-planner"] .topbar{height:auto;min-height:76px;padding-top:16px;padding-bottom:16px;flex-wrap:wrap}
+#wjdr-tutorial-launch{box-sizing:border-box;display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:40px;padding:9px 15px;border:1px solid var(--wjdr-tour-accent,#6e56cf);border-radius:9px;background:var(--wjdr-tour-accent,#6e56cf);color:#fff;font:700 13px/1.4 "Microsoft YaHei UI","PingFang SC",sans-serif;white-space:nowrap;cursor:pointer;box-shadow:0 3px 9px #13203514;letter-spacing:0;text-decoration:none}
+#wjdr-tutorial-launch svg{width:20px;height:20px;flex:none}
+#wjdr-tutorial-launch:hover{filter:brightness(1.1)}
+#wjdr-tutorial-launch:focus-visible{outline:3px solid #9fc5f5;outline-offset:3px}
+#wjdr-tour-root{position:fixed;inset:0;width:100vw;height:100dvh;max-width:none;max-height:none;margin:0;padding:0;border:0;background:transparent;overflow:visible;pointer-events:none;z-index:2147483000;color:#233247;box-sizing:border-box;font:14px/1.6 "Microsoft YaHei UI","PingFang SC",sans-serif}
+#wjdr-tour-root[hidden]{display:none!important}
+#wjdr-tour-root *,#wjdr-tour-root *:before{box-sizing:border-box}
+#wjdr-tour-root .wjdr-tour-mask{position:fixed;background:#172334a6;backdrop-filter:grayscale(1);-webkit-backdrop-filter:grayscale(1);pointer-events:auto;touch-action:none}
+#wjdr-tour-root .wjdr-tour-highlight{position:fixed;border:3px solid #fff;border-radius:9px;box-shadow:0 0 0 2px var(--wjdr-tour-accent,#6e56cf),0 0 22px #fff4;pointer-events:none}
+#wjdr-tour-root .wjdr-tour-card{position:fixed;width:340px;max-width:calc(100vw - 24px);max-height:calc(100dvh - 80px);overflow:auto;padding:20px;border:1px solid #dae2ee;border-radius:13px;background:#fff;color:#233247;box-shadow:0 16px 50px #091b3045;pointer-events:auto;text-align:left;letter-spacing:normal}
+#wjdr-tour-root .wjdr-tour-count{display:block;margin:0 0 8px;font-size:12px;font-weight:600;color:#687a90}
+#wjdr-tour-root .wjdr-tour-title{margin:0 0 9px;padding:0;font-size:19px;font-weight:750;line-height:1.4;color:#213247}
+#wjdr-tour-root .wjdr-tour-text{margin:0;font-size:14px;line-height:1.8;color:#526276;white-space:pre-wrap;overflow-wrap:anywhere}
+#wjdr-tour-root .wjdr-tour-progress{height:3px;margin-top:18px;border-radius:3px;background:#edf1f6;overflow:hidden}
+#wjdr-tour-root .wjdr-tour-progress span{display:block;height:100%;background:var(--wjdr-tour-accent,#6e56cf)}
+#wjdr-tour-root .wjdr-tour-actions{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-top:14px}
+#wjdr-tour-root button{font:600 13px/1.4 "Microsoft YaHei UI","PingFang SC",sans-serif;cursor:pointer;touch-action:manipulation;letter-spacing:0}
+#wjdr-tour-root .wjdr-tour-next{min-height:40px;padding:10px 18px;border:1px solid var(--wjdr-tour-accent,#6e56cf);border-radius:8px;background:var(--wjdr-tour-accent,#6e56cf);color:#fff}
+#wjdr-tour-root .wjdr-tour-prev{min-height:40px;padding:8px 10px;border:0;border-radius:7px;background:#f1f4f8;color:#506075}
+#wjdr-tour-root button:disabled{opacity:.45;cursor:default}
+#wjdr-tour-root button:focus-visible{outline:3px solid #9fc5f5;outline-offset:2px}
+#wjdr-tour-root .wjdr-tour-skip{position:fixed;top:max(14px,env(safe-area-inset-top));right:max(16px,env(safe-area-inset-right));pointer-events:auto;min-height:40px;padding:9px 16px;border:1px solid #ffffff99;border-radius:8px;background:#fff;color:#35465b;box-shadow:0 3px 14px #10213433}
+#wjdr-tour-root .wjdr-tour-skip[hidden]{display:none}
+#wjdr-tour-root[data-moving="true"] .wjdr-tour-highlight,#wjdr-tour-root[data-moving="true"] .wjdr-tour-card{visibility:hidden}
+@media(max-width:600px){#wjdr-tutorial-launch{padding:9px 12px;font-size:12px}.wjdr-tour-slot[data-row="true"]{padding:8px 12px}#wjdr-tour-root .wjdr-tour-card{padding:16px;width:320px}#wjdr-tour-root .wjdr-tour-title{font-size:17px}#wjdr-tour-root .wjdr-tour-text{font-size:13px;line-height:1.75}}
+@media(max-width:700px){body[data-wjdr-tutorial-tool="castle-planner"] .topbar{min-height:65px;gap:10px;padding-top:14px;padding-bottom:14px}body[data-wjdr-tutorial-tool="castle-planner"] .top-actions{width:100%;justify-content:flex-end}}
+</style><script id="wjdr-tutorial-config" type="application/json">{"id": "capital-march", "name": "王城集结行军计算器"}</script><script src="/mini-tools/tutorial.js" defer></script></head>
+<body>
+<svg width="0" height="0" style="position:absolute;overflow:hidden" aria-hidden="true"><defs>
+<symbol id="i-castle" viewBox="0 0 24 24"><path d="M4 21V7H2V3h4v3h4V3h4v3h4V3h4v4h-2v14H4Z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="M9 21v-7a3 3 0 0 1 6 0v7" fill="none" stroke="currentColor" stroke-width="1.6"/></symbol>
+<symbol id="i-flag" viewBox="0 0 24 24"><path d="M5 21V3m0 1c5-4 9 4 15 0v10c-6 4-10-4-15 0" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"/></symbol>
+<symbol id="i-copy" viewBox="0 0 24 24"><rect x="8" y="8" width="12" height="13" rx="2" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="M15 5V3H3v13h2" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></symbol>
+<symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12 4 4L19 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+</defs></svg>
+<header class="masthead"><div class="masthead-inner">
+  <div class="brand"><svg class="crest" viewBox="0 0 50 56" aria-hidden="true"><path d="M3 5 25 1l22 4v29c0 10-22 21-22 21S3 44 3 34Z" fill="#083d5c"/><path d="M8 10 25 7l17 3v22c0 7-17 16-17 16S8 39 8 32Z" fill="none" stroke="#8cc7e1" stroke-width="1"/><use href="#i-castle" x="13" y="16" width="24" height="24" color="#fff"/></svg>
+    <div><h1>王城集结行军计算器</h1><p>车头到王城，车身到车头。填好坐标，即可计算。</p></div>
+  </div>
+</div></header>
+<nav class="mode-shell" aria-label="计算模式">
+  <div class="mode-tabs" role="tablist" aria-label="计算模式">
+    <button class="mode-tab" id="tab-single" role="tab" type="button" aria-selected="true" aria-controls="single-mode" tabindex="0">单次计算</button>
+    <button class="mode-tab" id="tab-groups" role="tab" type="button" aria-selected="false" aria-controls="group-mode" tabindex="-1">分组计算</button>
+  </div>
+</nav>
+
+<main class="workspace" id="single-mode" role="tabpanel" aria-labelledby="tab-single">
+<form id="settings" class="settings" novalidate autocomplete="off">
+  <section class="settings-section">
+    <div class="section-head"><h2>路线与坐标</h2><span class="micro">两种可同时选择</span></div>
+    <div class="route-picker">
+      <label class="route-option"><input type="checkbox" id="mode-leader" checked><span class="route-name">集结到王城</span><span class="route-swatch" aria-hidden="true"></span></label>
+      <label class="route-option"><input type="checkbox" id="mode-rider"><span class="route-name">添加车身计算</span><span class="route-swatch rider" aria-hidden="true"></span></label>
+    </div>
+    <div class="coordinate-block" id="leader-coordinates">
+      <div class="coordinate-title"><span class="pin-dot" aria-hidden="true"></span>车头炉子坐标</div>
+      <div class="xy"><label class="coordinate-input"><span>X</span><input id="leader-x" type="number" inputmode="numeric" min="0" max="1198" step="1" value="753" aria-label="车头炉子X坐标" aria-describedby="leader-coordinate-error"></label><label class="coordinate-input"><span>Y</span><input id="leader-y" type="number" inputmode="numeric" min="0" max="1198" step="1" value="605" aria-label="车头炉子Y坐标" aria-describedby="leader-coordinate-error"></label></div>
+      <p id="leader-coordinate-error" class="input-error" hidden></p>
+    </div>
+    <div class="coordinate-block" id="rider-coordinates" hidden>
+      <div class="coordinate-title"><span class="pin-dot teal" aria-hidden="true"></span>车身炉子坐标</div>
+      <div class="xy"><label class="coordinate-input"><span>X</span><input id="rider-x" type="number" inputmode="numeric" min="0" max="1198" step="1" value="464" aria-label="车身炉子X坐标" aria-describedby="rider-coordinate-error"></label><label class="coordinate-input"><span>Y</span><input id="rider-y" type="number" inputmode="numeric" min="0" max="1198" step="1" value="585" aria-label="车身炉子Y坐标" aria-describedby="rider-coordinate-error"></label></div>
+      <p id="rider-coordinate-error" class="input-error" hidden></p>
+    </div>
+    <p class="anchor-note"><svg aria-hidden="true"><use href="#i-castle"/></svg>王城固定在 (597, 597)，填写游戏显示的炉子坐标。</p>
+  </section>
+  <section class="settings-section" id="leader-bonuses">
+    <div class="section-head"><h2 id="leader-bonus-title">车头出征速度加成</h2><output class="bonus-total" id="leader-bonus-total" aria-label="车头速度加成合计">+25%</output></div>
+    <div class="bonus-list">
+      <div class="bonus-item" role="group" aria-label="远征工程站">
+<div class="bonus-row"><label class="check-label"><input type="checkbox" id="leader-engineering" checked>远征工程站</label><span class="bonus-value">+15%</span></div>
+</div>
+<div class="bonus-item" role="group" aria-label="岩石岗哨">
+<div class="bonus-row"><label for="leader-rock" class="rock-label">岩石岗哨</label><div class="select-wrap"><select id="leader-rock"><option value="0">未拥有</option><option value="1">1 级</option><option value="2">2 级</option><option value="3">3 级</option><option value="4">4 级</option><option value="5" selected>5 级</option></select><span class="bonus-value" id="leader-rock-value">+5%</span></div></div>
+</div>
+<div class="bonus-item" role="group" aria-label="快速行军Ⅰ">
+<div class="bonus-row"><label class="check-label"><input type="checkbox" id="leader-rapid" checked>联盟科技 · 快速行军Ⅰ</label><span class="bonus-value" id="leader-rapid-value">+5%</span></div>
+<div class="snow-level" id="leader-rapid-level-row"><label for="leader-rapid-level" class="micro">科技等级</label><select id="leader-rapid-level"><option value="1">1 级 / +1%</option><option value="2">2 级 / +2%</option><option value="3">3 级 / +3%</option><option value="4">4 级 / +4%</option><option value="5" selected>5 级 / +5%</option></select></div>
+</div>
+<div class="bonus-item" role="group" aria-label="雪豹技能">
+<div class="bonus-row"><label class="check-label"><input type="checkbox" id="leader-snow">开启雪豹技能</label><span class="bonus-value" id="leader-snow-value">未开启</span></div>
+<div class="snow-level" id="leader-snow-level-row" hidden><label for="leader-snow-level" class="micro">雪豹技能等级</label><select id="leader-snow-level"><option value="1">1 级 / +15%</option><option value="2">2 级 / +17%</option><option value="3">3 级 / +19%</option><option value="4" selected>4 级 / +21%</option><option value="5">5 级 / +23%</option><option value="6">6 级 / +25%</option><option value="7">7 级 / +27%</option><option value="8">8 级 / +30%</option></select></div>
+</div>
+    </div>
+    <details class="extra-settings"><summary>还有其他出征速度加成</summary><label class="extra-row">其他加成（百分比）<span><input id="leader-extra" type="number" min="0" max="1000" step="0.1" value="0" inputmode="decimal" aria-label="车头其他出征速度加成"> %</span></label><p class="micro" style="margin-top:7px">仅填写上述选项未包含的加成，避免重复计算。</p></details>
+    <p class="input-error" id="leader-bonus-error" hidden></p>
+  </section>
+  <section class="settings-section" id="rider-bonus-section" hidden>
+    <label class="shared-toggle"><input type="checkbox" id="rider-independent">车身单独设置速度加成</label>
+    <p class="micro" id="shared-note">当前车身与车头使用相同加成。</p>
+    <div class="rider-settings" id="rider-bonuses" hidden>
+      <div class="section-head"><h3>车身出征速度加成</h3><output class="bonus-total" id="rider-bonus-total" aria-label="车身速度加成合计">+25%</output></div>
+      <div class="bonus-list">
+<div class="bonus-item" role="group" aria-label="远征工程站">
+<div class="bonus-row"><label class="check-label"><input type="checkbox" id="rider-engineering" checked>远征工程站</label><span class="bonus-value">+15%</span></div>
+</div>
+<div class="bonus-item" role="group" aria-label="岩石岗哨">
+<div class="bonus-row"><label for="rider-rock" class="rock-label">岩石岗哨</label><div class="select-wrap"><select id="rider-rock"><option value="0">未拥有</option><option value="1">1 级</option><option value="2">2 级</option><option value="3">3 级</option><option value="4">4 级</option><option value="5" selected>5 级</option></select><span class="bonus-value" id="rider-rock-value">+5%</span></div></div>
+</div>
+<div class="bonus-item" role="group" aria-label="快速行军Ⅰ">
+<div class="bonus-row"><label class="check-label"><input type="checkbox" id="rider-rapid" checked>联盟科技 · 快速行军Ⅰ</label><span class="bonus-value" id="rider-rapid-value">+5%</span></div>
+<div class="snow-level" id="rider-rapid-level-row"><label for="rider-rapid-level" class="micro">科技等级</label><select id="rider-rapid-level"><option value="1">1 级 / +1%</option><option value="2">2 级 / +2%</option><option value="3">3 级 / +3%</option><option value="4">4 级 / +4%</option><option value="5" selected>5 级 / +5%</option></select></div>
+</div>
+<div class="bonus-item" role="group" aria-label="雪豹技能">
+<div class="bonus-row"><label class="check-label"><input type="checkbox" id="rider-snow">开启雪豹技能</label><span class="bonus-value" id="rider-snow-value">未开启</span></div>
+<div class="snow-level" id="rider-snow-level-row" hidden><label for="rider-snow-level" class="micro">雪豹技能等级</label><select id="rider-snow-level"><option value="1">1 级 / +15%</option><option value="2">2 级 / +17%</option><option value="3">3 级 / +19%</option><option value="4" selected>4 级 / +21%</option><option value="5">5 级 / +23%</option><option value="6">6 级 / +25%</option><option value="7">7 级 / +27%</option><option value="8">8 级 / +30%</option></select></div>
+</div>
+</div>
+      <details class="extra-settings"><summary>还有其他出征速度加成</summary><label class="extra-row">其他加成（百分比）<span><input id="rider-extra" type="number" min="0" max="1000" step="0.1" value="0" inputmode="decimal" aria-label="车身其他出征速度加成"> %</span></label><p class="micro" style="margin-top:7px">仅填写上述选项未包含的加成，避免重复计算。</p></details>
+      <p class="input-error" id="rider-bonus-error" hidden></p>
+    </div>
+  </section>
+  <div class="settings-actions"><span class="auto-status"><svg aria-hidden="true"><use href="#i-check"/></svg>修改后自动计算</span><button class="text-button" id="reset" type="button">恢复默认</button></div>
+</form>
+<section class="results" aria-labelledby="results-title">
+  <div class="results-title"><h2 id="results-title">行军时间</h2><button type="button" id="copy" class="copy-button"><svg aria-hidden="true"><use href="#i-copy"/></svg>复制结果</button></div>
+  <div id="result-live" aria-live="polite" aria-atomic="true">
+    <div class="time-board single" id="time-board">
+      <div class="time-cell leader" id="leader-time-cell"><div class="time-name"><svg aria-hidden="true"><use href="#i-castle"/></svg>集结到王城</div><div class="time-value" id="leader-time">--:--:--</div><p class="time-caption" id="leader-time-caption">车头出发后，到达王城</p></div>
+      <div class="time-cell rider" id="rider-time-cell" hidden><div class="time-name"><svg aria-hidden="true"><use href="#i-flag"/></svg>车身上集结</div><div class="time-value" id="rider-time">--:--:--</div><p class="time-caption" id="rider-time-caption">车身到达车头炉子</p></div>
+    </div>
+    <div class="trip-summary" id="trip-summary" hidden><span>两段行军合计 <strong id="total-time">--:--:--</strong></span><span>不含集结准备与等待时间</span></div>
+    <p class="result-warning" id="result-warning" hidden></p>
+  </div>
+  <div class="map-panel">
+    <div class="map-heading"><h3>行军路线</h3><span id="map-route-caption">车头炉子 → 王城</span></div>
+    <svg id="route-map" class="route-map" viewBox="0 0 720 412" role="img" aria-label="车头与车身的行军路线及王城减速区域"></svg>
+    <div class="map-empty" id="map-empty" hidden>填写有效的炉子坐标后显示路线。</div>
+    <div class="map-legend"><span class="legend-item" id="legend-leader"><span class="legend-line" aria-hidden="true"></span>车头到王城</span><span class="legend-item" id="legend-rider" hidden><span class="legend-line rider" aria-hidden="true"></span>车身到车头</span><span class="legend-item"><span class="legend-square" aria-hidden="true"></span>特殊区域 · 速度减半</span></div>
+  </div>
+  <div class="fineprint"><p id="route-note">到达王城使用车头的速度。</p><p>雪豹增加行军速度，不直接按相同比例减少用时。结果已计入特殊区域减速。</p></div>
+  <details class="route-details" id="route-details"><summary>查看分段用时与计算说明</summary><div id="detail-tables"></div><div class="method-note"><p>按普通王国地图计算，王城坐标为 (597, 597)，特殊区域为 X、Y 均在 552–647 的矩形。以炉子与王城的中心点计算距离，区域交点按客户端规则取整。</p><p>基础兵种速度为 11，加成相加后参与计算。每段用时分别向上取整，集结相关路线每段含 5 秒附加时间。英雄等其他有效加成可在“其他出征速度加成”中补充。</p><p>本工具按已核对的客户端配置估算，实际以游戏出征界面为准。集结准备时间和停留等待时间不计入行军时间。</p></div></details>
+  <textarea id="copy-fallback" class="copy-fallback" readonly hidden aria-label="可手动复制的计算结果"></textarea>
+</section>
+</main>
+
+<main class="group-workspace" id="group-mode" role="tabpanel" aria-labelledby="tab-groups" hidden>
+  <div class="group-toolbar"><div><h2>分组行军时间</h2><p>同组共享工程站和联盟科技，每个炉子单独设置雪豹与岗哨。</p></div><button class="primary-button" id="add-group" type="button">＋ 添加组</button></div>
+  <div class="group-list" id="group-list"></div>
+  <div class="group-empty" id="groups-empty" hidden>还没有分组，点击“添加组”开始配置。</div>
+  <div class="group-footnote"><p>每个炉子显示到王城 (597, 597) 的行军时间，已计入特殊区域减速，不含集结准备时间。</p><p>雪豹等级表示已开启技能的等级；未开启时选择“未开启”。分组、炉子和备注会自动保存在当前浏览器。</p></div>
+</main>
+
+<footer class="footer"><span>无尽冬日 · 王城行军工具</span><span>单文件离线计算，设置保存在当前浏览器。</span></footer>
+<div class="toast" id="toast" role="status" hidden></div>
+<script id="march-engine">
+'use strict';
+// Client configuration and raw bytecode verified in analysis/march-time-formula-20261207.
+// All points accepted by route() are object centres, not UI anchor coordinates.
+window.MarchCalculator = (() => {
+  const SNOW = Object.freeze([15,17,19,21,23,25,27,30]);
+  const CAPITAL = Object.freeze({x:600,y:600});
+  const ZONE = Object.freeze({min:552,max:647});
+  const same = (a,b) => a.x === b.x && a.y === b.y;
+  const inside = p => p.x >= ZONE.min && p.x <= ZONE.max && p.y >= ZONE.min && p.y <= ZONE.max;
+  const distance = (a,b) => Math.hypot(b.x-a.x,b.y-a.y);
+  function segments(a,b) {
+    if (same(a,b)) return [];
+    // Clip the original straight path; retain endpoints and round intersection offsets.
+    let enter=0,exit=1;
+    for (const axis of ['x','y']) {
+      const delta=b[axis]-a[axis];
+      if (delta === 0) { if (a[axis]<ZONE.min || a[axis]>ZONE.max) return [{from:a,to:b,factor:1}]; }
+      else {
+        let lo=(ZONE.min-a[axis])/delta,hi=(ZONE.max-a[axis])/delta;
+        if (lo>hi) [lo,hi]=[hi,lo];
+        enter=Math.max(enter,lo);exit=Math.min(exit,hi);
+        if (enter>=exit) return [{from:a,to:b,factor:1}];
+      }
+    }
+    const intersection = t => ({x:a.x+Math.floor(t*(b.x-a.x)+0.5),y:a.y+Math.floor(t*(b.y-a.y)+0.5)});
+    const first=inside(a)?a:intersection(enter),last=inside(b)?b:intersection(exit);
+    const parts=[];
+    const add=(from,to,factor)=>{if(!same(from,to)) parts.push({from,to,factor});};
+    add(a,first,1);add(first,last,0.5);add(last,b,1);
+    return parts;
+  }
+  function route(a,b,bonus=0,extra=5) {
+    for(const p of [a,b]) if(!p || !Number.isFinite(p.x) || !Number.isFinite(p.y)) throw new TypeError('Invalid coordinate');
+    if(!Number.isFinite(bonus) || bonus<=-100 || !Number.isFinite(extra) || extra<0) throw new TypeError('Invalid speed or extra time');
+    const speed=11*(1+bonus/100);
+    const parts=segments(a,b).map(part=>{
+      const length=distance(part.from,part.to);
+      const seconds=Math.ceil(extra+(1300*length/(1300+length))*30/(speed*part.factor));
+      return {...part,distance:length,seconds};
+    });
+    return {from:a,to:b,bonus,speed,segments:parts,seconds:parts.reduce((s,p)=>s+p.seconds,0),distance:parts.reduce((s,p)=>s+p.distance,0)};
+  }
+  function bonus({engineering=false,rock=0,rapid=false,rapidLevel=5,snow=false,level=1,extra=0}={}) {
+    if(!Number.isInteger(rock)||rock<0||rock>5||!Number.isInteger(rapidLevel)||rapidLevel<1||rapidLevel>5||!Number.isInteger(level)||level<1||level>8||!Number.isFinite(extra)||extra<0||extra>1000) throw new TypeError('Invalid bonus');
+    return Number(((engineering?15:0)+rock+(rapid?rapidLevel:0)+(snow?SNOW[level-1]:0)+extra).toFixed(4));
+  }
+  const city=(x,y)=>({x:x+1,y:y+1});
+  const format = seconds => {const n=Math.max(0,Math.floor(seconds));return [Math.floor(n/3600),Math.floor(n/60)%60,n%60].map(v=>String(v).padStart(2,'0')).join(':');};
+  return Object.freeze({SNOW,CAPITAL,ZONE,route,segments,bonus,city,format});
+})();
+</script>
+<script>
+(() => {
+  'use strict';
+  const $=id=>document.getElementById(id),M=window.MarchCalculator,form=$('settings');
+  const STORAGE='wjdr-capital-march-v2',controls=Array.from(form.querySelectorAll('input,select'));
+  const defaults=Object.fromEntries(controls.map(e=>[e.id,e.type==='checkbox'?e.checked:e.value]));
+  let current={},toastTimer;
+  try{const currentSaved=localStorage.getItem(STORAGE);const saved=JSON.parse(currentSaved||localStorage.getItem('wjdr-capital-march-v1')||'null');if(!currentSaved&&saved&&typeof saved==='object')saved['mode-rider']=false;if(saved&&typeof saved==='object')for(const e of controls){const value=saved[e.id];if(e.type==='checkbox'){if(typeof value==='boolean')e.checked=value;}else if(typeof value==='string'||typeof value==='number'){if(e.tagName==='SELECT'){if(Array.from(e.options).some(o=>o.value===String(value)))e.value=String(value);}else e.value=String(value);}}}catch{}
+  function error(id,message){$(id).textContent=message;$(id).hidden=!message;}
+  function coordinate(prefix,required){
+    const fields=['x','y'].map(axis=>$(prefix+'-'+axis));
+    const valid=fields.every(e=>e.value.trim()!=='' && Number.isInteger(Number(e.value)) && Number(e.value)>=0 && Number(e.value)<=1198);
+    fields.forEach(e=>e.setAttribute('aria-invalid',String(required&&(!e.value.trim()||!Number.isInteger(Number(e.value))||Number(e.value)<0||Number(e.value)>1198))));
+    error(prefix+'-coordinate-error',required&&!valid?'X、Y 请填写 0–1198 的整数。':'');
+    return valid?{x:Number(fields[0].value),y:Number(fields[1].value)}:null;
+  }
+  function readBonus(prefix,required){
+    const raw=$(prefix+'-extra').value;
+    const config={engineering:$(prefix+'-engineering').checked,rock:Number($(prefix+'-rock').value),rapid:$(prefix+'-rapid').checked,rapidLevel:Number($(prefix+'-rapid-level').value),snow:$(prefix+'-snow').checked,level:Number($(prefix+'-snow-level').value),extra:raw.trim()===''?0:Number(raw)};
+    $(prefix+'-rock-value').textContent='+'+config.rock+'%';
+    $(prefix+'-rapid-level-row').hidden=!config.rapid;
+    $(prefix+'-rapid-value').textContent=config.rapid?'+'+config.rapidLevel+'%':'未开启';
+    $(prefix+'-snow-level-row').hidden=!config.snow;
+    $(prefix+'-snow-value').textContent=config.snow?'+'+M.SNOW[config.level-1]+'%':'未开启';
+    let result=null;try{result=M.bonus(config);}catch{}
+    error(prefix+'-bonus-error',required&&result===null?'其他加成请填写 0–1000 的数值。':'');
+    $(prefix+'-extra').setAttribute('aria-invalid',String(required&&result===null));
+    $(prefix+'-bonus-total').textContent=result===null?'—':'+'+result+'%';
+    return result;
+  }
+  const coordText=p=>`(${p.x}, ${p.y})`;
+  function renderCell(prefix,enabled,route){
+    $(prefix+'-time-cell').classList.toggle('inactive',!enabled);
+    $(prefix+'-time').textContent=!enabled?'未选择':route?M.format(route.seconds):'--:--:--';
+    $(prefix+'-time-caption').textContent=!enabled?'勾选左侧路线后计算':route?`速度加成 +${route.bonus}%${route.segments.some(s=>s.factor<1)?' · 经过减速区':''}`:'请检查坐标与速度加成';
+  }
+  function render(){
+    const ml=$('mode-leader').checked,mr=$('mode-rider').checked,independent=$('rider-independent').checked;
+    $('rider-coordinates').hidden=!mr;
+    $('leader-time-cell').hidden=!ml;$('rider-time-cell').hidden=!mr;
+    $('time-board').hidden=!(ml||mr);$('time-board').classList.toggle('single',!(ml&&mr));
+    $('legend-leader').hidden=!ml;$('legend-rider').hidden=!mr;
+    $('map-route-caption').textContent=ml&&mr?'车身炉子 → 车头炉子 → 王城':mr?'车身炉子 → 车头炉子':'车头炉子 → 王城';
+    $('route-note').textContent=ml&&mr?'到达王城使用车头的速度；上集结使用车身的速度。':mr?'上集结使用车身的速度。':'到达王城使用车头的速度。';
+    for(const id of ['rider-x','rider-y'])$(id).disabled=!mr;
+    $('rider-bonus-section').hidden=!mr;
+    $('rider-bonuses').hidden=!independent;
+    $('shared-note').hidden=independent;
+    $('leader-bonus-title').textContent=independent||!mr?'车头出征速度加成':'共用出征速度加成';
+    const leader=coordinate('leader',ml||mr),rider=coordinate('rider',mr);
+    const lb=readBonus('leader',ml||(mr&&!independent)),ownRb=readBonus('rider',mr&&independent),rb=independent?ownRb:lb;
+    $('shared-note').textContent=lb===null?'当前车身与车头使用相同加成。':`当前车身与车头使用相同加成（+${lb}%）。`;
+    const lr=ml&&leader&&lb!==null?M.route(M.city(leader.x,leader.y),M.CAPITAL,lb):null;
+    const rr=mr&&leader&&rider&&rb!==null?M.route(M.city(rider.x,rider.y),M.city(leader.x,leader.y),rb):null;
+    current={leader,rider,ml,mr,independent,lb,rb,lr,rr};
+    renderCell('leader',ml,lr);renderCell('rider',mr,rr);
+    const allValid=(!ml||lr)&&(!mr||rr)&&(ml||mr);
+    const warning=!(ml||mr)?'请先勾选至少一种计算路线。':!allValid?'请补全所选路线的坐标与速度加成。':'';
+    error('result-warning',warning);
+    $('trip-summary').hidden=!(ml&&mr&&lr&&rr);
+    $('total-time').textContent=lr&&rr?M.format(lr.seconds+rr.seconds):'--:--:--';
+    $('copy').disabled=!allValid;
+    $('copy-fallback').hidden=true;
+    renderMap();renderDetails();
+    try{localStorage.setItem(STORAGE,JSON.stringify(Object.fromEntries(controls.map(e=>[e.id,e.type==='checkbox'?e.checked:e.value]))));}catch{}
+  }
+  function renderMap(){
+    const {leader,rider,lr,rr,ml,mr}=current,svg=$('route-map');
+    const available=Boolean(leader&&(ml||mr));svg.hidden=!available;$('map-empty').hidden=available;
+    if(!available){svg.replaceChildren();return;}
+    const lc=M.city(leader.x,leader.y),rc=rider?M.city(rider.x,rider.y):null;
+    const pts=[{x:552,y:552},{x:647,y:647},lc];if(mr&&rc)pts.push(rc);
+    const minX=Math.min(...pts.map(p=>p.x)),maxX=Math.max(...pts.map(p=>p.x)),minY=Math.min(...pts.map(p=>p.y)),maxY=Math.max(...pts.map(p=>p.y));
+    const scale=Math.min(546/Math.max(maxX-minX,100),272/Math.max(maxY-minY,100));
+    const midX=(minX+maxX)/2,midY=(minY+maxY)/2;
+    const xy=p=>({x:360+(p.x-midX)*scale,y:207-(p.y-midY)*scale});
+    const z1=xy({x:552,y:647}),z2=xy({x:647,y:552}),cap=xy(M.CAPITAL),lead=xy(lc),body=rc?xy(rc):null;
+    const path=route=>route?[route.from,...route.segments.map(s=>s.to)].map((p,i)=>{const q=xy(p);return(i?'L':'M')+q.x.toFixed(3)+','+q.y.toFixed(3);}).join(' '):'';
+    const ns='http://www.w3.org/2000/svg';
+    svg.innerHTML=`<defs><pattern id="map-grid" width="30" height="30" patternUnits="userSpaceOnUse"><path d="M30 0H0V30" fill="none" stroke="#d1e7f3" stroke-width="0.8"/></pattern><pattern id="zone-hatch" width="8" height="8" patternUnits="userSpaceOnUse"><path d="M-2 2 2-2M0 8 8 0M6 10 10 6" stroke="#b1d3e6" stroke-width="1"/></pattern><marker id="leader-arrow" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M1 1 8 5 1 9" fill="none" stroke="#083d5c" stroke-width="1.5"/></marker><marker id="rider-arrow" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M1 1 8 5 1 9" fill="none" stroke="#168795" stroke-width="1.5"/></marker></defs><rect width="720" height="412" fill="#e9f5fc"/><rect x="24" y="20" width="672" height="372" fill="url(#map-grid)"/><rect x="${z1.x}" y="${z1.y}" width="${z2.x-z1.x}" height="${z2.y-z1.y}" fill="#c5e2f0"/><rect x="${z1.x}" y="${z1.y}" width="${z2.x-z1.x}" height="${z2.y-z1.y}" fill="url(#zone-hatch)" stroke="#7ba9c0" stroke-dasharray="5 4"/><path d="M35 53V31h22M35 53l-3-5m3 5 3-5M57 31l-5-3m5 3-5 3" stroke="#6e93a8" stroke-width="1.1" fill="none"/><text x="62" y="35" font-size="10" fill="#5b7f94">X</text><text x="31" y="68" font-size="10" fill="#5b7f94">−Y</text>`;
+    function add(tag,attrs,text){const e=document.createElementNS(ns,tag);for(const[k,v]of Object.entries(attrs))e.setAttribute(k,String(v));if(text!==undefined)e.textContent=text;svg.append(e);return e;}
+    if(rr){add('path',{d:path(rr),stroke:'#e9f5fc','stroke-width':9,fill:'none'});add('path',{d:path(rr),stroke:'#168795','stroke-width':3,'stroke-dasharray':'7 6',fill:'none','marker-end':'url(#rider-arrow)'});}
+    if(lr){add('path',{d:path(lr),stroke:'#e9f5fc','stroke-width':9,fill:'none'});add('path',{d:path(lr),stroke:'#083d5c','stroke-width':3,fill:'none','marker-end':'url(#leader-arrow)'});}
+    add('circle',{cx:cap.x,cy:cap.y,r:23,fill:'#fff',stroke:'#a4c8db','stroke-width':1});
+    add('use',{href:'#i-castle',x:cap.x-13,y:cap.y-13,width:26,height:26,color:'#083d5c'});
+    // Labels stay within the map. Opposite placement separates cities sharing an anchor.
+    function cityMark(p,name,coord,color,preferredRight){
+      const right=preferredRight?p.x<560:p.x<190;
+      add('circle',{cx:p.x,cy:p.y,r:7,fill:color,stroke:'#fff','stroke-width':3});
+      const lx=p.x+(right?16:-16),anchor=right?'start':'end';
+      const g=add('g',{'font-family':'Microsoft YaHei UI, PingFang SC, sans-serif','text-anchor':anchor});
+      const title=document.createElementNS(ns,'text');title.setAttribute('x',lx);title.setAttribute('y',p.y-12);title.setAttribute('fill',color);title.setAttribute('font-size',14);title.setAttribute('font-weight',700);title.setAttribute('paint-order','stroke');title.setAttribute('stroke','#e9f5fc');title.setAttribute('stroke-width',5);title.textContent=name;g.append(title);
+      const sub=title.cloneNode();sub.setAttribute('y',p.y+8);sub.setAttribute('font-size',12);sub.setAttribute('font-weight',400);sub.textContent=coordText(coord);g.append(sub);
+    }
+    if(mr&&body)cityMark(body,'车身炉子',rider,'#168795',true);
+    cityMark(lead,'车头炉子',leader,'#083d5c',false);
+    const coincides=Math.hypot(lead.x-cap.x,lead.y-cap.y)<55;
+    add('text',{x:cap.x,y:cap.y+(coincides?61:43),'text-anchor':'middle',fill:'#083d5c','font-size':13,'font-weight':700,'paint-order':'stroke',stroke:'#e9f5fc','stroke-width':4},'王城 (597, 597)');
+    const labelY=Math.min(386,z2.y+23);
+    add('text',{x:(z1.x+z2.x)/2,y:labelY,'text-anchor':'middle',fill:'#527a92','font-size':11,'paint-order':'stroke',stroke:'#e9f5fc','stroke-width':4},'王城特殊区域');
+    add('text',{x:692,y:395,'text-anchor':'end',fill:'#63869a','font-size':10},'坐标示意 · 自动缩放');
+  }
+  function renderDetails(){
+    const host=$('detail-tables');host.replaceChildren();
+    for(const[name,route]of[['车头 → 王城',current.lr],['车身 → 车头',current.rr]]){
+      if(!route)continue;
+      const box=document.createElement('div');box.className='detail-route';
+      const title=document.createElement('h3');title.textContent=name+' · '+M.format(route.seconds);box.append(title);
+      if(route.segments.length===0){const p=document.createElement('p');p.className='micro';p.textContent='起点与终点中心重合，无行军距离。';box.append(p);}else{
+        const scroll=document.createElement('div');scroll.className='detail-scroll';const table=document.createElement('table');
+        table.innerHTML='<thead><tr><th>路段</th><th>距离</th><th>速度系数</th><th>用时</th></tr></thead>';
+        const tbody=document.createElement('tbody');for(const part of route.segments){const tr=document.createElement('tr');for(const value of [part.factor===1?'普通区域':'王城特殊区域',part.distance.toFixed(2),part.factor===1?'100%':'50%',M.format(part.seconds)]){const td=document.createElement('td');td.textContent=value;tr.append(td);}tbody.append(tr);}table.append(tbody);scroll.append(table);box.append(scroll);
+      }host.append(box);
+    }
+  }
+  function report(){
+    const {leader,rider,lr,rr}=current,lines=['王城集结行军计算'];
+    if(lr)lines.push(`车头 ${coordText(leader)} → 王城 (597, 597)：${M.format(lr.seconds)}（速度加成 +${lr.bonus}%）`);
+    if(rr)lines.push(`车身 ${coordText(rider)} → 车头 ${coordText(leader)}：${M.format(rr.seconds)}（速度加成 +${rr.bonus}%）`);
+    if(lr&&rr)lines.push(`两段行军合计：${M.format(lr.seconds+rr.seconds)}`);
+    lines.push('已计入王城特殊区域减速；不含集结准备与等待时间。');return lines.join('\n');
+  }
+  function toast(message){clearTimeout(toastTimer);$('toast').textContent=message;$('toast').hidden=false;toastTimer=setTimeout(()=>{$('toast').hidden=true;},2600);}
+  $('copy').addEventListener('click',async()=>{const text=report();try{await navigator.clipboard.writeText(text);toast('结果已复制');}catch{const field=$('copy-fallback');field.value=text;field.hidden=false;field.focus();field.select();try{if(document.execCommand('copy')){field.hidden=true;toast('结果已复制');return;}}catch{}toast('请复制下方文本框中的结果');}});
+  $('reset').addEventListener('click',()=>{for(const e of controls){if(e.type==='checkbox')e.checked=defaults[e.id];else e.value=defaults[e.id];}render();toast('已恢复默认设置');});
+  form.addEventListener('submit',e=>e.preventDefault());form.addEventListener('input',render);form.addEventListener('change',render);render();
+})();
+</script>
+<script id="group-mode-script">
+(() => {
+  'use strict';
+  const $=id=>document.getElementById(id),M=window.MarchCalculator;
+  const STORAGE='wjdr-capital-groups-v1',MODE='wjdr-capital-active-mode-v1';
+  const list=$('group-list');let sequence=0;
+  const uid=()=>globalThis.crypto?.randomUUID?.()||'g'+Date.now().toString(36)+(sequence++).toString(36);
+  const integer=(v,lo,hi,fallback)=>{const n=Number(v);return Number.isInteger(n)&&n>=lo&&n<=hi?n:fallback;};
+  const text=(v,fallback='',max=160)=>typeof v==='string'?v.slice(0,max):fallback;
+  const bool=(v,fallback)=>typeof v==='boolean'?v:fallback;
+  function furnace(raw={}){return {id:uid(),note:text(raw.note),x:text(raw.x,'',12),y:text(raw.y,'',12),snowLevel:integer(raw.snowLevel,0,8,0),rock:integer(raw.rock,0,5,5)};}
+  function group(raw={},name='分组 1'){
+    return {id:uid(),name:text(raw.name,name,80),engineering:bool(raw.engineering,true),rapid:bool(raw.rapid,true),rapidLevel:integer(raw.rapidLevel,1,5,5),extra:text(raw.extra,'0',12),furnaces:Array.isArray(raw.furnaces)?raw.furnaces.filter(v=>v&&typeof v==='object').map(furnace):[furnace()]};
+  }
+  let groups;
+  try{const saved=JSON.parse(localStorage.getItem(STORAGE)||'null');if(saved&&Array.isArray(saved.groups))groups=saved.groups.filter(v=>v&&typeof v==='object').map((v,i)=>group(v,'分组 '+(i+1)));}catch{}
+  if(!groups)groups=[group()];
+  function persist(){try{localStorage.setItem(STORAGE,JSON.stringify({version:1,groups}));}catch{}}
+  function el(tag,attrs={},content){
+    const node=document.createElement(tag);
+    for(const[k,v]of Object.entries(attrs)){
+      if(k==='class')node.className=v;
+      else if(k==='checked'||k==='disabled'||k==='hidden')node[k]=v;
+      else if(k==='value')node.value=v;
+      else node.setAttribute(k,String(v));
+    }
+    if(content!==undefined)node.textContent=String(content);return node;
+  }
+  const options=(from,to,label)=>Array.from({length:to-from+1},(_,i)=>[i+from,label(i+from)]);
+  const snowOptions=[[0,'未开启'],...options(1,8,n=>`${n}级 / +${M.SNOW[n-1]}%`)];
+  const rockOptions=[[0,'未拥有'],...options(1,5,n=>`${n}级 / +${n}%`)];
+  const rapidOptions=options(1,5,n=>`${n}级 / +${n}%`);
+  function select(field,value,choices,label){
+    const node=el('select',{'data-field':field,'aria-label':label});
+    for(const[v,title]of choices)node.append(el('option',{value:v},title));node.value=String(value);return node;
+  }
+  function input(field,value,attrs={}){return el('input',{'data-field':field,value,...attrs});}
+  function sharedControls(g){
+    const container=el('div',{class:'group-shared'});container.append(el('p',{class:'shared-title'},'组内共享设置'));
+    const grid=el('div',{class:'shared-grid'});
+    const engineer=el('div',{class:'shared-source'}),engineerLabel=el('label');
+    engineerLabel.append(input('engineering','',{type:'checkbox',checked:g.engineering}),document.createTextNode('远征工程站'));engineer.append(engineerLabel,el('span',{class:'shared-number'},'+15%'));
+    const rapid=el('div',{class:'shared-source'}),rapidLabel=el('label');
+    rapidLabel.append(input('rapid','',{type:'checkbox',checked:g.rapid}),document.createTextNode('快速行军Ⅰ'));rapid.append(rapidLabel,select('rapidLevel',g.rapidLevel,rapidOptions,'组内快速行军Ⅰ等级'));
+    const extra=el('div',{class:'shared-source'}),extraId='extra-'+g.id;
+    extra.append(el('label',{for:extraId},'其他共同加成'),input('extra',g.extra,{id:extraId,type:'number',min:0,max:1000,step:0.1,inputmode:'decimal','aria-label':'组内其他共同出征速度加成'}),el('span',{},'%'));
+    grid.append(engineer,rapid,extra);container.append(grid);return container;
+  }
+  function cell(label,control,cls=''){
+    const node=el('div',{class:'furnace-cell '+cls});node.append(el('span',{class:'furnace-label'},label),control);return node;
+  }
+  function rowNode(f){
+    const row=el('div',{class:'furnace-row','data-furnace-id':f.id,role:'group','aria-label':'炉子配置'});
+    row.append(
+      cell('备注',input('note',f.note,{type:'text',maxlength:160,placeholder:'玩家或炉子备注','aria-label':'炉子备注'}),'furnace-note'),
+      cell('X 坐标',input('x',f.x,{type:'number',min:0,max:1198,step:1,inputmode:'numeric',placeholder:'X','aria-label':'炉子X坐标'})),
+      cell('Y 坐标',input('y',f.y,{type:'number',min:0,max:1198,step:1,inputmode:'numeric',placeholder:'Y','aria-label':'炉子Y坐标'})),
+      cell('雪豹技能',select('snowLevel',f.snowLevel,snowOptions,'炉子雪豹技能等级')),
+      cell('岩石岗哨',select('rock',f.rock,rockOptions,'炉子岩石岗哨等级')),
+      cell('总速度加成',el('output',{class:'furnace-bonus','aria-label':'该炉子总速度加成'},'—'),'furnace-total')
+    );
+    const timeCell=el('div',{class:'furnace-cell furnace-result'});
+    timeCell.append(el('span',{class:'furnace-label'},'到王城时间'),el('output',{class:'furnace-time','aria-label':'该炉子到王城行军时间','aria-live':'polite'},'--:--:--'),el('span',{class:'furnace-status'},'待填坐标'));
+    row.append(timeCell,cell('操作',el('button',{class:'row-remove',type:'button','data-action':'remove-furnace','aria-label':'删除这个炉子'},'×'),'furnace-delete'));return row;
+  }
+  function renderMembers(g,card){
+    const host=card.querySelector('.group-members');host.replaceChildren();
+    if(!g.furnaces.length){host.append(el('p',{class:'no-furnaces'},'这个组还没有炉子，点击“添加炉子”填写坐标。'));return;}
+    const headings=el('div',{class:'furnace-columns','aria-hidden':'true'});
+    for(const title of ['备注','X 坐标','Y 坐标','雪豹技能','岩石岗哨','总速度加成','到王城时间',''])headings.append(el('span',{},title));host.append(headings);
+    for(const f of g.furnaces)host.append(rowNode(f));
+  }
+  function cardNode(g){
+    const card=el('section',{class:'march-group','data-group-id':g.id,'aria-label':g.name||'未命名分组'});
+    const header=el('div',{class:'group-header'}),identity=el('div',{class:'group-identity'}),icon=el('span',{class:'group-icon','aria-hidden':'true'});
+    icon.innerHTML='<svg><use href="#i-flag"/></svg>';
+    identity.append(icon,input('name',g.name,{class:'group-name',type:'text',maxlength:80,placeholder:'分组名称','aria-label':'分组名称'}));
+    header.append(identity,el('button',{class:'group-remove',type:'button','data-action':'remove-group'},'删除组'));
+    card.append(header,sharedControls(g),el('div',{class:'group-members'}));
+    const bottom=el('div',{class:'group-bottom'});bottom.append(el('button',{class:'add-furnace',type:'button','data-action':'add-furnace'},'＋ 添加炉子'),el('span',{class:'group-count'}));card.append(bottom);
+    renderMembers(g,card);return card;
+  }
+  function validCoordinate(raw){return String(raw).trim()!==''&&Number.isInteger(Number(raw))&&Number(raw)>=0&&Number(raw)<=1198;}
+  function refreshGroup(g,card){
+    const extra=g.extra.trim()===''?0:Number(g.extra),extraValid=Number.isFinite(extra)&&extra>=0&&extra<=1000;
+    card.setAttribute('aria-label',g.name||'未命名分组');
+    card.querySelector('[data-field=rapidLevel]').disabled=!g.rapid;
+    card.querySelector('[data-field=extra]').setAttribute('aria-invalid',String(!extraValid));
+    let valid=0;
+    for(const f of g.furnaces){
+      const row=card.querySelector(`[data-furnace-id="${f.id}"]`),coordinatesValid=validCoordinate(f.x)&&validCoordinate(f.y);
+      let bonus=null;
+      if(extraValid)bonus=M.bonus({engineering:g.engineering,rapid:g.rapid,rapidLevel:g.rapidLevel,extra,rock:f.rock,snow:f.snowLevel>0,level:f.snowLevel||1});
+      row.querySelector('.furnace-bonus').textContent=bonus===null?'—':'+'+bonus+'%';
+      for(const axis of ['x','y'])row.querySelector(`[data-field=${axis}]`).setAttribute('aria-invalid',String(f[axis]!==''&&!validCoordinate(f[axis])));
+      const time=row.querySelector('.furnace-time'),status=row.querySelector('.furnace-status');
+      if(coordinatesValid&&bonus!==null){
+        const result=M.route(M.city(Number(f.x),Number(f.y)),M.CAPITAL,bonus);valid++;
+        time.textContent=M.format(result.seconds);
+        status.textContent=result.segments.some(s=>s.factor<1)?'已计入特殊区域减速':'全程普通区域';status.classList.remove('invalid');
+      }else{
+        time.textContent='--:--:--';
+        status.textContent=!extraValid?'检查组内共同加成':f.x===''&&f.y===''?'待填坐标':(!validCoordinate(f.x)&&f.x!=='')||(!validCoordinate(f.y)&&f.y!=='')?'坐标须为0–1198整数':'请补全X、Y坐标';
+        status.classList.toggle('invalid',!extraValid||Boolean(f.x||f.y));
+      }
+    }
+    card.querySelector('.group-count').textContent=`${g.furnaces.length} 个炉子，已计算 ${valid} 个`;
+  }
+  function renderGroups(){
+    list.replaceChildren();for(const g of groups){const card=cardNode(g);list.append(card);refreshGroup(g,card);}$('groups-empty').hidden=groups.length>0;persist();
+  }
+  function onEdit(event){
+    const field=event.target.dataset.field;if(!field)return;
+    const card=event.target.closest('[data-group-id]');if(!card)return;
+    const g=groups.find(v=>v.id===card.dataset.groupId);if(!g)return;
+    const row=event.target.closest('[data-furnace-id]'),f=row?g.furnaces.find(v=>v.id===row.dataset.furnaceId):null;
+    if(f){if(!['note','x','y','snowLevel','rock'].includes(field))return;f[field]=['snowLevel','rock'].includes(field)?Number(event.target.value):event.target.value;}
+    else{if(!['name','engineering','rapid','rapidLevel','extra'].includes(field))return;g[field]=event.target.type==='checkbox'?event.target.checked:field==='rapidLevel'?Number(event.target.value):event.target.value;}
+    refreshGroup(g,card);persist();
+  }
+  list.addEventListener('input',onEdit);list.addEventListener('change',onEdit);
+  list.addEventListener('click',event=>{
+    const button=event.target.closest('button[data-action]');if(!button)return;
+    const card=button.closest('[data-group-id]'),g=groups.find(v=>v.id===card.dataset.groupId);if(!g)return;
+    if(button.dataset.action==='remove-group'){groups=groups.filter(v=>v.id!==g.id);renderGroups();$('add-group').focus();return;}
+    if(button.dataset.action==='add-furnace'){
+      g.furnaces.push(furnace());renderMembers(g,card);refreshGroup(g,card);persist();card.querySelector('.furnace-row:last-child [data-field=note]').focus();return;
+    }
+    const row=button.closest('[data-furnace-id]');if(row){g.furnaces=g.furnaces.filter(v=>v.id!==row.dataset.furnaceId);renderMembers(g,card);refreshGroup(g,card);persist();card.querySelector('[data-action=add-furnace]').focus();}
+  });
+  $('add-group').addEventListener('click',()=>{
+    const number=1+groups.reduce((max,g)=>Math.max(max,Number(g.name.match(/^分组\s*(\d+)$/)?.[1])||0),0);
+    const g=group({},'分组 '+number);groups.push(g);const card=cardNode(g);list.append(card);refreshGroup(g,card);$('groups-empty').hidden=true;persist();card.querySelector('.group-name').focus();
+  });
+  const tabs=[$('tab-single'),$('tab-groups')];
+  function setMode(mode,focus=false){
+    const selected=mode==='groups';$('single-mode').hidden=selected;$('group-mode').hidden=!selected;
+    for(let i=0;i<tabs.length;i++){const active=i===(selected?1:0);tabs[i].setAttribute('aria-selected',String(active));tabs[i].tabIndex=active?0:-1;}
+    if(focus)tabs[selected?1:0].focus();try{localStorage.setItem(MODE,selected?'groups':'single');}catch{}
+  }
+  tabs.forEach((tab,i)=>{tab.addEventListener('click',()=>setMode(i?'groups':'single'));tab.addEventListener('keydown',event=>{if(!['ArrowLeft','ArrowRight','Home','End'].includes(event.key))return;event.preventDefault();const next=event.key==='Home'?0:event.key==='End'?1:1-i;setMode(next?'groups':'single',true);});});
+  renderGroups();let active='single';try{active=localStorage.getItem(MODE)||'single';}catch{}setMode(active);
+})();
+
+</script>
+</body>
+</html>

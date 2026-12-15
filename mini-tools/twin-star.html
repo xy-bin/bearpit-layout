@@ -1,0 +1,1126 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>双星大冒险游玩模拟器</title>
+  <style>
+    :root {
+      --bg: #071525;
+      --panel: rgba(12, 33, 56, 0.94);
+      --panel2: rgba(18, 48, 78, 0.92);
+      --line: rgba(146, 203, 255, 0.24);
+      --text: #eaf6ff;
+      --muted: #9fc0d8;
+      --accent: #55b7ff;
+      --gold: #ffc74e;
+      --danger: #ff6b6b;
+      --ok: #65d58b;
+      --white-level: #dce8ef;
+      --green-level: #62d37f;
+      --blue-level: #55a9ff;
+      --purple-level: #be7cff;
+      --yellow-level: #ffd35a;
+    }
+
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      color: var(--text);
+      font-family: "Microsoft YaHei", "PingFang SC", system-ui, -apple-system, sans-serif;
+      background:
+        radial-gradient(circle at 20% 5%, rgba(37, 124, 190, 0.22), transparent 32%),
+        radial-gradient(circle at 80% 20%, rgba(20, 85, 150, 0.2), transparent 28%),
+        linear-gradient(180deg, #06111d 0%, #0a2035 55%, #071525 100%);
+      overflow-x: hidden;
+    }
+
+    
+
+    .page {
+      width: min(1500px, calc(100% - 28px));
+      margin: 0 auto;
+      padding: 22px 0 60px;
+    }
+
+    header {
+      display: flex;
+      gap: 20px;
+      align-items: flex-end;
+      justify-content: space-between;
+      margin-bottom: 18px;
+      padding: 20px 24px;
+      border: 1px solid var(--line);
+      border-radius: 20px;
+      background: linear-gradient(135deg, rgba(16,56,92,.96), rgba(8,29,49,.96));
+      box-shadow: 0 20px 60px rgba(0,0,0,.25);
+    }
+
+    h1 { margin: 0; font-size: clamp(28px, 4vw, 48px); letter-spacing: 1px; }
+    .subtitle { margin-top: 8px; color: var(--muted); font-size: 14px; }
+    .signature { text-align: right; color: #dff2ff; line-height: 1.75; font-weight: 700; }
+    .signature small { display: block; color: var(--gold); font-size: 13px; }
+
+    .layout {
+      display: grid;
+      grid-template-columns: minmax(0, 1.55fr) minmax(340px, .85fr);
+      gap: 18px;
+      align-items: start;
+    }
+
+    .panel {
+      border: 1px solid var(--line);
+      border-radius: 18px;
+      background: var(--panel);
+      box-shadow: 0 16px 42px rgba(0,0,0,.2);
+      overflow: hidden;
+      margin-bottom: 18px;
+    }
+    .panel h2 {
+      margin: 0;
+      padding: 14px 18px;
+      font-size: 19px;
+      background: linear-gradient(90deg, rgba(76,164,232,.2), transparent);
+      border-bottom: 1px solid var(--line);
+    }
+    .panel-body { padding: 16px 18px; }
+
+    .grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 12px; }
+    .grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap: 10px; }
+    .row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+
+    label { color: var(--muted); font-size: 13px; }
+    input, select, button {
+      font: inherit;
+    }
+    input[type="number"], input[type="text"], select {
+      width: 100%;
+      border: 1px solid rgba(146,203,255,.28);
+      border-radius: 10px;
+      color: var(--text);
+      background: #0a2239;
+      padding: 9px 10px;
+      outline: none;
+    }
+    input:focus, select:focus { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(85,183,255,.12); }
+    input[type="checkbox"] { transform: translateY(1px); }
+
+    button {
+      border: 0;
+      border-radius: 11px;
+      padding: 10px 14px;
+      color: #fff;
+      background: #236ba2;
+      cursor: pointer;
+      font-weight: 700;
+      transition: transform .12s ease, filter .12s ease, opacity .12s ease;
+    }
+    button:hover { filter: brightness(1.1); transform: translateY(-1px); }
+    button:disabled { opacity: .38; cursor: not-allowed; transform: none; }
+    .btn-gold { background: linear-gradient(180deg, #ffbf30, #e88811); color: #241300; }
+    .btn-green { background: #198c57; }
+    .btn-danger { background: #a63845; }
+    .btn-ghost { background: rgba(255,255,255,.08); border: 1px solid var(--line); }
+    .btn-small { padding: 7px 10px; font-size: 13px; }
+
+    .stat-cards {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 9px;
+      margin-bottom: 12px;
+    }
+    .stat {
+      background: rgba(255,255,255,.055);
+      border: 1px solid rgba(146,203,255,.12);
+      border-radius: 13px;
+      padding: 10px 11px;
+      min-height: 70px;
+    }
+    .stat .k { color: var(--muted); font-size: 12px; }
+    .stat .v { margin-top: 4px; font-weight: 800; font-size: 19px; word-break: break-all; }
+    .stat .s { margin-top: 3px; color: #b8d4e6; font-size: 11px; }
+
+    .board-wrap { overflow: auto; padding-bottom: 3px; }
+    .board {
+      display: grid;
+      grid-template-columns: repeat(9, minmax(88px, 1fr));
+      grid-template-rows: repeat(6, 88px);
+      gap: 7px;
+      min-width: 860px;
+      min-height: 545px;
+      position: relative;
+    }
+    .board::after {
+      content: "双星大冒险\A模拟盘";
+      white-space: pre;
+      position: absolute;
+      inset: 103px 105px;
+      display: grid;
+      place-items: center;
+      text-align: center;
+      color: rgba(185,225,255,.15);
+      font-weight: 900;
+      font-size: 38px;
+      letter-spacing: 4px;
+      border: 1px dashed rgba(146,203,255,.12);
+      border-radius: 30px;
+      pointer-events: none;
+    }
+
+    .tile {
+      position: relative;
+      z-index: 1;
+      border-radius: 12px;
+      padding: 7px 7px 6px;
+      border: 2px solid rgba(255,255,255,.13);
+      background: #173954;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      overflow: hidden;
+      transition: transform .15s, box-shadow .15s;
+    }
+    .tile.current { box-shadow: 0 0 0 3px #61c4ff, 0 0 24px rgba(63,184,255,.65); transform: scale(1.035); z-index: 4; }
+    .tile.has-chest::after {
+      content: "🎁";
+      position: absolute;
+      right: 5px;
+      top: 3px;
+      font-size: 22px;
+      filter: drop-shadow(0 2px 3px rgba(0,0,0,.55));
+    }
+    .tile .idx { font-size: 11px; color: rgba(255,255,255,.68); }
+    .tile .name { font-size: 14px; font-weight: 800; line-height: 1.15; }
+    .tile .meta { font-size: 10px; color: rgba(255,255,255,.7); }
+    .tile .player {
+      position: absolute;
+      left: 50%; top: 50%; transform: translate(-50%,-50%);
+      width: 26px; height: 26px; border-radius: 50%;
+      display: grid; place-items: center;
+      background: #eef9ff; color: #075b92; font-size: 14px; font-weight: 900;
+      box-shadow: 0 2px 8px rgba(0,0,0,.45);
+    }
+    .type-start { background: linear-gradient(135deg,#a46616,#e0a327); }
+    .type-treasure { background: linear-gradient(135deg,#1680a7,#1e597f); }
+    .type-crystal { background: linear-gradient(135deg,#6f2632,#af3f3f); }
+    .type-fragment { background: linear-gradient(135deg,#7c4b17,#c88f2b); }
+    .type-equipment { background: linear-gradient(135deg,#214f74,#2f7396); }
+    .type-teammate { background: linear-gradient(135deg,#59408b,#7f66ad); }
+    .type-bomb { background: linear-gradient(135deg,#a14520,#d06d28); }
+
+    .level-1 { border-color: var(--white-level); }
+    .level-2 { border-color: var(--green-level); }
+    .level-3 { border-color: var(--blue-level); }
+    .level-4 { border-color: var(--purple-level); }
+    .level-5 { border-color: var(--yellow-level); box-shadow: inset 0 0 15px rgba(255,211,90,.18); }
+
+    .purchase-table, .result-table, .rules-table {
+      width: 100%; border-collapse: collapse; font-size: 13px;
+    }
+    .purchase-table th, .purchase-table td,
+    .result-table th, .result-table td,
+    .rules-table th, .rules-table td {
+      padding: 8px 7px;
+      border-bottom: 1px solid rgba(146,203,255,.12);
+      text-align: right;
+    }
+    .purchase-table th:first-child, .purchase-table td:first-child,
+    .result-table th:first-child, .result-table td:first-child,
+    .rules-table th:first-child, .rules-table td:first-child { text-align: left; }
+    th { color: #bfe2f7; font-weight: 700; }
+    .purchase-table input { width: 78px; padding: 6px 7px; }
+
+    .resource-list {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0,1fr));
+      gap: 8px;
+    }
+    .resource-item {
+      display: flex;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 8px 9px;
+      border-radius: 10px;
+      background: rgba(255,255,255,.045);
+      border: 1px solid rgba(146,203,255,.09);
+      font-size: 13px;
+    }
+    .resource-item b { color: #fff; }
+
+    .log {
+      max-height: 300px;
+      overflow: auto;
+      background: #071725;
+      border: 1px solid rgba(146,203,255,.12);
+      border-radius: 12px;
+      padding: 10px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 12px;
+      line-height: 1.6;
+    }
+    .log-entry { border-bottom: 1px dashed rgba(146,203,255,.09); padding: 4px 0; color: #cbe5f5; }
+    .log-entry:last-child { border-bottom: 0; }
+
+    .precise-buttons { display: grid; grid-template-columns: repeat(6, 1fr); gap: 7px; }
+    .precise-buttons button { padding: 9px 0; }
+
+    .note {
+      color: #b9d1e1;
+      font-size: 12px;
+      line-height: 1.7;
+      border-left: 3px solid var(--accent);
+      padding: 8px 10px;
+      background: rgba(85,183,255,.07);
+      border-radius: 0 9px 9px 0;
+    }
+    .warn { border-left-color: var(--gold); background: rgba(255,199,78,.07); }
+
+    .progress {
+      height: 9px; border-radius: 99px; overflow: hidden;
+      background: rgba(255,255,255,.08); margin-top: 7px;
+    }
+    .progress > i { display: block; height: 100%; width: 0; background: linear-gradient(90deg,#45aaff,#71e4ff); }
+
+    details { border-top: 1px solid var(--line); }
+    details summary { cursor: pointer; padding: 13px 18px; color: #d4ecfb; font-weight: 700; }
+    details > div { padding: 0 18px 16px; }
+
+    .footer-mark {
+      text-align: center;
+      color: rgba(210,235,250,.66);
+      padding-top: 18px;
+      font-size: 13px;
+    }
+
+    @media (max-width: 1050px) {
+      .layout { grid-template-columns: 1fr; }
+      .right-col { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 18px; }
+      .right-col .panel { margin-bottom: 0; }
+    }
+    @media (max-width: 760px) {
+      .page { width: min(100% - 16px, 1500px); padding-top: 8px; }
+      header { align-items: flex-start; flex-direction: column; padding: 16px; }
+      .signature { text-align: left; }
+      .grid-2, .grid-3, .right-col { grid-template-columns: 1fr; }
+      .stat-cards { grid-template-columns: repeat(2,minmax(0,1fr)); }
+      .resource-list { grid-template-columns: 1fr; }
+      .panel-body { padding: 13px; }
+      .precise-buttons { grid-template-columns: repeat(3,1fr); }
+    }
+  </style>
+
+<style id="mobile-layout">
+@media screen and (max-width:760px){
+  .page{width:calc(100% - 12px)}
+  .page header,.panel h2,.panel-body{padding-inline:10px}
+  .layout{grid-template-columns:minmax(0,1fr)}
+  .layout>*,.right-col>*,.grid-2>*,.grid-3>*{min-width:0}
+  .board-wrap{max-width:100%;overflow-x:auto}
+  .panel-body{overflow-x:auto}
+  .purchase-table input{max-width:100%}
+}
+</style>
+<style id="wjdr-tutorial-style">.wjdr-tour-slot{display:flex;align-items:center;flex:0 0 auto;max-width:100%;gap:10px}
+.wjdr-tour-slot[data-row="true"]{justify-content:flex-end;width:100%;padding:10px 0;margin-bottom:8px}
+.wjdr-tour-slot[data-align="left"]{justify-content:flex-start}
+.wjdr-tour-toolbar{flex-wrap:wrap!important;gap:12px}
+body[data-wjdr-tutorial-tool="castle-planner"] .topbar{height:auto;min-height:76px;padding-top:16px;padding-bottom:16px;flex-wrap:wrap}
+#wjdr-tutorial-launch{box-sizing:border-box;display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:40px;padding:9px 15px;border:1px solid var(--wjdr-tour-accent,#6e56cf);border-radius:9px;background:var(--wjdr-tour-accent,#6e56cf);color:#fff;font:700 13px/1.4 "Microsoft YaHei UI","PingFang SC",sans-serif;white-space:nowrap;cursor:pointer;box-shadow:0 3px 9px #13203514;letter-spacing:0;text-decoration:none}
+#wjdr-tutorial-launch svg{width:20px;height:20px;flex:none}
+#wjdr-tutorial-launch:hover{filter:brightness(1.1)}
+#wjdr-tutorial-launch:focus-visible{outline:3px solid #9fc5f5;outline-offset:3px}
+#wjdr-tour-root{position:fixed;inset:0;width:100vw;height:100dvh;max-width:none;max-height:none;margin:0;padding:0;border:0;background:transparent;overflow:visible;pointer-events:none;z-index:2147483000;color:#233247;box-sizing:border-box;font:14px/1.6 "Microsoft YaHei UI","PingFang SC",sans-serif}
+#wjdr-tour-root[hidden]{display:none!important}
+#wjdr-tour-root *,#wjdr-tour-root *:before{box-sizing:border-box}
+#wjdr-tour-root .wjdr-tour-mask{position:fixed;background:#172334a6;backdrop-filter:grayscale(1);-webkit-backdrop-filter:grayscale(1);pointer-events:auto;touch-action:none}
+#wjdr-tour-root .wjdr-tour-highlight{position:fixed;border:3px solid #fff;border-radius:9px;box-shadow:0 0 0 2px var(--wjdr-tour-accent,#6e56cf),0 0 22px #fff4;pointer-events:none}
+#wjdr-tour-root .wjdr-tour-card{position:fixed;width:340px;max-width:calc(100vw - 24px);max-height:calc(100dvh - 80px);overflow:auto;padding:20px;border:1px solid #dae2ee;border-radius:13px;background:#fff;color:#233247;box-shadow:0 16px 50px #091b3045;pointer-events:auto;text-align:left;letter-spacing:normal}
+#wjdr-tour-root .wjdr-tour-count{display:block;margin:0 0 8px;font-size:12px;font-weight:600;color:#687a90}
+#wjdr-tour-root .wjdr-tour-title{margin:0 0 9px;padding:0;font-size:19px;font-weight:750;line-height:1.4;color:#213247}
+#wjdr-tour-root .wjdr-tour-text{margin:0;font-size:14px;line-height:1.8;color:#526276;white-space:pre-wrap;overflow-wrap:anywhere}
+#wjdr-tour-root .wjdr-tour-progress{height:3px;margin-top:18px;border-radius:3px;background:#edf1f6;overflow:hidden}
+#wjdr-tour-root .wjdr-tour-progress span{display:block;height:100%;background:var(--wjdr-tour-accent,#6e56cf)}
+#wjdr-tour-root .wjdr-tour-actions{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-top:14px}
+#wjdr-tour-root button{font:600 13px/1.4 "Microsoft YaHei UI","PingFang SC",sans-serif;cursor:pointer;touch-action:manipulation;letter-spacing:0}
+#wjdr-tour-root .wjdr-tour-next{min-height:40px;padding:10px 18px;border:1px solid var(--wjdr-tour-accent,#6e56cf);border-radius:8px;background:var(--wjdr-tour-accent,#6e56cf);color:#fff}
+#wjdr-tour-root .wjdr-tour-prev{min-height:40px;padding:8px 10px;border:0;border-radius:7px;background:#f1f4f8;color:#506075}
+#wjdr-tour-root button:disabled{opacity:.45;cursor:default}
+#wjdr-tour-root button:focus-visible{outline:3px solid #9fc5f5;outline-offset:2px}
+#wjdr-tour-root .wjdr-tour-skip{position:fixed;top:max(14px,env(safe-area-inset-top));right:max(16px,env(safe-area-inset-right));pointer-events:auto;min-height:40px;padding:9px 16px;border:1px solid #ffffff99;border-radius:8px;background:#fff;color:#35465b;box-shadow:0 3px 14px #10213433}
+#wjdr-tour-root .wjdr-tour-skip[hidden]{display:none}
+#wjdr-tour-root[data-moving="true"] .wjdr-tour-highlight,#wjdr-tour-root[data-moving="true"] .wjdr-tour-card{visibility:hidden}
+@media(max-width:600px){#wjdr-tutorial-launch{padding:9px 12px;font-size:12px}.wjdr-tour-slot[data-row="true"]{padding:8px 12px}#wjdr-tour-root .wjdr-tour-card{padding:16px;width:320px}#wjdr-tour-root .wjdr-tour-title{font-size:17px}#wjdr-tour-root .wjdr-tour-text{font-size:13px;line-height:1.75}}
+@media(max-width:700px){body[data-wjdr-tutorial-tool="castle-planner"] .topbar{min-height:65px;gap:10px;padding-top:14px;padding-bottom:14px}body[data-wjdr-tutorial-tool="castle-planner"] .top-actions{width:100%;justify-content:flex-end}}
+</style><script id="wjdr-tutorial-config" type="application/json">{"id": "twin-star", "name": "双星大冒险游玩模拟器"}</script><script src="/mini-tools/tutorial.js" defer></script></head>
+<body>
+<div class="page">
+  <header>
+    <div>
+      <h1>双星大冒险游玩模拟器</h1>
+      <div class="subtitle">手动游玩、礼包配置、全量自动模拟、蒙特卡罗期望与冒险币单价</div>
+    </div>
+    
+  </header>
+
+  <div class="layout">
+    <main>
+      <section class="panel">
+        <h2>一、购买与卡片配置</h2>
+        <div class="panel-body">
+          <div class="grid-2" style="margin-bottom:12px;">
+            <label>随机种子
+              <input id="seedInput" type="number" value="4045" step="1" />
+            </label>
+            <label>起点抽样规则
+              <input type="text" value="单轮无放回；本轮结算后全部放回" disabled />
+            </label>
+          </div>
+
+          <table class="purchase-table">
+            <thead>
+              <tr><th>项目</th><th>单价</th><th>普通卡</th><th>精准卡</th><th>购买次数</th></tr>
+            </thead>
+            <tbody>
+              <tr><td>免费发放</td><td>0元</td><td>64</td><td>0</td><td>固定</td></tr>
+              <tr><td>30元通行证</td><td>30元</td><td>34</td><td>1</td><td><input id="pass30" type="checkbox" /></td></tr>
+              <tr><td>128元通行证</td><td>128元</td><td>25</td><td>5</td><td><input id="pass128" type="checkbox" /></td></tr>
+              <tr><td>6元礼包</td><td>6元</td><td>2</td><td>0</td><td><input class="pack-count" data-price="6" data-cards="2" id="pack6" type="number" min="0" max="7" value="0" /></td></tr>
+              <tr><td>18元礼包</td><td>18元</td><td>5</td><td>0</td><td><input class="pack-count" data-price="18" data-cards="5" id="pack18" type="number" min="0" max="7" value="0" /></td></tr>
+              <tr><td>30元礼包</td><td>30元</td><td>8</td><td>0</td><td><input class="pack-count" data-price="30" data-cards="8" id="pack30" type="number" min="0" max="7" value="0" /></td></tr>
+              <tr><td>68元礼包</td><td>68元</td><td>14</td><td>0</td><td><input class="pack-count" data-price="68" data-cards="14" id="pack68" type="number" min="0" max="7" value="0" /></td></tr>
+              <tr><td>128元礼包</td><td>128元</td><td>26</td><td>0</td><td><input class="pack-count" data-price="128" data-cards="26" id="pack128" type="number" min="0" max="7" value="0" /></td></tr>
+              <tr><td>328元礼包</td><td>328元</td><td>55</td><td>0</td><td><input class="pack-count" data-price="328" data-cards="55" id="pack328" type="number" min="0" max="7" value="0" /></td></tr>
+              <tr><td>648元礼包</td><td>648元</td><td>110</td><td>0</td><td><input class="pack-count" data-price="648" data-cards="110" id="pack648" type="number" min="0" max="21" value="0" /></td></tr>
+            </tbody>
+          </table>
+
+          <div class="row" style="margin-top:12px;">
+            <button class="btn-ghost btn-small" id="zeroPurchase">全部清零</button>
+            <button class="btn-ghost btn-small" id="dailyOnePurchase">每日各买一次</button>
+            <button class="btn-ghost btn-small" id="maxPurchase">全部拉满</button>
+          </div>
+
+          <div class="stat-cards" style="margin-top:13px;">
+            <div class="stat"><div class="k">总氪金</div><div class="v" id="planCost">0元</div></div>
+            <div class="stat"><div class="k">普通行动卡</div><div class="v" id="planNormal">64</div></div>
+            <div class="stat"><div class="k">精准行动卡</div><div class="v" id="planPrecise">0</div></div>
+            <div class="stat"><div class="k">理论平均累计点数</div><div class="v" id="planExpectedPoints">224</div><div class="s">普通卡均值3.5；精准卡未计策略</div></div>
+          </div>
+          <button class="btn-green" id="newGame">按当前配置新建游戏</button>
+        </div>
+      </section>
+
+      <section class="panel">
+        <h2>二、地图与当前状态</h2>
+        <div class="panel-body">
+          <div class="stat-cards">
+            <div class="stat"><div class="k">当前位置</div><div class="v" id="currentPosition">0 起点格</div></div>
+            <div class="stat"><div class="k">普通卡剩余</div><div class="v" id="normalLeft">64</div></div>
+            <div class="stat"><div class="k">精准卡剩余</div><div class="v" id="preciseLeft">0</div></div>
+            <div class="stat"><div class="k">探险宝箱位置</div><div class="v" id="chestPosition">—</div></div>
+          </div>
+          <div class="board-wrap"><div class="board" id="board"></div></div>
+        </div>
+      </section>
+
+      <section class="panel">
+        <h2>三、手动游玩与自动用卡</h2>
+        <div class="panel-body">
+          <div class="row" style="margin-bottom:13px;">
+            <button id="normalOnce">普通抽取 ×1</button>
+            <button class="btn-gold" id="normalFive">连抽五次</button>
+            <button class="btn-ghost" id="autoNormal">自动用完普通卡</button>
+          </div>
+
+          <label>精准卡自动策略
+            <select id="preciseStrategy" style="margin:6px 0 10px;">
+              <option value="chest">宝箱优先，其次炸弹、碎片、宝藏</option>
+              <option value="bomb">炸弹优先，其次宝箱、宝藏</option>
+              <option value="resource">资源优先（宝箱、碎片、高等级道具格）</option>
+              <option value="six">固定走6点</option>
+              <option value="random">随机1～6点</option>
+            </select>
+          </label>
+
+          <div class="precise-buttons" id="preciseButtons">
+            <button data-step="1">精准1点</button><button data-step="2">精准2点</button><button data-step="3">精准3点</button>
+            <button data-step="4">精准4点</button><button data-step="5">精准5点</button><button data-step="6">精准6点</button>
+          </div>
+
+          <div class="row" style="margin-top:12px;">
+            <button class="btn-green" id="autoAll">自动用完全部卡</button>
+            <button class="btn-danger" id="clearLog">清空日志</button>
+          </div>
+
+          <div class="note warn" style="margin-top:13px;">
+            无队友模式：保留“踩队友格自己获得100冒险币”；不模拟队友行动，不计算队友赠送的50冒险币，也不计算队友炸弹造成的个人伤害。
+          </div>
+        </div>
+      </section>
+
+      <section class="panel">
+        <h2>四、蒙特卡罗批量模拟</h2>
+        <div class="panel-body">
+          <div class="grid-3">
+            <label>模拟次数
+              <input id="mcRuns" type="number" min="10" max="20000" value="1000" />
+            </label>
+            <label>批量随机种子
+              <input id="mcSeed" type="number" value="20260804" />
+            </label>
+            <label>精准卡策略
+              <select id="mcStrategy">
+                <option value="chest">宝箱优先</option>
+                <option value="bomb">炸弹优先</option>
+                <option value="resource">资源优先</option>
+                <option value="six">固定6点</option>
+                <option value="random">随机1～6点</option>
+              </select>
+            </label>
+          </div>
+          <div class="row" style="margin-top:12px;">
+            <button class="btn-gold" id="runMonteCarlo">开始批量模拟</button>
+            <span id="mcStatus" style="color:var(--muted);font-size:13px;">尚未运行</span>
+          </div>
+          <div class="progress"><i id="mcProgress"></i></div>
+          <div id="mcResult" style="margin-top:13px;"></div>
+        </div>
+      </section>
+
+      <section class="panel">
+        <h2>五、事件日志</h2>
+        <div class="panel-body"><div class="log" id="gameLog"></div></div>
+      </section>
+    </main>
+
+    <aside class="right-col">
+      <section class="panel">
+        <h2>实时核心指标</h2>
+        <div class="panel-body">
+          <div class="stat-cards" style="grid-template-columns:repeat(2,minmax(0,1fr));">
+            <div class="stat"><div class="k">累计点数</div><div class="v" id="pointsTotal">0</div></div>
+            <div class="stat"><div class="k">鲨鱼伤害</div><div class="v" id="sharkDamage">0</div></div>
+            <div class="stat"><div class="k">冒险币总额</div><div class="v" id="coinTotal">0</div></div>
+            <div class="stat"><div class="k">冒险币单价</div><div class="v" id="coinUnitPrice">—</div><div class="s">总氪金 ÷ 冒险币</div></div>
+            <div class="stat"><div class="k">已开探险宝箱</div><div class="v" id="chestsOpened">0</div></div>
+            <div class="stat"><div class="k">行动次数</div><div class="v" id="turnCount">0</div></div>
+          </div>
+        </div>
+      </section>
+
+      <section class="panel">
+        <h2>当前总奖励</h2>
+        <div class="panel-body"><div class="resource-list" id="resourceList"></div></div>
+      </section>
+
+      <section class="panel">
+        <h2>规则摘要与建模假设</h2>
+        <div class="panel-body">
+          <div class="note">
+            地图共26格：起点1、宝藏4、火晶8、碎片1、装备8、队友2、炸弹2。普通卡1～6等概率；精准卡可指定1～6。
+          </div>
+        </div>
+        <details open>
+          <summary>地图顺序</summary>
+          <div style="font-size:12px;line-height:1.7;color:#c5dfef;">
+            起点 → 宝藏 → 火晶 → 碎片 → 装备 → 火晶 → 装备 → 队友A → 宝藏 → 火晶 → 装备 → 火晶 → 装备 → 炸弹 → 宝藏 → 火晶 → 装备 → 火晶 → 装备 → 队友B → 宝藏 → 火晶 → 装备 → 火晶 → 装备 → 炸弹 → 起点。
+          </div>
+        </details>
+        <details>
+          <summary>道具格升级</summary>
+          <div>
+            <table class="rules-table">
+              <tr><th>颜色</th><th>采样次数</th><th>升下级经验</th></tr>
+              <tr><td>白</td><td>1</td><td>1</td></tr>
+              <tr><td>绿</td><td>2</td><td>3</td></tr>
+              <tr><td>蓝</td><td>3</td><td>5</td></tr>
+              <tr><td>紫</td><td>4</td><td>7</td></tr>
+              <tr><td>黄</td><td>5</td><td>满级</td></tr>
+            </table>
+          </div>
+        </details>
+        <details>
+          <summary>关键概率</summary>
+          <div style="font-size:12px;line-height:1.7;color:#c5dfef;">
+            宝藏格单次期望200冒险币；探险宝箱单次期望370冒险币和140神秘徽章；炸弹格奖励单次期望100冒险币、2000钻石、0.5个传说信物，并造成200点伤害。
+          </div>
+        </details>
+        <details>
+          <summary>尚有歧义的处理</summary>
+          <div style="font-size:12px;line-height:1.7;color:#c5dfef;">
+            起点按17个“具体道具格”等概率进行单轮无放回抽样：同一轮不会重复抽中同一格，本轮结算后全部放回。探险宝箱开启后必须刷新到其他格子，不允许原地刷新。恰好落在起点时只结算“到达起点”的3个道具格奖励，不再叠加“路过起点”的2个奖励。
+          </div>
+        </details>
+      </section>
+    </aside>
+  </div>
+
+  
+</div>
+
+<script>
+(() => {
+  'use strict';
+
+  const BOARD = [
+    ['start','起点格'], ['treasure','宝藏格'], ['crystal','火晶格'], ['fragment','碎片格'],
+    ['equipment','装备格'], ['crystal','火晶格'], ['equipment','装备格'], ['teammate','队友A'],
+    ['treasure','宝藏格'], ['crystal','火晶格'], ['equipment','装备格'], ['crystal','火晶格'],
+    ['equipment','装备格'], ['bomb','炸弹格'], ['treasure','宝藏格'], ['crystal','火晶格'],
+    ['equipment','装备格'], ['crystal','火晶格'], ['equipment','装备格'], ['teammate','队友B'],
+    ['treasure','宝藏格'], ['crystal','火晶格'], ['equipment','装备格'], ['crystal','火晶格'],
+    ['equipment','装备格'], ['bomb','炸弹格']
+  ].map(([type,name], index) => ({index,type,name}));
+
+  const TOOL_TYPES = new Set(['crystal','fragment','equipment']);
+  const TOOL_INDICES = BOARD.filter(x => TOOL_TYPES.has(x.type)).map(x => x.index);
+  const LEVEL_NAMES = ['','白色','绿色','蓝色','紫色','黄色'];
+  const LEVEL_THRESHOLDS = [0,1,3,5,7,Infinity];
+
+  const RESOURCE_LABELS = {
+    coins: '冒险币', badges: '神秘徽章', diamonds: '钻石', decorCoins: '装扮币',
+    buildings: '晨曦岛建筑', legendShard: '传说通用英雄信物', refinedStone: '精炼能源石',
+    equipChest: '英雄装备幸运宝箱', enhancePart: '100点强化经验零件', fireCrystal: '火晶',
+    speedHours: '通用加速（小时）', nameplate: '铭牌装扮', masteryStone: '专精能源石'
+  };
+
+  const ZERO_RESOURCES = () => Object.fromEntries(Object.keys(RESOURCE_LABELS).map(k => [k,0]));
+
+  const REWARDS = {
+    equipment: [
+      {p:.02, reward:{refinedStone:6}, text:'精炼能源石×6'},
+      {p:.05, reward:{refinedStone:2}, text:'精炼能源石×2'},
+      {p:.02, reward:{equipChest:6}, text:'英雄装备幸运宝箱×6'},
+      {p:.05, reward:{equipChest:2}, text:'英雄装备幸运宝箱×2'},
+      {p:.86, reward:{enhancePart:1}, text:'100点强化经验零件×1'}
+    ],
+    fragment: [
+      {p:.10, reward:{legendShard:1}, text:'传说通用英雄信物×1'},
+      {p:.20, reward:{diamonds:3000}, text:'钻石×3000'},
+      {p:.05, reward:{coins:90}, text:'冒险币×90'},
+      {p:.20, reward:{coins:60}, text:'冒险币×60'},
+      {p:.45, reward:{coins:30}, text:'冒险币×30'}
+    ],
+    crystal: [
+      {p:.10, reward:{fireCrystal:10}, text:'火晶×10'},
+      {p:.40, reward:{fireCrystal:5}, text:'火晶×5'},
+      {p:.01, reward:{speedHours:8}, text:'8小时通用加速×1'},
+      {p:.05, reward:{speedHours:3}, text:'3小时通用加速×1'},
+      {p:.44, reward:{speedHours:2}, text:'1小时通用加速×2'}
+    ],
+    treasure: [
+      {p:.02, reward:{coins:800}, text:'冒险币×800'},
+      {p:.08, reward:{coins:400}, text:'冒险币×400'},
+      {p:.10, reward:{coins:320}, text:'冒险币×320'},
+      {p:.20, reward:{coins:240}, text:'冒险币×240'},
+      {p:.60, reward:{coins:120}, text:'冒险币×120'}
+    ],
+    chest: [
+      {p:.02, reward:{coins:3000}, text:'冒险币×3000'},
+      {p:.08, reward:{coins:2000}, text:'冒险币×2000'},
+      {p:.10, reward:{coins:1500}, text:'冒险币×1500'},
+      {p:.30, reward:{badges:300}, text:'神秘徽章×300'},
+      {p:.50, reward:{badges:100}, text:'神秘徽章×100'}
+    ],
+    bomb: [
+      {p:.10, reward:{legendShard:5}, text:'传说通用英雄信物×5'},
+      {p:.20, reward:{diamonds:10000}, text:'钻石×10000'},
+      {p:.05, reward:{coins:300}, text:'冒险币×300'},
+      {p:.20, reward:{coins:200}, text:'冒险币×200'},
+      {p:.45, reward:{coins:100}, text:'冒险币×100'}
+    ]
+  };
+
+  const POINT_REWARDS = [
+    [100,{coins:500},'累计100点：冒险币×500'],
+    [350,{coins:2000},'累计350点：冒险币×2000'],
+    [700,{badges:5000},'累计700点：神秘徽章×5000'],
+    [1600,{coins:10000},'累计1600点：冒险币×10000'],
+    [3500,{buildings:10},'累计3500点：晨曦岛建筑×10']
+  ];
+
+  const SHARK_REWARDS = [
+    [200,{coins:200,speedHours:3},'伤害200：冒险币×200、3小时通用加速'],
+    [1000,{coins:300,enhancePart:8},'伤害1000：冒险币×300、100点强化经验零件×8'],
+    [2000,{coins:500,diamonds:5000,decorCoins:100},'伤害2000：冒险币×500、钻石×5000、装扮币×100'],
+    [3000,{coins:800,legendShard:10,decorCoins:200},'伤害3000：冒险币×800、传说通用英雄信物×10、装扮币×200'],
+    [4000,{coins:1200,equipChest:30,decorCoins:300},'伤害4000：冒险币×1200、英雄装备幸运宝箱×30、装扮币×300'],
+    [5000,{coins:1500,nameplate:1,masteryStone:30},'伤害5000：冒险币×1500、铭牌装扮×1、专精能源石×30']
+  ];
+
+  function mulberry32(seed) {
+    let a=seed>>>0;
+    const random=function(){
+      a|=0; a=a+0x6D2B79F5|0;
+      let t=Math.imul(a^a>>>15,1|a);
+      t=t+Math.imul(t^t>>>7,61|t)^t;
+      return ((t^t>>>14)>>>0)/4294967296;
+    };
+    random.snapshot=()=>a;
+    return random;
+  }
+
+  function clampInt(value, min, max) {
+    const n = Number.parseInt(value, 10);
+    return Number.isFinite(n) ? Math.min(max, Math.max(min, n)) : min;
+  }
+
+  function fmt(n, digits=2) {
+    if (!Number.isFinite(n)) return '—';
+    if (Math.abs(n - Math.round(n)) < 1e-9) return Math.round(n).toLocaleString('zh-CN');
+    return n.toLocaleString('zh-CN', {maximumFractionDigits:digits, minimumFractionDigits:0});
+  }
+
+  function getPlan() {
+    const pass30 = document.getElementById('pass30').checked;
+    const pass128 = document.getElementById('pass128').checked;
+    let cost = (pass30 ? 30 : 0) + (pass128 ? 128 : 0);
+    let normal = 64 + (pass30 ? 34 : 0) + (pass128 ? 25 : 0);
+    let precise = (pass30 ? 1 : 0) + (pass128 ? 5 : 0);
+
+    document.querySelectorAll('.pack-count').forEach(input => {
+      const max = Number(input.max);
+      const count = clampInt(input.value, 0, max);
+      input.value = count;
+      cost += count * Number(input.dataset.price);
+      normal += count * Number(input.dataset.cards);
+    });
+    return {cost, normal, precise};
+  }
+
+  function updatePlanSummary() {
+    const p = getPlan();
+    document.getElementById('planCost').textContent = fmt(p.cost) + '元';
+    document.getElementById('planNormal').textContent = fmt(p.normal);
+    document.getElementById('planPrecise').textContent = fmt(p.precise);
+    document.getElementById('planExpectedPoints').textContent = fmt(p.normal * 3.5);
+  }
+
+  function createGame(plan, seed, opts={}) {
+    const rng = mulberry32(seed || 1);
+    const toolStates = {};
+    TOOL_INDICES.forEach(i => toolStates[i] = {level:1, exp:0});
+    return {
+      rng,
+      seed,
+      opts: {
+        log: Boolean(opts.log)
+      },
+      cost: plan.cost,
+      normalCards: plan.normal,
+      preciseCards: plan.precise,
+      pos: 0,
+      chestPos: Math.floor(rng() * BOARD.length),
+      points: 0,
+      sharkDamage: 0,
+      postSharkBonusCount: 0,
+      claimedPoints: new Set(),
+      claimedShark: new Set(),
+      resources: ZERO_RESOURCES(),
+      toolStates,
+      turns: 0,
+      chestsOpened: 0,
+      logs: []
+    };
+  }
+
+  function addResources(game, reward) {
+    for (const [k,v] of Object.entries(reward)) game.resources[k] = (game.resources[k] || 0) + v;
+  }
+
+  function sample(game, table) {
+    let r = game.rng();
+    let acc = 0;
+    for (const item of table) {
+      acc += item.p;
+      if (r < acc + 1e-12) {
+        addResources(game, item.reward);
+        return item.text;
+      }
+    }
+    const last = table[table.length - 1];
+    addResources(game, last.reward);
+    return last.text;
+  }
+
+  function log(game, text) {
+    if (!game.opts.log) return;
+    game.logs.unshift(text);
+    if (game.logs.length > 250) game.logs.length = 250;
+  }
+
+  function applyPointMilestones(game) {
+    for (const [threshold,reward,text] of POINT_REWARDS) {
+      if (game.points >= threshold && !game.claimedPoints.has(threshold)) {
+        game.claimedPoints.add(threshold);
+        addResources(game,reward);
+        log(game, '🏁 ' + text);
+      }
+    }
+  }
+
+  function addSharkDamage(game, amount, reason) {
+    game.sharkDamage += amount;
+    log(game, `🦈 ${reason}，鲨鱼伤害 +${amount}（累计${game.sharkDamage}）`);
+    for (const [threshold,reward,text] of SHARK_REWARDS) {
+      if (game.sharkDamage >= threshold && !game.claimedShark.has(threshold)) {
+        game.claimedShark.add(threshold);
+        addResources(game,reward);
+        log(game, '🎯 ' + text);
+      }
+    }
+    const newCount = Math.floor(Math.max(0, game.sharkDamage - 5000) / 300);
+    while (game.postSharkBonusCount < newCount) {
+      game.postSharkBonusCount++;
+      addResources(game,{diamonds:200,speedHours:2});
+      log(game, `♻️ 5000伤害后第${game.postSharkBonusCount}档：钻石×200、2小时通用加速`);
+    }
+  }
+
+  function triggerTool(game, index, source='踩中') {
+    const tile = BOARD[index];
+    const st = game.toolStates[index];
+    const results = [];
+    for (let i=0; i<st.level; i++) results.push(sample(game, REWARDS[tile.type]));
+    const oldLevel = st.level;
+    if (st.level < 5) {
+      st.exp += 1;
+      if (st.exp >= LEVEL_THRESHOLDS[st.level]) {
+        st.level += 1;
+        st.exp = 0;
+      }
+    }
+    const upgrade = st.level > oldLevel ? `，升级为${LEVEL_NAMES[st.level]}` : '';
+    log(game, `🎲 ${source}${index}号${tile.name}：${results.join('；')}${upgrade}`);
+  }
+
+  function pickStartToolIndices(game, count) {
+    // 单轮无放回：本轮内同一个具体道具格不会重复；本轮结束后自动恢复完整抽样池。
+    const pool = [...TOOL_INDICES];
+    const result = [];
+    for (let i=0; i<count && pool.length; i++) {
+      const j = Math.floor(game.rng() * pool.length);
+      result.push(pool.splice(j,1)[0]);
+    }
+    return result;
+  }
+
+  function triggerStart(game, count, kind) {
+    const picks = pickStartToolIndices(game, count);
+    log(game, `🏠 ${kind}：随机触发${count}个道具格 [${picks.join(', ')}]`);
+    picks.forEach(i => triggerTool(game,i,'起点抽中'));
+    addSharkDamage(game,100,kind + '投掷1枚炸弹');
+  }
+
+  function triggerTile(game, index) {
+    const tile = BOARD[index];
+    if (TOOL_TYPES.has(tile.type)) {
+      triggerTool(game,index);
+    } else if (tile.type === 'treasure') {
+      const text = sample(game,REWARDS.treasure);
+      log(game, `💰 踩中${index}号宝藏格：${text}`);
+    } else if (tile.type === 'bomb') {
+      const text = sample(game,REWARDS.bomb);
+      log(game, `💣 踩中${index}号炸弹格：${text}`);
+      addSharkDamage(game,200,'炸弹格攻击2次');
+    } else if (tile.type === 'teammate') {
+      addResources(game,{coins:100});
+      log(game, `🤝 踩中${tile.name}：自己获得冒险币×100；无队友模式不计额外赠送`);
+    }
+  }
+
+  function openChest(game) {
+    const old = game.chestPos;
+    const text = sample(game,REWARDS.chest);
+    game.chestsOpened++;
+
+    // 从除原位置外的其余25格中等概率刷新，保证不会原地刷新。
+    let next = Math.floor(game.rng() * (BOARD.length - 1));
+    if (next >= old) next += 1;
+    game.chestPos = next;
+
+    log(game, `🎁 开启${old}号格探险宝箱：${text}；宝箱刷新至${game.chestPos}号格（不会原地刷新）`);
+  }
+
+  function applyMove(game, steps, source) {
+    const old = game.pos;
+    const raw = old + steps;
+    const crossedStart = raw >= BOARD.length;
+    const land = raw % BOARD.length;
+    game.turns++;
+    game.points += steps;
+    applyPointMilestones(game);
+    game.pos = land;
+    log(game, `➡️ ${source}得到${steps}点：${old}号 → ${land}号${crossedStart ? '（经过起点区间）' : ''}`);
+
+    // 到达起点与路过起点互斥：恰好落在起点只结算3个奖励，不额外结算路过的2个奖励。
+    if (land === 0) {
+      if (crossedStart) triggerStart(game,3,'到达起点');
+    } else {
+      if (crossedStart) triggerStart(game,2,'路过起点');
+      triggerTile(game,land);
+    }
+    if (game.chestPos === land) openChest(game);
+  }
+
+  function forwardDistance(from,to) {
+    return (to - from + BOARD.length) % BOARD.length;
+  }
+
+  function choosePreciseStep(game, strategy) {
+    const candidates = [1,2,3,4,5,6].map(step => {
+      const pos = (game.pos + step) % BOARD.length;
+      const tile = BOARD[pos];
+      const chest = pos === game.chestPos;
+      const toolLevel = TOOL_TYPES.has(tile.type) ? game.toolStates[pos].level : 0;
+      return {step,pos,tile,chest,toolLevel};
+    });
+    if (strategy === 'six') return 6;
+    if (strategy === 'random') return 1 + Math.floor(game.rng()*6);
+
+    function firstByType(type) { return candidates.find(c => c.tile.type === type); }
+    const chest = candidates.find(c => c.chest);
+    const bomb = firstByType('bomb');
+    const fragment = firstByType('fragment');
+    const treasure = firstByType('treasure');
+
+    if (strategy === 'chest') return (chest || bomb || fragment || treasure || candidates[5]).step;
+    if (strategy === 'bomb') return (bomb || chest || treasure || fragment || candidates[5]).step;
+    if (strategy === 'resource') {
+      if (chest) return chest.step;
+      if (fragment) return fragment.step;
+      const ranked = [...candidates].sort((a,b) => {
+        const score = c => {
+          if (c.tile.type === 'bomb') return 85;
+          if (c.tile.type === 'treasure') return 60;
+          if (TOOL_TYPES.has(c.tile.type)) return 30 + c.toolLevel * 10 + (c.tile.type === 'equipment' ? 5 : 0);
+          if (c.tile.type === 'teammate') return 25;
+          if (c.tile.type === 'start') return 75;
+          return 0;
+        };
+        return score(b)-score(a) || b.step-a.step;
+      });
+      return ranked[0].step;
+    }
+    return 6;
+  }
+
+  let game = null;
+
+  function newInteractiveGame() {
+    const plan = getPlan();
+    const seed = clampInt(document.getElementById('seedInput').value, 1, 2147483647);
+    game = createGame(plan,seed,{log:true});
+    log(game, `🆕 新游戏：氪金${plan.cost}元，普通卡${plan.normal}张，精准卡${plan.precise}张，宝箱初始在${game.chestPos}号格`);
+    renderAll();
+  }
+
+  function playNormal(count) {
+    if (!game) return;
+    const n = Math.min(count, game.normalCards);
+    for (let i=0; i<n; i++) {
+      game.normalCards--;
+      const step = 1 + Math.floor(game.rng()*6);
+      applyMove(game,step,'普通行动卡');
+    }
+    renderAll();
+  }
+
+  function playPrecise(step) {
+    if (!game || game.preciseCards <= 0) return;
+    game.preciseCards--;
+    applyMove(game,step,`精准行动卡（指定${step}点）`);
+    renderAll();
+  }
+
+  function autoUseNormal() {
+    if (!game) return;
+    while (game.normalCards > 0) {
+      game.normalCards--;
+      applyMove(game,1 + Math.floor(game.rng()*6),'普通行动卡');
+    }
+    log(game,'✅ 已自动用完全部普通行动卡');
+    renderAll();
+  }
+
+  function autoUseAll() {
+    if (!game) return;
+    autoUseNormal();
+    const strategy = document.getElementById('preciseStrategy').value;
+    while (game.preciseCards > 0) {
+      game.preciseCards--;
+      const step = choosePreciseStep(game,strategy);
+      applyMove(game,step,`精准行动卡（策略${strategy}，指定${step}点）`);
+    }
+    log(game,'✅ 已自动用完全部行动卡');
+    renderAll();
+  }
+
+  const boardPositions = (() => {
+    const pos = [];
+    for (let c=1;c<=9;c++) pos.push([1,c]);
+    for (let r=2;r<=6;r++) pos.push([r,9]);
+    for (let c=8;c>=1;c--) pos.push([6,c]);
+    for (let r=5;r>=2;r--) pos.push([r,1]);
+    return pos;
+  })();
+
+  function renderBoard() {
+    const el = document.getElementById('board');
+    el.innerHTML = '';
+    BOARD.forEach(tile => {
+      const [r,c] = boardPositions[tile.index];
+      const div = document.createElement('div');
+      div.className = `tile type-${tile.type}`;
+      div.style.gridRow = r;
+      div.style.gridColumn = c;
+      if (game && game.pos === tile.index) div.classList.add('current');
+      if (game && game.chestPos === tile.index) div.classList.add('has-chest');
+      let meta = '';
+      if (game && TOOL_TYPES.has(tile.type)) {
+        const st = game.toolStates[tile.index];
+        div.classList.add(`level-${st.level}`);
+        meta = st.level < 5 ? `${LEVEL_NAMES[st.level]}｜${st.exp}/${LEVEL_THRESHOLDS[st.level]}` : '黄色｜满级';
+      } else if (tile.type === 'treasure') meta = '单次期望200币';
+      else if (tile.type === 'bomb') meta = '200伤害';
+      else if (tile.type === 'teammate') meta = '自己+100币';
+      else if (tile.type === 'start') meta = '路过2格 / 到达3格';
+      div.innerHTML = `<span class="idx">#${tile.index}</span><span class="name">${tile.name}</span><span class="meta">${meta}</span>${game && game.pos===tile.index ? '<span class="player">我</span>' : ''}`;
+      el.appendChild(div);
+    });
+  }
+
+  function renderResources() {
+    const el = document.getElementById('resourceList');
+    el.innerHTML = Object.entries(RESOURCE_LABELS).map(([k,label]) =>
+      `<div class="resource-item"><span>${label}</span><b>${fmt(game.resources[k])}</b></div>`
+    ).join('');
+  }
+
+  function renderLog() {
+    const el = document.getElementById('gameLog');
+    el.innerHTML = game.logs.length ? game.logs.map(x => `<div class="log-entry">${x}</div>`).join('') : '<div class="log-entry">暂无记录</div>';
+  }
+
+  function renderAll() {
+    if (!game) return;
+    renderBoard();
+    renderResources();
+    renderLog();
+    document.getElementById('currentPosition').textContent = `${game.pos} ${BOARD[game.pos].name}`;
+    document.getElementById('normalLeft').textContent = fmt(game.normalCards);
+    document.getElementById('preciseLeft').textContent = fmt(game.preciseCards);
+    document.getElementById('chestPosition').textContent = `${game.chestPos}号 ${BOARD[game.chestPos].name}`;
+    document.getElementById('pointsTotal').textContent = fmt(game.points);
+    document.getElementById('sharkDamage').textContent = fmt(game.sharkDamage);
+    document.getElementById('coinTotal').textContent = fmt(game.resources.coins);
+    document.getElementById('coinUnitPrice').textContent = game.resources.coins > 0 ? `${fmt(game.cost / game.resources.coins,4)}元/币` : '—';
+    document.getElementById('chestsOpened').textContent = fmt(game.chestsOpened);
+    document.getElementById('turnCount').textContent = fmt(game.turns);
+    document.getElementById('normalOnce').disabled = game.normalCards <= 0;
+    document.getElementById('normalFive').disabled = game.normalCards <= 0;
+    document.getElementById('autoNormal').disabled = game.normalCards <= 0;
+    document.getElementById('autoAll').disabled = game.normalCards + game.preciseCards <= 0;
+    document.querySelectorAll('#preciseButtons button').forEach(b => b.disabled = game.preciseCards <= 0);
+  }
+
+  async function runMonteCarlo() {
+    const runs = clampInt(document.getElementById('mcRuns').value,10,20000);
+    const seed = clampInt(document.getElementById('mcSeed').value,1,2147483647);
+    const plan = getPlan();
+    const strategy = document.getElementById('mcStrategy').value;
+    const sums = ZERO_RESOURCES();
+    let pointSum=0, damageSum=0, chestSum=0;
+    const coinSamples = [];
+    const status = document.getElementById('mcStatus');
+    const progress = document.getElementById('mcProgress');
+    const btn = document.getElementById('runMonteCarlo');
+    btn.disabled = true;
+    status.textContent = `运行中：0 / ${runs}`;
+    progress.style.width = '0%';
+
+    const baseRng = mulberry32(seed);
+    let done = 0;
+    const chunk = Math.max(1, Math.floor(15000 / Math.max(1,plan.normal + plan.precise)));
+
+    while (done < runs) {
+      const end = Math.min(runs, done + chunk);
+      for (; done<end; done++) {
+        const runSeed = Math.floor(baseRng() * 2147483647) + 1;
+        const g = createGame(plan,runSeed,{log:false});
+        while (g.normalCards > 0) {
+          g.normalCards--;
+          applyMove(g,1 + Math.floor(g.rng()*6),'普通');
+        }
+        while (g.preciseCards > 0) {
+          g.preciseCards--;
+          applyMove(g,choosePreciseStep(g,strategy),'精准');
+        }
+        Object.keys(sums).forEach(k => sums[k] += g.resources[k]);
+        pointSum += g.points;
+        damageSum += g.sharkDamage;
+        chestSum += g.chestsOpened;
+        coinSamples.push(g.resources.coins);
+      }
+      status.textContent = `运行中：${done} / ${runs}`;
+      progress.style.width = `${done/runs*100}%`;
+      await new Promise(resolve => setTimeout(resolve,0));
+    }
+
+    coinSamples.sort((a,b)=>a-b);
+    const pct = p => coinSamples[Math.min(coinSamples.length-1, Math.floor((coinSamples.length-1)*p))];
+    const avgCoins = sums.coins / runs;
+    const unit = avgCoins > 0 ? plan.cost / avgCoins : NaN;
+    const rows = Object.entries(RESOURCE_LABELS).map(([k,label]) =>
+      `<tr><td>${label}</td><td>${fmt(sums[k]/runs,3)}</td></tr>`
+    ).join('');
+    document.getElementById('mcResult').innerHTML = `
+      <div class="stat-cards">
+        <div class="stat"><div class="k">平均冒险币</div><div class="v">${fmt(avgCoins,2)}</div></div>
+        <div class="stat"><div class="k">期望冒险币单价</div><div class="v">${Number.isFinite(unit) ? fmt(unit,4)+'元/币' : '—'}</div></div>
+        <div class="stat"><div class="k">平均累计点数</div><div class="v">${fmt(pointSum/runs,2)}</div></div>
+        <div class="stat"><div class="k">平均鲨鱼伤害</div><div class="v">${fmt(damageSum/runs,2)}</div></div>
+        <div class="stat"><div class="k">平均开启宝箱</div><div class="v">${fmt(chestSum/runs,3)}</div></div>
+        <div class="stat"><div class="k">冒险币P10 / P50 / P90</div><div class="v" style="font-size:15px;">${fmt(pct(.1))} / ${fmt(pct(.5))} / ${fmt(pct(.9))}</div></div>
+      </div>
+      <table class="result-table"><thead><tr><th>奖励</th><th>单局平均</th></tr></thead><tbody>${rows}</tbody></table>
+      <div class="note" style="margin-top:10px;">批量模拟默认先用完全部普通卡，再按所选策略使用精准卡。结果为随机模拟估计，不是解析解。</div>`;
+    status.textContent = `完成：${runs}局`;
+    progress.style.width = '100%';
+    btn.disabled = false;
+  }
+
+  document.querySelectorAll('.pack-count, #pass30, #pass128').forEach(el => el.addEventListener('input',updatePlanSummary));
+  document.getElementById('zeroPurchase').addEventListener('click',() => {
+    document.getElementById('pass30').checked=false; document.getElementById('pass128').checked=false;
+    document.querySelectorAll('.pack-count').forEach(x=>x.value=0); updatePlanSummary();
+  });
+  document.getElementById('dailyOnePurchase').addEventListener('click',() => {
+    document.querySelectorAll('.pack-count').forEach(x=>x.value = x.id==='pack648' ? 7 : 7); updatePlanSummary();
+  });
+  document.getElementById('maxPurchase').addEventListener('click',() => {
+    document.getElementById('pass30').checked=true; document.getElementById('pass128').checked=true;
+    document.querySelectorAll('.pack-count').forEach(x=>x.value=x.max); updatePlanSummary();
+  });
+  document.getElementById('newGame').addEventListener('click',newInteractiveGame);
+  document.getElementById('normalOnce').addEventListener('click',()=>playNormal(1));
+  document.getElementById('normalFive').addEventListener('click',()=>playNormal(5));
+  document.getElementById('autoNormal').addEventListener('click',autoUseNormal);
+  document.getElementById('autoAll').addEventListener('click',autoUseAll);
+  document.querySelectorAll('#preciseButtons button').forEach(btn => btn.addEventListener('click',()=>playPrecise(Number(btn.dataset.step))));
+  document.getElementById('clearLog').addEventListener('click',()=>{ if(game){game.logs=[];renderLog();} });
+  document.getElementById('runMonteCarlo').addEventListener('click',runMonteCarlo);
+
+  updatePlanSummary();
+  const restored=window.ToolProgress?.get('model');
+  if(restored?.game && Number.isFinite(restored.rngState) && Array.isArray(restored.game.claimedPoints)){
+    game={...restored.game,rng:mulberry32(restored.rngState),claimedPoints:new Set(restored.game.claimedPoints),claimedShark:new Set(restored.game.claimedShark)};
+    renderAll();
+  }else newInteractiveGame();
+  window.ToolProgress?.register(()=>({game:game?{...game,rng:undefined,claimedPoints:[...game.claimedPoints],claimedShark:[...game.claimedShark]}:null,rngState:game?.rng.snapshot()}));
+})();
+</script>
+</body>
+</html>

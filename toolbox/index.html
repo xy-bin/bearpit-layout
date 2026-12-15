@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<meta name="theme-color" content="#0a141e" />
+<title>无尽冬日小工具 · 永誓盟工具站</title>
+<link rel="stylesheet" href="styles.css?v=20261216a" />
+<link rel="stylesheet" href="../shared/topbar.css?v=20261128a" />
+<link rel="stylesheet" href="../shared/theme.css?v=20261204c" />
+<script src="../shared/theme.js?v=20261204c"></script>
+<script src="data.js?v=20261216a"></script>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="brand">
+    <div class="logo">🧰</div>
+    <div class="brand-text">
+      <h1>无尽冬日小工具</h1>
+      <div class="stats" id="stats">战斗推演与活动助手，选一个工具开始使用</div>
+    </div>
+  </div>
+  <div class="actions compact">
+    <div class="action-group">
+      <a class="btn ghost" href="../index.html" style="text-decoration:none">🏠 返回首页</a>
+    </div>
+  </div>
+</header>
+
+<main class="page">
+  <section class="card search-card">
+    <div class="search-box">
+      <span class="search-icon">🔍</span>
+      <input id="inSearch" class="search-input" type="search" autocomplete="off"
+             placeholder="搜索工具名称、介绍或分类，如：兵比、双星、灵敏度" aria-label="搜索工具" />
+      <button class="btn ghost clear-btn" id="btnClear" type="button" hidden>✕ 清空</button>
+    </div>
+    <div class="search-meta">
+      <span id="resultInfo"></span>
+      <span class="search-tip">多个关键词用空格分隔（需同时命中）· 结果实时更新</span>
+    </div>
+    <div class="filters" id="filters"></div>
+  </section>
+
+  <section class="tool-grid" id="toolGrid"></section>
+  <div class="empty-state" id="emptyState" hidden>
+    <div class="empty-icon">🔎</div>
+    <div class="empty-title">没有找到相关工具</div>
+    <div class="empty-sub">试试更短的关键词，或切换分类。</div>
+  </div>
+</main>
+
+<footer class="footer">
+  <a class="btn ghost" href="../index.html">← 返回永誓盟工具站</a>
+</footer>
+
+<script src="app.js?v=20261216a"></script>
+</body>
+</html>
