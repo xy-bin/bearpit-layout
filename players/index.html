@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<meta name="theme-color" content="#0a141e" />
+<title>玩家查询 · 永誓盟工具站</title>
+<link rel="stylesheet" href="styles.css?v=20261216a" />
+<link rel="stylesheet" href="../shared/topbar.css?v=20261128a" />
+<link rel="stylesheet" href="../shared/theme.css?v=20261204c" />
+<script src="../shared/theme.js?v=20261204c"></script>
+<script src="data.js?v=20261216a"></script>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="brand">
+    <div class="logo">查</div>
+    <div class="brand-text">
+      <h1>玩家查询</h1>
+      <div class="stats" id="stats"></div>
+    </div>
+  </div>
+  <div class="actions compact">
+    <div class="action-group">
+      <a class="btn ghost" href="../index.html" style="text-decoration:none">🏠 返回首页</a>
+    </div>
+  </div>
+</header>
+
+<main class="page">
+
+  <section class="card search-card">
+    <div class="search-box">
+      <span class="search-icon">🔍</span>
+      <input id="inQuery" class="search-input" type="search" autocomplete="off"
+             placeholder="输入玩家ID 或游戏昵称，支持旧昵称 / 移民名单名字" aria-label="玩家ID或昵称" />
+      <button class="btn ghost clear-btn" id="btnClear" type="button" hidden>清空</button>
+    </div>
+    <div class="search-meta">
+      <span id="metaInfo"></span>
+      <span class="search-tip">多个关键词用空格分隔（需同时命中）· 结果实时更新</span>
+    </div>
+  </section>
+
+  <section class="result-head">
+    <div id="resultSummary" class="result-summary">输入关键词开始查询</div>
+    <div id="resultCount" class="result-count"></div>
+  </section>
+
+  <section id="resultList" class="result-list"></section>
+
+  <div id="emptyState" class="empty-state">
+    <div class="empty-icon">🗂️</div>
+    <div class="empty-title">王国3817 玩家清单</div>
+    <div class="empty-desc">支持通过 <b>玩家ID</b> 或 <b>游戏昵称</b> 查询；备注中记录的旧昵称、移民名单名字同样可搜。</div>
+  </div>
+
+</main>
+
+<footer class="footer">
+  <span>王国3817 · 玩家清单查询 · 数据来自腾讯文档「王国3817_人员清单」</span>
+  <span><a href="../index.html" style="color:inherit;text-decoration:none">← 永誓盟工具站</a></span>
+</footer>
+
+<script src="app.js?v=20261216a"></script>
+</body>
+</html>
