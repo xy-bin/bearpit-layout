@@ -23,9 +23,15 @@
     </view>
   </view>
 
-  <view class="empty-state" wx:else>
+  <view class="empty-state" wx:elif="{{keyword}}">
     <text class="empty-icon">🔍</text>
     <text class="empty-title">没有找到玩家</text>
     <text class="empty-desc">试试昵称片段、ID 或旧昵称</text>
+  </view>
+
+  <view class="empty-state" wx:else>
+    <text class="empty-icon">⌨️</text>
+    <text class="empty-title">输入关键词开始查询</text>
+    <text class="empty-desc">支持 ID / 昵称 / 旧昵称 / 备注</text>
   </view>
 </view>

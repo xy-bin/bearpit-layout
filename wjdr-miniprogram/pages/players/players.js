@@ -20,35 +20,28 @@ Page({
   data: {
     keyword: '',
     results: [],
-    resultText: '',
+    resultText: '输入关键词开始查询',
     meta: DATA.meta
-  },
-
-  onLoad: function () {
-    this.setData({
-      results: DATA.list,
-      resultText: '共 ' + DATA.list.length + ' 条记录'
-    });
   },
 
   onInput: function (event) {
     const value = event.detail.value;
     const trimmed = value.trim().toLowerCase();
     const keywords = trimmed ? trimmed.split(/\s+/) : [];
-    const list = keywords.length ? DATA.list.filter(function (p) { return matches(p, keywords); }) : DATA.list;
+    if (!keywords.length) {
+      this.setData({ keyword: value, results: [], resultText: '输入关键词开始查询' });
+      return;
+    }
+    const list = DATA.list.filter(function (p) { return matches(p, keywords); });
     this.setData({
       keyword: value,
       results: list,
-      resultText: keywords.length ? '命中 ' + list.length + ' 条' : '共 ' + list.length + ' 条记录'
+      resultText: '命中 ' + list.length + ' 条'
     });
   },
 
   clearKeyword: function () {
-    this.setData({
-      keyword: '',
-      results: DATA.list,
-      resultText: '共 ' + DATA.list.length + ' 条记录'
-    });
+    this.setData({ keyword: '', results: [], resultText: '输入关键词开始查询' });
   },
 
   copyId: function (event) {

@@ -4,10 +4,7 @@ try {
 
 App({
   globalData: {
-    appName: '永誓盟 · 工具站',
-    originalSite: 'https://wjdr.xybin.top/',
-    toolboxUrl: 'https://wjdr.xybin.top/toolbox/index.html',
-    playersUrl: 'https://wjdr.xybin.top/players/index.html'
+    appName: '永誓盟 · 工具站'
   },
   onLaunch() {
     try {
