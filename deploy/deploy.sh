@@ -1,17 +1,22 @@
 #!/usr/bin/env bash
-# 服务器上执行：拉取最新代码 + 重启 API 服务
-# 由 GitHub Actions 通过 SSH 调用，也可手动运行：bash /var/www/wjdr/deploy/deploy.sh
+# 服务器上执行：拉取最新代码 + 安装依赖 + 重启 API 服务
+# 宝塔面板环境（PM2 管理器），可手动运行：bash /www/wwwroot/wjdr/deploy/deploy.sh
 set -e
 
-SITE_DIR=/var/www/wjdr
+SITE_DIR=/www/wwwroot/wjdr
 cd "$SITE_DIR"
 
 echo "[$(date '+%F %T')] 开始部署"
 git fetch origin main
 git reset --hard origin/main
 
-# 后端零依赖，无需 npm install；重启即可加载新代码
-sudo systemctl restart wjdr
-sudo systemctl is-active --quiet wjdr && echo "wjdr 服务已重启 ✓"
+# 后端依赖 mysql2：仅当 node_modules 不存在时安装（避免每次拉取都装）
+if [ ! -d "$SITE_DIR/deploy/node_modules/mysql2" ]; then
+  echo "安装后端依赖..."
+  cd "$SITE_DIR/deploy"
+  npm install --omit=dev --no-audit --no-fund
+  cd "$SITE_DIR"
+fi
 
+pm2 restart wjdr || pm2 start "$SITE_DIR/deploy/server.js" --name wjdr
 echo "[$(date '+%F %T')] 部署完成"

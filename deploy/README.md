@@ -1,8 +1,8 @@
 # WJDR 工具站迁移到自有服务器
 
 目标环境：Ubuntu/Debian，大陆已备案域名 `wjdr.xybin.top`，需要 git push 自动部署。
-架构：Nginx 托管静态文件 + Node 服务跑 `/api` + JSON 文件替代 Cloudflare KV。
-后端**零第三方依赖**（只用 Node 内置模块），服务器上无需 `npm install`，避免原生模块编译问题。
+架构：Nginx 托管静态文件 + Node 服务跑 `/api` + **MySQL** 替代 Cloudflare KV。
+后端依赖一个纯 JS 包 `mysql2`（无需编译，不会踩原生模块编译坑），安装见 2.4。
 
 ---
 
@@ -36,11 +36,12 @@ node deploy/export-kv.js
 
 ```bash
 sudo apt update
-sudo apt install -y nginx git certbot python3-certbot-nginx curl
+sudo apt install -y nginx git certbot python3-certbot-nginx curl mysql-server
 node -v     # 必须 >= 20（用到内置 fetch / AbortSignal.timeout）；若低于 20，按 2.2 升级
+npm -v      # 安装 mysql2 依赖需要 npm
 ```
 
-> 后端零依赖，所以**不需要装 npm 和编译工具**，这比原生模块方案省事很多。
+> 若用宝塔面板，MySQL 可在面板「数据库」里一键创建，无需命令行装 mysql-server。
 
 ### 2.2 如果未装 Node 或版本低于 20（Ubuntu 22.04 默认源版本偏低）
 
@@ -61,20 +62,37 @@ git clone https://github.com/xy-bin/bearpit-layout.git .
 
 （私有仓库需用个人访问令牌：clone 时用户名填 GitHub 用户名、密码填 token。）
 
-### 2.4 导入数据
+### 2.4 创建 MySQL 数据库 + 导入数据
 
-把本机导出的 `kv-backup.json` 上传到服务器 `deploy/` 目录（用 scp 或宝塔文件管理）：
+**先建库和账号**（宝塔面板更简单：数据库 → 添加数据库，库名 `wjdr`、用户名 `wjdr`、密码自定义，记下密码）：
 
+命令行方式：
+```bash
+sudo mysql -e "CREATE DATABASE IF NOT EXISTS wjdr CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci; CREATE USER IF NOT EXISTS 'wjdr'@'127.0.0.1' IDENTIFIED BY '换成你的密码'; GRANT ALL PRIVILEGES ON wjdr.* TO 'wjdr'@'127.0.0.1'; FLUSH PRIVILEGES;"
+```
+
+**安装后端依赖**（`mysql2` 是纯 JS 包，无需编译）：
+```bash
+cd /var/www/wjdr/deploy
+npm install --omit=dev --no-audit --no-fund
+```
+
+**设置数据库连接密码**（用环境变量，写进 systemd 服务或 PM2 环境变量）：
+```bash
+# 连接参数默认值：HOST=127.0.0.1 PORT=3306 USER=wjdr DATABASE=wjdr
+# 只需提供密码，见 2.5 的 service 文件 Environment=MYSQL_PASSWORD=xxx
+```
+
+把本机导出的 `kv-backup.json` 上传到服务器 `deploy/` 目录：
 ```bash
 # 在本机执行，IP 换成你的服务器
 scp deploy/kv-backup.json root@你的服务器IP:/var/www/wjdr/deploy/
 ```
 
-导入到 SQLite：
-
+导入到 MySQL（表会自动创建，也可用 `schema.sql` 手动建）：
 ```bash
 cd /var/www/wjdr/deploy
-node import-kv.js
+MYSQL_PASSWORD='你的密码' node import-kv.js
 # 看到「已导入 N 条」即成功
 ```
 
@@ -82,7 +100,7 @@ node import-kv.js
 
 ```bash
 sudo cp /var/www/wjdr/deploy/wjdr.service /etc/systemd/system/wjdr.service
-# 若你的站点路径不是 /var/www/wjdr，先编辑 service 文件里的路径
+# 先编辑 service 文件：确认站点路径正确，并把 MYSQL_PASSWORD 改成你建库时的密码
 sudo systemctl daemon-reload
 sudo systemctl enable --now wjdr
 sudo systemctl status wjdr      # 应显示 active (running)
@@ -171,7 +189,7 @@ www-data ALL=(ALL) NOPASSWD: /bin/systemctl restart wjdr
 ## 迁移后核对清单
 
 - [ ] `https://wjdr.xybin.top` 打开首页正常
-- [ ] 联盟数据/接龙数据在（KV 导入成功）
+- [ ] 联盟数据/接龙数据在（MySQL 导入成功）
 - [ ] 管理员口令可解锁、能发布数据
 - [ ] 活动日历能加载（服务端代理 wjgl.store）
 - [ ] 小程序日历/攻略图能加载（域名未变则自动可用）
@@ -189,9 +207,13 @@ node -e "console.log(require('crypto').createHash('sha256').update('wbs1:你的�
 
 **日历数据不更新**：服务端会缓存 6 小时，且上游 wjgl.store 不可用时回退旧数据。手动清缓存：
 ```bash
-node -e "const f='/var/www/wjdr/deploy/data/kv.json';const s=require(f);for(const k of Object.keys(s))if(k.startsWith('cal:'))delete s[k];require('fs').writeFileSync(f,JSON.stringify(s));"
+mysql -h127.0.0.1 -uwjdr -p wjdr -e "DELETE FROM kv WHERE k LIKE 'cal:%';"
 ```
 
 **新旧并行过渡**：可以先把新站跑在另一个域名/端口验证，确认无误再把主域名解析切过来；切换前注意 Cloudflare 那边的 DNS 代理要关掉（灰云）才能让域名指向你的服务器 IP。
 
-**数据备份**：数据就一个文件 `deploy/data/kv.json`，定期 `cp` 或加 cron 即可。注意自动部署用的是 `git reset --hard`，只影响 git 跟踪的文件，`data/` 已被 `.gitignore` 排除，不会被覆盖。
+**数据备份**：数据在 MySQL 的 `wjdr` 库 `kv` 表，定期用 mysqldump 备份即可：
+```bash
+mysqldump -h127.0.0.1 -uwjdr -p wjdr kv > kv-backup-$(date +%F).sql
+```
+注意自动部署用的是 `git reset --hard`，只影响 git 跟踪的文件，MySQL 数据在数据库里不受影响；`kv-backup.json` 已被 `.gitignore` 排除，不会被覆盖。

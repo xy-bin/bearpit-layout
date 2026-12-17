@@ -8,7 +8,11 @@ User=www-data
 Group=www-data
 WorkingDirectory=/var/www/wjdr/deploy
 Environment=PORT=8787
-Environment=DATA_FILE=/var/www/wjdr/deploy/data/kv.json
+Environment=MYSQL_HOST=127.0.0.1
+Environment=MYSQL_PORT=3306
+Environment=MYSQL_USER=wjdr
+Environment=MYSQL_DATABASE=wjdr
+Environment=MYSQL_PASSWORD=请替换为你建库时设置的密码
 ExecStart=/usr/bin/node server.js
 Restart=always
 RestartSec=3

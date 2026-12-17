@@ -1,13 +1,22 @@
-/* 把 kv-backup.json 导入到本地 JSON 数据库（在服务器上运行，零依赖）
-     cd deploy && node import-kv.js
-   数据写入 data/kv.json，与 server.js 使用的文件一致。 */
+/* 把 kv-backup.json 导入 MySQL（在服务器上运行）
+     cd /www/wwwroot/wjdr/deploy && node import-kv.js
+   连接参数与 server.js 相同（MYSQL_HOST/PORT/USER/PASSWORD/DATABASE 环境变量）。
+   重复导入会覆盖同名字段，可安全重跑。 */
 'use strict';
 
 const fs = require('fs');
 const path = require('path');
+const mysql = require('mysql2/promise');
 
-const DATA_FILE = process.env.DATA_FILE || path.join(__dirname, 'data', 'kv.json');
 const BACKUP = path.join(__dirname, 'kv-backup.json');
+const CFG = {
+  host: process.env.MYSQL_HOST || '127.0.0.1',
+  port: Number(process.env.MYSQL_PORT) || 3306,
+  user: process.env.MYSQL_USER || 'wjdr',
+  password: process.env.MYSQL_PASSWORD || '',
+  database: process.env.MYSQL_DATABASE || 'wjdr',
+  charset: 'utf8mb4'
+};
 
 if (!fs.existsSync(BACKUP)) {
   console.error('找不到', BACKUP, '—— 请先把本机导出的 kv-backup.json 传上来。');
@@ -15,24 +24,36 @@ if (!fs.existsSync(BACKUP)) {
 }
 const records = JSON.parse(fs.readFileSync(BACKUP, 'utf8'));
 
-let store = {};
-try { if (fs.existsSync(DATA_FILE)) store = JSON.parse(fs.readFileSync(DATA_FILE, 'utf8')); }
-catch (e) { console.error('现有数据库读取失败，将重建:', e.message); }
-
-const now = Date.now();
-let n = 0;
-for (const r of records) {
-  if (typeof r.k !== 'string' || typeof r.v !== 'string') continue;
-  store[r.k] = {
-    v: r.v,
-    expires_at: r.k.startsWith('cal:') ? now + 6 * 3600 * 1000 : null
-  };
-  n++;
-}
-
-fs.mkdirSync(path.dirname(DATA_FILE), { recursive: true });
-const tmp = DATA_FILE + '.tmp';
-fs.writeFileSync(tmp, JSON.stringify(store));
-fs.renameSync(tmp, DATA_FILE);
-console.log('已导入', n, '条到', DATA_FILE);
-console.log('库内 key 总数:', Object.keys(store).length);
+(async () => {
+  const conn = await mysql.createConnection(CFG);
+  try {
+    await conn.execute(
+      'CREATE TABLE IF NOT EXISTS kv (' +
+      ' k VARCHAR(191) NOT NULL PRIMARY KEY,' +
+      ' v LONGTEXT NOT NULL,' +
+      ' expires_at BIGINT DEFAULT NULL,' +
+      ' updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP' +
+      ') ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci'
+    );
+    const sql =
+      'INSERT INTO kv (k, v, expires_at) VALUES (?, ?, ?) ' +
+      'ON DUPLICATE KEY UPDATE v = VALUES(v), expires_at = VALUES(expires_at)';
+    const now = Date.now();
+    let n = 0;
+    for (const r of records) {
+      if (typeof r.k !== 'string' || typeof r.v !== 'string') continue;
+      const expires = r.k.startsWith('cal:') ? now + 6 * 3600 * 1000 : null;
+      await conn.execute(sql, [r.k, r.v, expires]);
+      n++;
+    }
+    const [rows] = await conn.query('SELECT COUNT(*) AS c FROM kv');
+    console.log('已导入', n, '条到 MySQL（库:', CFG.database + '）');
+    console.log('库内 key 总数:', rows[0].c);
+    console.log('下一步：启动 API 服务（pm2 start server.js --name wjdr）');
+  } finally {
+    await conn.end();
+  }
+})().catch(e => {
+  console.error('导入失败:', e.message);
+  process.exit(1);
+});

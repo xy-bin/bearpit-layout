@@ -1,11 +1,15 @@
 {
   "name": "wjdr-api-server",
-  "version": "1.0.0",
+  "version": "2.0.0",
   "private": true,
-  "description": "WJDR 工具站后端 API（替代 Cloudflare Worker），零第三方依赖",
+  "description": "WJDR 工具站后端 API（替代 Cloudflare Worker），MySQL 存储",
   "main": "server.js",
   "scripts": {
-    "start": "node server.js"
+    "start": "node server.js",
+    "import": "node import-kv.js"
+  },
+  "dependencies": {
+    "mysql2": "^3.11.0"
   },
   "engines": {
     "node": ">=20"
