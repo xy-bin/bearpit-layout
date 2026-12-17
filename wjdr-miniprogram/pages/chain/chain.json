@@ -1,4 +1,6 @@
 {
-  "navigationBarTitleText": "接龙（本地）",
+  "navigationBarTitleText": "接龙",
+  "enablePullDownRefresh": true,
+  "backgroundTextStyle": "dark",
   "usingComponents": {}
 }

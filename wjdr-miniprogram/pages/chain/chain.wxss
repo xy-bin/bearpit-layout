@@ -1,51 +1,224 @@
-.content-label {
-  margin-top: 22rpx;
+.page {
+  padding: 20rpx 24rpx 60rpx;
 }
 
-.button-row {
-  margin-top: 24rpx;
+/* 活动切换 */
+.act-bar {
+  margin-bottom: 20rpx;
 }
-
-.note {
-  display: block;
-  margin-top: 16rpx;
+.act-scroll {
+  width: 100%;
+  white-space: nowrap;
 }
-
-.chain-list {
-  margin-top: 24rpx;
+.act-tabs {
+  display: inline-flex;
+  gap: 14rpx;
 }
-
-.chain-card {
-  box-sizing: border-box;
-  margin-bottom: 16rpx;
-  padding: 24rpx;
-  border: 2rpx solid #dfe8f0;
-  border-radius: 18rpx;
-  background: #ffffff;
+.act-tab {
+  display: inline-block;
+  padding: 14rpx 26rpx;
+  border-radius: 999rpx;
+  background: #eef2f7;
+  color: #4d6378;
+  font-size: 26rpx;
+  font-weight: 600;
 }
-
-.chain-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
+.act-tab.active {
+  background: #2b6cb0;
+  color: #ffffff;
 }
-
-.chain-title {
-  flex: 1;
-  font-size: 29rpx;
+.act-single {
+  padding: 16rpx 24rpx;
+  border-radius: 14rpx;
+  background: #e8f1fb;
+  color: #2b4a6b;
+  font-size: 28rpx;
   font-weight: 700;
 }
+.act-empty {
+  padding: 16rpx 0;
+  color: #8a99a8;
+  font-size: 26rpx;
+}
 
-.chain-delete {
-  padding-left: 20rpx;
+.panel {
+  box-sizing: border-box;
+  margin-bottom: 20rpx;
+  padding: 24rpx;
+  border-radius: 18rpx;
+  background: #ffffff;
+  border: 2rpx solid #e6edf5;
+}
+
+/* 信息面板 */
+.info-title {
+  font-size: 32rpx;
+  font-weight: 700;
+  color: #1a2b3c;
+}
+.notice-row {
+  display: flex;
+  align-items: flex-start;
+  margin-top: 14rpx;
+  padding: 16rpx;
+  border-radius: 12rpx;
+  background: #f5f8fc;
+}
+.notice-text {
+  flex: 1;
+  color: #4d6378;
+  font-size: 24rpx;
+  line-height: 1.6;
+}
+.notice-copy {
+  margin-left: 16rpx;
+  color: #2b6cb0;
+  font-size: 24rpx;
+  flex-shrink: 0;
+}
+.deadline {
+  margin-top: 14rpx;
+  color: #b26b1a;
+  font-size: 24rpx;
+  font-weight: 600;
+}
+.deadline.passed {
   color: #c2413b;
+}
+.status-line {
+  margin-top: 14rpx;
+  padding: 14rpx 16rpx;
+  border-radius: 12rpx;
+  background: #eefaf1;
+  color: #227a3d;
+  font-size: 24rpx;
+  line-height: 1.5;
+}
+
+.err-bar {
+  margin-bottom: 20rpx;
+  padding: 16rpx 20rpx;
+  border-radius: 12rpx;
+  background: #fff4e5;
+  color: #a85b00;
   font-size: 24rpx;
 }
 
-.chain-content {
-  display: block;
-  margin-top: 12rpx;
+/* 表单 */
+.q-block {
+  margin-bottom: 30rpx;
+}
+.q-label {
+  display: flex;
+  align-items: center;
+  margin-bottom: 14rpx;
+  font-size: 27rpx;
+  font-weight: 600;
+  color: #23364a;
+}
+.req {
+  margin-left: 14rpx;
+  padding: 2rpx 10rpx;
+  border-radius: 8rpx;
+  background: #fde8e6;
+  color: #c2413b;
+  font-size: 20rpx;
+  font-weight: 500;
+}
+.q-input {
+  box-sizing: border-box;
+  width: 100%;
+  padding: 18rpx 20rpx;
+  border: 2rpx solid #dfe8f0;
+  border-radius: 12rpx;
+  background: #fbfdff;
+  font-size: 27rpx;
+  color: #1a2b3c;
+}
+.q-hint {
+  margin-top: 8rpx;
+  color: #8a99a8;
+  font-size: 22rpx;
+}
+
+.opt-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14rpx;
+}
+.opt {
+  display: flex;
+  align-items: center;
+  min-width: 140rpx;
+  padding: 14rpx 20rpx;
+  border: 2rpx solid #dfe8f0;
+  border-radius: 12rpx;
+  background: #fbfdff;
   color: #4d6378;
-  font-size: 25rpx;
-  line-height: 1.6;
+  font-size: 26rpx;
+}
+.opt.checked {
+  border-color: #2b6cb0;
+  background: #e8f1fb;
+  color: #1a4f8a;
+  font-weight: 600;
+}
+.radio-dot {
+  margin-right: 10rpx;
+  color: #2b6cb0;
+}
+.check-box {
+  display: inline-block;
+  width: 30rpx;
+  margin-right: 10rpx;
+  color: #2b6cb0;
+  font-weight: 700;
+}
+
+.submit-button {
+  margin-top: 10rpx;
+  border-radius: 14rpx;
+  background: #2b6cb0;
+  color: #ffffff;
+  font-size: 30rpx;
+  font-weight: 700;
+}
+.submit-button[disabled] {
+  background: #b8c4d0;
+  color: #ffffff;
+}
+.footer-note {
+  margin-top: 16rpx;
+  color: #8a99a8;
+  font-size: 22rpx;
+  text-align: center;
+}
+
+.loading-box {
+  padding: 80rpx 0;
+  color: #8a99a8;
+  font-size: 26rpx;
+  text-align: center;
+}
+
+/* 空状态 */
+.empty-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 100rpx 40rpx;
+}
+.empty-icon {
+  font-size: 88rpx;
+}
+.empty-title {
+  margin-top: 20rpx;
+  color: #4d6378;
+  font-size: 30rpx;
+  font-weight: 700;
+}
+.empty-desc {
+  margin-top: 12rpx;
+  color: #8a99a8;
+  font-size: 24rpx;
 }

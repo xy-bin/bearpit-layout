@@ -9,7 +9,7 @@ Page({
       { id: 'fortress', icon: '🏯', title: '堡垒时间', desc: '16 座、导出图、奖励图标、CSV、备份', path: '/pages/fortress/fortress' },
       { id: 'bearpit', icon: '🐻', title: '熊坑导出图', desc: '只读展示内置布局导出图，可缩放、保存到相册', path: '/pages/bearpit/bearpit' },
       { id: 'guides', icon: '📚', title: '攻略库', desc: '文档阅读、分类、全文搜索，图片可点开', path: '/pages/guides/guides' },
-      { id: 'chain', icon: '📝', title: '接龙（本地）', desc: '本机保存的接龙清单，不联网', path: '/pages/chain/chain' },
+      { id: 'chain', icon: '📝', title: '活动接龙', desc: '查看正在进行的接龙，在线填写提交，内容仅发布人可见', path: '/pages/chain/chain' },
       { id: 'calc-lgem', icon: '💎', title: '装备宝石计算', desc: '领主装备与宝石升级材料、属性战力变化', path: '/pages/calc-lgem/calc-lgem' },
       { id: 'calc-fire', icon: '🔥', title: '火10建筑计算', desc: '8类建筑火晶消耗与精炼周数推算', path: '/pages/calc-fire/calc-fire' },
       { id: 'calc-t11', icon: '⚔️', title: 'T11科技计算', desc: '10组科技7类资源与加速天数', path: '/pages/calc-t11/calc-t11' },

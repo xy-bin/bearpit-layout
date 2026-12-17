@@ -1,29 +1,90 @@
 <view class="page">
-  <view class="panel">
-    <text class="field-label">标题</text>
-    <input class="input" type="text" value="{{title}}" placeholder="例如：明日集结报名" bindinput="onTitleInput" />
-    <text class="field-label content-label">内容</text>
-    <textarea class="textarea" value="{{content}}" placeholder="补充信息，可留空" bindinput="onContentInput" />
-    <view class="button-row">
-      <button class="primary-button" bindtap="addItem">添加接龙</button>
-      <button class="secondary-button" bindtap="copyAll">复制全部</button>
-    </view>
-    <text class="muted note">数据仅保存在当前小程序本地，不联网，不上传。</text>
-  </view>
-
-  <view class="chain-list" wx:if="{{items.length > 0}}">
-    <view class="chain-card" wx:for="{{items}}" wx:key="id">
-      <view class="chain-head">
-        <text class="chain-title">{{index + 1}}. {{item.title}}</text>
-        <text class="chain-delete" data-id="{{item.id}}" bindtap="removeItem">删除</text>
+  <!-- 活动切换 -->
+  <view class="act-bar">
+    <scroll-view scroll-x class="act-scroll" wx:if="{{acts.length > 1}}">
+      <view class="act-tabs">
+        <view wx:for="{{acts}}" wx:key="id"
+              class="act-tab {{item.id === currentAct ? 'active' : ''}}"
+              data-id="{{item.id}}" bindtap="selectAct">{{item.title}}</view>
       </view>
-      <text class="chain-content" wx:if="{{item.content}}">{{item.content}}</text>
-    </view>
+    </scroll-view>
+    <view class="act-single" wx:elif="{{acts.length === 1}}">{{acts[0].title}}</view>
+    <view class="act-empty" wx:else>暂无接龙活动</view>
   </view>
 
+  <block wx:if="{{currentAct}}">
+    <!-- 活动说明 + 截止 -->
+    <view class="panel info-panel">
+      <view class="info-title">{{actTitle}}</view>
+      <view class="notice-row" wx:if="{{notice}}">
+        <text class="notice-text">{{notice}}</text>
+        <text class="notice-copy" bindtap="copyNotice">复制</text>
+      </view>
+      <view class="deadline {{deadlinePassed ? 'passed' : ''}}" wx:if="{{deadlineText}}">
+        {{deadlineText}}{{deadlinePassed ? '（已截止）' : ''}}
+      </view>
+      <view class="status-line" wx:if="{{myStatus}}">{{myStatus}}</view>
+    </view>
+
+    <!-- 错误提示 -->
+    <view class="err-bar" wx:if="{{errMsg}}">{{errMsg}}</view>
+
+    <!-- 动态表单 -->
+    <view class="panel form-panel" wx:if="{{!loading}}">
+      <view class="q-block" wx:for="{{fields}}" wx:for-item="field" wx:key="id">
+        <view class="q-label">
+          <text>{{index + 1}}. {{field.label}}</text>
+          <text class="req" wx:if="{{field.required}}">必填</text>
+        </view>
+
+        <!-- 文本 / 数字 -->
+        <input wx:if="{{field.type === 'text' || field.type === 'textarea'}}"
+               class="q-input" type="text" value="{{field.value}}"
+               data-fid="{{field.id}}" bindinput="onFieldInput"
+               placeholder="{{field.placeholder || '请输入'}}" />
+        <input wx:elif="{{field.type === 'number'}}"
+               class="q-input" type="number" value="{{field.value}}"
+               data-fid="{{field.id}}" bindinput="onFieldInput"
+               placeholder="{{field.placeholder || '请输入数字'}}" />
+        <view class="q-hint" wx:if="{{field.rangeHint}}">{{field.rangeHint}}</view>
+
+        <!-- 单选 -->
+        <view class="opt-list" wx:elif="{{field.type === 'radio'}}">
+          <view wx:for="{{field.optionsView}}" wx:for-item="opt" wx:key="label"
+                class="opt {{opt.checked ? 'checked' : ''}}"
+                data-fid="{{field.id}}" data-opt="{{opt.label}}" bindtap="onPickRadio">
+            <text class="radio-dot">{{opt.checked ? '●' : '○'}}</text>
+            <text>{{opt.label}}</text>
+          </view>
+        </view>
+
+        <!-- 多选 -->
+        <view class="opt-list" wx:elif="{{field.type === 'checkbox'}}">
+          <view wx:for="{{field.optionsView}}" wx:for-item="opt" wx:key="label"
+                class="opt {{opt.checked ? 'checked' : ''}}"
+                data-fid="{{field.id}}" data-opt="{{opt.label}}" bindtap="onPickCheckbox">
+            <text class="check-box">{{opt.checked ? '✓' : ''}}</text>
+            <text>{{opt.label}}</text>
+          </view>
+        </view>
+      </view>
+
+      <button class="submit-button" bindtap="submit" disabled="{{submitting || deadlinePassed}}">
+        {{deadlinePassed ? '接龙已截止' : (submitting ? '提交中…' : '提交接龙')}}
+      </button>
+      <view class="footer-note">内容仅发布人可在网站查看，其他人看不到你的填写</view>
+    </view>
+
+    <!-- 加载中 -->
+    <view class="loading-box" wx:if="{{loading}}">
+      <text>加载中…</text>
+    </view>
+  </block>
+
+  <!-- 无活动 -->
   <view class="empty-state" wx:else>
     <text class="empty-icon">📝</text>
-    <text class="empty-title">暂无接龙</text>
-    <text class="empty-desc">在上方填写标题即可添加第一条</text>
+    <text class="empty-title">暂无接龙活动</text>
+    <text class="empty-desc">请在网站上创建接龙后下拉刷新</text>
   </view>
 </view>
