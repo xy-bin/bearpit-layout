@@ -1,0 +1,77 @@
+.meta-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: 14rpx;
+}
+
+.clear-link {
+  color: #1769a8;
+  font-size: 24rpx;
+}
+
+.source-note {
+  display: block;
+  margin-top: 10rpx;
+}
+
+.player-list {
+  margin-top: 24rpx;
+}
+
+.player-card {
+  box-sizing: border-box;
+  margin-bottom: 16rpx;
+  padding: 24rpx;
+  border: 2rpx solid #dfe8f0;
+  border-radius: 18rpx;
+  background: #ffffff;
+}
+
+.player-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.player-name {
+  max-width: 420rpx;
+  font-size: 30rpx;
+  font-weight: 700;
+}
+
+.player-id {
+  padding: 8rpx 14rpx;
+  border-radius: 10rpx;
+  background: #eaf3fb;
+  color: #1769a8;
+  font-size: 22rpx;
+}
+
+.player-line {
+  display: flex;
+  align-items: center;
+  margin-top: 14rpx;
+}
+
+.player-tag {
+  margin-right: 12rpx;
+  padding: 6rpx 14rpx;
+  border-radius: 8rpx;
+  background: #f1f5f9;
+  color: #49627a;
+  font-size: 22rpx;
+}
+
+.player-date {
+  color: #8496a8;
+  font-size: 22rpx;
+}
+
+.player-note {
+  display: block;
+  margin-top: 12rpx;
+  color: #607286;
+  font-size: 23rpx;
+  line-height: 1.55;
+}

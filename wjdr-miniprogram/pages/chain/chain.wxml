@@ -1,0 +1,29 @@
+<view class="page">
+  <view class="panel">
+    <text class="field-label">标题</text>
+    <input class="input" type="text" value="{{title}}" placeholder="例如：明日集结报名" bindinput="onTitleInput" />
+    <text class="field-label content-label">内容</text>
+    <textarea class="textarea" value="{{content}}" placeholder="补充信息，可留空" bindinput="onContentInput" />
+    <view class="button-row">
+      <button class="primary-button" bindtap="addItem">添加接龙</button>
+      <button class="secondary-button" bindtap="copyAll">复制全部</button>
+    </view>
+    <text class="muted note">数据仅保存在当前小程序本地，不联网，不上传。</text>
+  </view>
+
+  <view class="chain-list" wx:if="{{items.length > 0}}">
+    <view class="chain-card" wx:for="{{items}}" wx:key="id">
+      <view class="chain-head">
+        <text class="chain-title">{{index + 1}}. {{item.title}}</text>
+        <text class="chain-delete" data-id="{{item.id}}" bindtap="removeItem">删除</text>
+      </view>
+      <text class="chain-content" wx:if="{{item.content}}">{{item.content}}</text>
+    </view>
+  </view>
+
+  <view class="empty-state" wx:else>
+    <text class="empty-icon">📝</text>
+    <text class="empty-title">暂无接龙</text>
+    <text class="empty-desc">在上方填写标题即可添加第一条</text>
+  </view>
+</view>

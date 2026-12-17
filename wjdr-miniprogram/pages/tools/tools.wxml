@@ -1,0 +1,30 @@
+<view class="page">
+  <view class="panel search-panel">
+    <input class="input" type="text" value="{{keyword}}" placeholder="搜索工具名称、介绍或分类" bindinput="onInput" />
+    <view class="search-meta">
+      <text class="muted">{{resultText}}</text>
+      <text class="clear-link" wx:if="{{keyword}}" bindtap="clearKeyword">清空</text>
+    </view>
+    <scroll-view class="filter-scroll" scroll-x="true">
+      <view class="filter-chip {{activeCategory === item ? 'active' : ''}}" wx:for="{{categories}}" wx:key="*this" data-cat="{{item}}" bindtap="pickCategory">{{item}}</view>
+    </scroll-view>
+  </view>
+
+  <view class="tool-list" wx:if="{{tools.length > 0}}">
+    <view class="tool-card" wx:for="{{tools}}" wx:key="id" data-id="{{item.id}}" bindtap="openTool">
+      <view class="tool-head">
+        <text class="tool-category">{{item.category}}</text>
+        <text class="tool-native" wx:if="{{item.nativePath}}">原生</text>
+      </view>
+      <text class="tool-name">{{item.name}}</text>
+      <text class="tool-desc">{{item.description}}</text>
+      <text class="tool-note" wx:if="{{item.note}}">{{item.note}}</text>
+    </view>
+  </view>
+
+  <view class="empty-state" wx:else>
+    <text class="empty-icon">🔎</text>
+    <text class="empty-title">没有找到相关工具</text>
+    <text class="empty-desc">换个关键词，或选择“全部”分类</text>
+  </view>
+</view>

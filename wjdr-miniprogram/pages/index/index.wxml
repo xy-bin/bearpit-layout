@@ -1,0 +1,30 @@
+<view class="page">
+  <view class="hero">
+    <text class="hero-eyebrow">YONGSHI · NATIVE MINI PROGRAM</text>
+    <text class="hero-title">{{title}}</text>
+    <text class="hero-subtitle">{{subtitle}}</text>
+  </view>
+
+  <text class="section-title">原生可用</text>
+  <view class="card-grid">
+    <view class="grid-card" wx:for="{{nativeCards}}" wx:key="id" data-path="{{item.path}}" bindtap="goNative">
+      <text class="card-icon">{{item.icon}}</text>
+      <text class="card-title">{{item.title}}</text>
+      <text class="card-desc">{{item.desc}}</text>
+    </view>
+  </view>
+
+  <text class="section-title">原网站入口（复制链接）</text>
+  <view class="card-grid">
+    <view class="grid-card" wx:for="{{webCards}}" wx:key="id" data-url="{{item.url}}" bindtap="copyWeb">
+      <text class="card-icon">{{item.icon}}</text>
+      <text class="card-title">{{item.title}}</text>
+      <text class="card-desc">{{item.desc}}</text>
+    </view>
+  </view>
+
+  <view class="panel footer-note">
+    <text class="muted">个人主体小程序不支持内嵌网页，原网站内容全部保留。点击上方原网站卡片可复制地址，在浏览器打开。</text>
+    <button class="secondary-button" bindtap="copyHome">复制原站首页地址</button>
+  </view>
+</view>

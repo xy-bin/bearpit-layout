@@ -1,0 +1,51 @@
+.content-label {
+  margin-top: 22rpx;
+}
+
+.button-row {
+  margin-top: 24rpx;
+}
+
+.note {
+  display: block;
+  margin-top: 16rpx;
+}
+
+.chain-list {
+  margin-top: 24rpx;
+}
+
+.chain-card {
+  box-sizing: border-box;
+  margin-bottom: 16rpx;
+  padding: 24rpx;
+  border: 2rpx solid #dfe8f0;
+  border-radius: 18rpx;
+  background: #ffffff;
+}
+
+.chain-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.chain-title {
+  flex: 1;
+  font-size: 29rpx;
+  font-weight: 700;
+}
+
+.chain-delete {
+  padding-left: 20rpx;
+  color: #c2413b;
+  font-size: 24rpx;
+}
+
+.chain-content {
+  display: block;
+  margin-top: 12rpx;
+  color: #4d6378;
+  font-size: 25rpx;
+  line-height: 1.6;
+}

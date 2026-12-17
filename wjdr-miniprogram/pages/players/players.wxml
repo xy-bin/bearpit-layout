@@ -1,0 +1,31 @@
+<view class="page">
+  <view class="panel">
+    <input class="input" type="text" value="{{keyword}}" placeholder="输入 ID / 昵称 / 旧昵称 / 备注，空格分隔" bindinput="onInput" />
+    <view class="meta-row">
+      <text class="muted">{{resultText}}</text>
+      <text class="clear-link" wx:if="{{keyword}}" bindtap="clearKeyword">清空</text>
+    </view>
+    <text class="muted source-note">数据更新：{{meta.updatedAt}} · {{meta.count}} 人</text>
+  </view>
+
+  <view class="player-list" wx:if="{{results.length > 0}}">
+    <view class="player-card" wx:for="{{results}}" wx:key="id">
+      <view class="player-top">
+        <text class="player-name">{{item.name}}</text>
+        <text class="player-id" data-id="{{item.id}}" bindtap="copyId">{{item.id}} · 复制</text>
+      </view>
+      <view class="player-line">
+        <text class="player-tag">{{item.alliance}}</text>
+        <text class="player-tag" wx:if="{{item.region}}">{{item.region}}</text>
+        <text class="player-date" wx:if="{{item.date}}">{{item.date}}</text>
+      </view>
+      <text class="player-note" wx:if="{{item.note}}">备注：{{item.note}}</text>
+    </view>
+  </view>
+
+  <view class="empty-state" wx:else>
+    <text class="empty-icon">🔍</text>
+    <text class="empty-title">没有找到玩家</text>
+    <text class="empty-desc">试试昵称片段、ID 或旧昵称</text>
+  </view>
+</view>

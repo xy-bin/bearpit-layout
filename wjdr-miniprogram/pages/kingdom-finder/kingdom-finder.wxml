@@ -1,0 +1,63 @@
+<view class="page">
+  <view class="panel">
+    <text class="block-title">区服查询</text>
+    <view class="search-row">
+      <input class="input" type="number" placeholder="输入区号 1–4588" value="{{input}}" bindinput="setInput" bindconfirm="search" />
+      <button class="search-btn" bindtap="search">查询</button>
+    </view>
+    <view class="input-row"><text>预测日期</text><input class="input" type="text" value="{{ref}}" bindinput="setRef" placeholder="YYYY-MM-DD" /></view>
+    <view class="quick" wx:if="{{history.length>0}}">
+      <text class="hint">最近查询：</text>
+      <button class="chip" wx:for="{{history}}" wx:key="*this" data-id="{{item}}" bindtap="search">#{{item}}</button>
+    </view>
+    <text class="notice" wx:if="{{notice}}">{{notice}}</text>
+  </view>
+
+  <block wx:if="{{result}}">
+    <view class="panel hero-card">
+      <view class="hero-head"><text class="kid">#{{result.id}}</text><text class="cohort">{{result.cohort}}</text></view>
+      <view class="tags"><text class="tag">{{result.hero}}</text><text class="tag fire" wx:if="{{result.sys}}">{{result.sys}}</text></view>
+      <text class="notice" wx:for="{{result.notices}}" wx:key="*this">{{item}}</text>
+    </view>
+
+    <view class="panel">
+      <text class="block-title">进度路线</text>
+      <view class="road">
+        <view class="road-item" wx:for="{{result.road}}" wx:key="name">
+          <text class="road-when">{{item.when}}</text>
+          <text class="road-name">{{item.name}}</text>
+          <text class="road-tag">{{item.tag}}</text>
+        </view>
+      </view>
+    </view>
+
+    <view class="panel">
+      <text class="block-title">活动分组</text>
+      <view class="agenda">
+        <view class="agenda-item" wx:for="{{result.agenda}}" wx:key="k">
+          <text class="agenda-name">{{item.name}}</text>
+          <view class="agenda-right"><text class="agenda-status">{{item.status}}</text><text class="agenda-detail">{{item.detail}}</text></view>
+        </view>
+      </view>
+    </view>
+
+    <view class="panel">
+      <view class="head"><text class="block-title">分组详情</text>
+        <button class="link-btn" size="mini" bindtap="copySummary">复制汇总</button>
+      </view>
+      <view class="tabs">
+        <view class="tab {{activeKind===item.k?'on':''}}" wx:for="{{kinds}}" wx:key="k" data-kind="{{item.k}}" bindtap="setKind">{{item.n}}</view>
+      </view>
+      <picker range="{{terms}}" range-key="label" value="{{termIndex}}" bindchange="setTerm">
+        <view class="picker">{{terms[termIndex].label}}</view>
+      </picker>
+      <text class="answer" wx:if="{{group}}">{{group.answer}}</text>
+      <view class="gtable" wx:if="{{group}}">
+        <view class="tr th"><text>组别</text><text>区号范围</text><text>进度</text><text>有效服</text></view>
+        <view class="tr {{item.selected?'sel':''}}" wx:for="{{group.rows}}" wx:key="name">
+          <text>{{item.name}}</text><text>{{item.range}}</text><text class="gstage">{{item.stage}}</text><text>{{item.count}}</text>
+        </view>
+      </view>
+    </view>
+  </block>
+</view>

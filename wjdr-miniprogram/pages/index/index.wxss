@@ -1,0 +1,7 @@
+.footer-note {
+  margin-top: 40rpx;
+}
+
+.footer-note .secondary-button {
+  margin-top: 20rpx;
+}

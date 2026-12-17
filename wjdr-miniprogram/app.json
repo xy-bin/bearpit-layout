@@ -1,0 +1,24 @@
+{
+  "pages": [
+    "pages/index/index",
+    "pages/tools/tools",
+    "pages/tool-detail/tool-detail",
+    "pages/players/players",
+    "pages/chain/chain",
+    "pages/fortress/fortress",
+    "pages/bearpit/bearpit",
+    "pages/guides/guides",
+    "pages/kingdom-finder/kingdom-finder",
+    "pages/calendar/calendar"
+  ],
+  "window": {
+    "navigationBarTitleText": "永誓盟 · 工具站",
+    "navigationBarBackgroundColor": "#0b2b4a",
+    "navigationBarTextStyle": "white",
+    "backgroundColor": "#f3f7fb",
+    "backgroundTextStyle": "light"
+  },
+  "style": "v2",
+  "sitemapLocation": "sitemap.json",
+  "lazyCodeLoading": "requiredComponents"
+}

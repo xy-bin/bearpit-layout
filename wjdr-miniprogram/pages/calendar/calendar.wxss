@@ -1,0 +1,58 @@
+.page { min-height: 100vh; background: #f7f2ea; color: #4b4038; padding: 20rpx 24rpx 60rpx; box-sizing: border-box; }
+
+.tabs { display: flex; gap: 12rpx; margin-bottom: 18rpx; }
+.tab { flex: 1; text-align: center; padding: 18rpx 0; border-radius: 16rpx; background: #fff; border: 2rpx solid #eadbc9; font-size: 28rpx; font-weight: 700; color: #806f63; }
+.tab.active { background: #efb99b; border-color: #dda27f; color: #4a2d1f; }
+
+.nav-bar { display: flex; align-items: center; justify-content: space-between; background: #fff; border: 2rpx solid #eadbc9; border-radius: 16rpx; padding: 18rpx 20rpx; }
+.nav-btn { font-size: 26rpx; color: #a45d35; font-weight: 700; padding: 6rpx 12rpx; }
+.nav-label { font-size: 26rpx; font-weight: 800; color: #4b4038; }
+.nav-sub { display: flex; align-items: center; gap: 20rpx; margin: 14rpx 4rpx 20rpx; }
+.today-btn, .pick-btn { font-size: 24rpx; color: #806f63; border: 2rpx solid #eadbc9; border-radius: 999rpx; padding: 8rpx 20rpx; background: #fff; }
+.source-tag { margin-left: auto; font-size: 22rpx; color: #9a8b7f; }
+.hint { font-size: 23rpx; color: #9a8b7f; margin: 0 4rpx 16rpx; }
+
+/* 时间轴 */
+.timeline-scroll { background: #fffdf8; border: 2rpx solid #eadbc9; border-radius: 18rpx; }
+.timeline-inner { padding: 16rpx 0; }
+.tl-row { display: flex; align-items: stretch; min-height: 72rpx; border-bottom: 2rpx solid #f3e9dc; }
+.tl-cat { width: 150rpx; flex: 0 0 150rpx; padding: 14rpx 12rpx; font-size: 24rpx; font-weight: 800; color: #5a4a40; box-sizing: border-box; background: #fffaf1; }
+.tl-track { position: relative; flex: 1; min-width: 1400rpx; }
+.tl-lane { position: relative; height: 56rpx; }
+.tl-bar { position: absolute; top: 6rpx; height: 44rpx; border-radius: 10rpx; display: flex; align-items: center; padding: 0 10rpx; box-sizing: border-box; overflow: hidden; }
+.tl-bar.cut-left { border-top-left-radius: 0; border-bottom-left-radius: 0; }
+.tl-bar.cut-right { border-top-right-radius: 0; border-bottom-right-radius: 0; }
+.tl-bar-text { font-size: 21rpx; font-weight: 700; color: #3e3028; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.scale-track { display: flex; min-height: 48rpx; align-items: center; }
+.scale-day { width: 25rpx; flex: 0 0 25rpx; text-align: center; font-size: 18rpx; color: #b4a596; }
+.scale-day.week-start { color: #a45d35; font-weight: 800; }
+
+/* 周/月列表 */
+.week-list, .month-list { display: flex; flex-direction: column; gap: 16rpx; }
+.day-card { background: #fffdf8; border: 2rpx solid #eadbc9; border-radius: 18rpx; padding: 18rpx 20rpx; }
+.day-card.is-today { border-color: #dda27f; background: #fff7ec; }
+.day-head { display: flex; align-items: center; gap: 16rpx; margin-bottom: 12rpx; }
+.day-num { font-size: 30rpx; font-weight: 900; color: #4b4038; }
+.day-week { font-size: 24rpx; color: #9a8b7f; }
+.today-flag { font-size: 20rpx; color: #fff; background: #c78ee6; border-radius: 999rpx; padding: 4rpx 14rpx; }
+.day-empty { font-size: 24rpx; color: #b4a596; padding: 10rpx 0; }
+.day-item { display: flex; align-items: center; gap: 12rpx; padding: 12rpx 0; border-top: 2rpx solid #f5ede1; }
+.day-item.is-parent { border-top: none; }
+.item-dot { width: 18rpx; height: 18rpx; flex: 0 0 18rpx; border-radius: 50%; }
+.item-name { font-size: 26rpx; color: #4b4038; flex: 1; }
+.day-item.is-parent .item-name { font-weight: 900; }
+.item-cat { font-size: 20rpx; color: #a45d35; background: #fff1df; border-radius: 999rpx; padding: 4rpx 12rpx; }
+
+/* 弹层 */
+.mask { position: fixed; inset: 0; background: rgba(30,22,16,.5); display: flex; align-items: center; justify-content: center; z-index: 100; }
+.dialog { width: 88%; background: #fffdf8; border-radius: 24rpx; overflow: hidden; }
+.dialog-head { display: flex; align-items: center; justify-content: space-between; padding: 24rpx 26rpx; border-bottom: 2rpx solid #f3e9dc; }
+.dialog-title { font-size: 32rpx; font-weight: 900; color: #4b4038; flex: 1; }
+.dialog-close { font-size: 44rpx; color: #b4a596; line-height: 1; margin-left: 20rpx; }
+.dialog-body { padding: 26rpx; max-height: 50vh; overflow-y: auto; }
+.dialog-meta { font-size: 24rpx; color: #a45d35; font-weight: 700; margin-bottom: 16rpx; }
+.dialog-desc { font-size: 27rpx; line-height: 1.7; color: #5a4a40; }
+.muted { color: #b4a596; }
+.dialog-foot { display: flex; gap: 16rpx; padding: 20rpx 26rpx; border-top: 2rpx solid #f3e9dc; }
+.dialog-btn { flex: 1; text-align: center; padding: 18rpx 0; border-radius: 14rpx; font-size: 27rpx; font-weight: 700; color: #806f63; background: #f7eee4; }
+.dialog-btn.primary { background: #efb99b; color: #4a2d1f; }
