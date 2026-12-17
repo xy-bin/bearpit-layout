@@ -1,0 +1,13 @@
+{
+  "name": "wjdr-api-server",
+  "version": "1.0.0",
+  "private": true,
+  "description": "WJDR 工具站后端 API（替代 Cloudflare Worker），零第三方依赖",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}

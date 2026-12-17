@@ -1,0 +1,55 @@
+# Nginx 站点配置示例 —— 复制到 /etc/nginx/sites-available/wjdr 后按注释修改
+# 本站目录：/var/www/wjdr（静态文件根，即项目仓库根目录）
+# API 服务：127.0.0.1:8787（Node）
+
+server {
+    listen 80;
+    server_name wjdr.xybin.top;          # ← 改成你的域名
+
+    # Certbot 签名时会用到；签好 HTTPS 后可保留
+    location /.well-known/acme-challenge/ {
+        root /var/www/wjdr;
+    }
+
+    # 其余全部跳转到 HTTPS（_certbot 会自动追加这段）
+    location / {
+        return 301 https://$host$request_uri;
+    }
+}
+
+server {
+    listen 443 ssl http2;
+    server_name wjdr.xybin.top;          # 改成你的域名
+
+    ssl_certificate     /etc/letsencrypt/live/wjdr.xybin.top/fullchain.pem;
+    ssl_certificate_key /etc/letsencrypt/live/wjdr.xybin.top/privkey.pem;
+
+    root /var/www/wjdr;            # 项目根目录（含 index.html）
+    index index.html;
+
+    client_max_body_size 16m;
+
+    # 后端 API 反向代理到 Node 服务
+    location /api/ {
+        proxy_pass http://127.0.0.1:8787;
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+    }
+
+    # 静态资源：HTML/JS/CSS 不缓存，确保更新后立即生效（等价原 Worker 行为）
+    location ~* \.(html?|js|css)$ {
+        add_header Cache-Control "no-cache, must-revalidate";
+        try_files $uri =404;
+    }
+
+    # 图片等静态资源可缓存
+    location / {
+        try_files $uri $uri/ =404;
+    }
+
+    # 可选：gzip 压缩
+    gzip on;
+    gzip_types text/plain text/css application/javascript application/json image/svg+xml;
+}

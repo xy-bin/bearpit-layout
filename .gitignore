@@ -29,3 +29,8 @@ _test/
 
 # 峡谷旧底图备份
 canyon/map-old-1824.jpg
+
+# 自有服务器部署：数据库与KV备份（含站点数据，不入库）
+deploy/data/
+deploy/node_modules/
+deploy/kv-backup.json
