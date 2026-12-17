@@ -1,8 +1,6 @@
 {
   "pages": [
     "pages/index/index",
-    "pages/tools/tools",
-    "pages/tool-detail/tool-detail",
     "pages/players/players",
     "pages/chain/chain",
     "pages/fortress/fortress",
