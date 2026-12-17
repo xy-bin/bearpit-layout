@@ -33,7 +33,8 @@
     <view class="panel form-panel" wx:if="{{!loading}}">
       <view class="q-block" wx:for="{{fields}}" wx:for-item="field" wx:key="id">
         <view class="q-label">
-          <text>{{index + 1}}. {{field.label}}</text>
+          <text class="q-index">{{index + 1}}</text>
+          <text class="q-text">{{field.label}}</text>
           <text class="req" wx:if="{{field.required}}">必填</text>
         </view>
 
@@ -69,8 +70,18 @@
         </view>
       </view>
 
-      <button class="submit-button" bindtap="submit" disabled="{{submitting || deadlinePassed}}">
-        {{deadlinePassed ? '接龙已截止' : (submitting ? '提交中…' : '提交接龙')}}
+      <!-- 已提交过：左「修改接龙」覆盖原条 + 右「新接龙」换新身份新增一条 -->
+      <view class="btn-row" wx:if="{{myEntry}}">
+        <button class="submit-button btn-half primary" bindtap="submit" disabled="{{submitting || deadlinePassed}}">
+          {{deadlinePassed ? '接龙已截止' : (submitting ? '提交中…' : '修改接龙')}}
+        </button>
+        <button class="submit-button btn-half ghost" bindtap="startNew" disabled="{{submitting || deadlinePassed}}">
+          新接龙
+        </button>
+      </view>
+      <!-- 未提交：单个提交按钮 -->
+      <button wx:else class="submit-button" bindtap="submit" disabled="{{submitting || deadlinePassed}}">
+        {{deadlinePassed ? '接龙已截止' : (submitting ? '提交中…' : (isNewMode ? '提交新接龙' : '提交接龙'))}}
       </button>
       <view class="footer-note">内容仅发布人可在网站查看，其他人看不到你的填写</view>
     </view>

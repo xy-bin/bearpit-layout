@@ -19,19 +19,34 @@ var FALLBACK_ACTS = [
 
 function api(path, method, data) {
   return new Promise(function (resolve, reject) {
-    wx.request({
+    var m = method || 'GET';
+    // 修复 request:fail path not allowed：
+    //  GET 请求不要设 content-type: application/json，也不要把参数手写进 URL 的 query。
+    //  微信开发者工具/真机会把「带 ? 的 URL + application/json」拼成非法路径而拦截。
+    //  改为：URL 只写纯路径，参数放进 data，由微信按标准方式转成 querystring。
+    var opt = {
       url: BASE + '/api/chain/' + path,
-      method: method || 'GET',
-      header: { 'content-type': 'application/json', Accept: 'application/json' },
-      data: data || {},
+      method: m,
+      header: m === 'GET' ? {} : { 'content-type': 'application/json' },
       timeout: 10000,
       success: function (res) {
         if (res.statusCode === 200) resolve(res.data || {});
         else reject(new Error('HTTP_' + res.statusCode + ' ' + JSON.stringify(res.data || {})));
       },
-      fail: function (e) { reject(e); }
-    });
+      fail: function (e) {
+        // 把微信底层的真实失败原因带出来（如域名未配置/路径非法/超时），便于定位
+        var em = (e && (e.errMsg || e.message)) ? (e.errMsg || e.message) : '请求失败';
+        reject(new Error(em));
+      }
+    };
+    if (data) opt.data = data;
+    wx.request(opt);
   });
+}
+
+/* 生成一个全新的匿名身份（不读写本地缓存） */
+function makeCid() {
+  return 'c' + Date.now().toString(36) + Math.random().toString(36).slice(2, 10);
 }
 
 function getCid(act) {
@@ -39,7 +54,7 @@ function getCid(act) {
   var v = '';
   try { v = wx.getStorageSync(key) || ''; } catch (e) {}
   if (!v) {
-    v = 'c' + Date.now().toString(36) + Math.random().toString(36).slice(2, 10);
+    v = makeCid();
     try { wx.setStorageSync(key, v); } catch (e) {}
   }
   return v;
@@ -79,6 +94,18 @@ function prepareFields(fields, entryData) {
       });
     }
     return field;
+  });
+}
+
+/* 把渲染态字段还原成网站原始配置结构（用于重新 prepareFields） */
+function toRawFields(fields) {
+  return (fields || []).map(function (f) {
+    return {
+      id: f.id, label: f.label, type: f.type, required: f.required,
+      placeholder: f.placeholder,
+      options: (f.optionsView || []).map(function (o) { return o.label; }),
+      min: f.min, max: f.max
+    };
   });
 }
 
@@ -127,6 +154,7 @@ Page({
     fields: [],
     myEntry: null,
     myStatus: '',
+    isNewMode: false,
     submitting: false,
     loading: true,
     errMsg: ''
@@ -160,7 +188,7 @@ Page({
       self.setData({
         acts: FALLBACK_ACTS.map(function (a) { return { id: a.id, title: a.title, fieldCount: a.fields.length }; }),
         loading: false,
-        errMsg: '网络不可用，当前显示内置接龙；提交需联网'
+        errMsg: '网络不可用（' + (e.message || '未知') + '），当前显示内置接龙；提交需联网'
       });
       var first = FALLBACK_ACTS[0];
       if (first) self.selectAct({ currentTarget: { dataset: { id: first.id } } });
@@ -174,9 +202,9 @@ Page({
     var id = event.currentTarget.dataset.id;
     if (!id) return;
     try { wx.setStorageSync('wjdr_chain_last_act', id); } catch (e) {}
-    this.setData({ currentAct: id, loading: true, errMsg: '', myEntry: null, myStatus: '' });
+    this.setData({ currentAct: id, loading: true, errMsg: '', myEntry: null, myStatus: '', isNewMode: false });
 
-    api('config?act=' + encodeURIComponent(id), 'GET').then(function (r) {
+    api('config', 'GET', { act: id }).then(function (r) {
       var cfg = r.config;
       if (!cfg || !cfg.fields) {
         var fb = FALLBACK_ACTS.filter(function (a) { return a.id === id; })[0];
@@ -209,7 +237,7 @@ Page({
   loadMine: function (act) {
     var self = this;
     var cid = getCid(act);
-    return api('mine?act=' + encodeURIComponent(act) + '&cid=' + encodeURIComponent(cid), 'GET')
+    return api('mine', 'GET', { act: act, cid: cid })
       .then(function (r) {
         var entry = r.entry || null;
         if (entry) {
@@ -268,6 +296,27 @@ Page({
     this.setData({ fields: fields });
   },
 
+  /* 4.1 新接龙：换新身份 + 清空表单，作为一条全新记录填写（点击即生效，无需二次确认） */
+  startNew: function () {
+    var self = this;
+    var act = this.data.currentAct;
+    if (!act) return;
+    if (this.data.deadlinePassed) {
+      wx.showToast({ title: '接龙已截止', icon: 'none' });
+      return;
+    }
+    // 生成并切换到新 cid：提交时作为新的一条写入
+    var newCid = makeCid();
+    try { wx.setStorageSync('wjdr_chain_cid_' + act, newCid); } catch (e) {}
+    self.setData({
+      myEntry: null,
+      isNewMode: true,
+      myStatus: '🆕 已开启新的接龙，填写后提交将作为新的一条记录',
+      fields: prepareFields(toRawFields(self.data.fields), null)
+    });
+    wx.showToast({ title: '已开启新接龙', icon: 'success' });
+  },
+
   /* 5. 提交 */
   submit: function () {
     var self = this;
@@ -281,11 +330,13 @@ Page({
     var act = this.data.currentAct;
     if (!act) { wx.showToast({ title: '请先选择接龙', icon: 'none' }); return; }
     this.setData({ submitting: true });
+    // act 同时走 query 和 body：兼容旧服务器（只读 query）与新服务器（读 query 或 body）。
+    // 实测 POST+query 不会触发 path not allowed（该错误只在 GET 场景出现）。
     api('submit?act=' + encodeURIComponent(act), 'POST', {
       act: act, cid: getCid(act), data: data
     }).then(function (r) {
-      self.setData({ submitting: false, myEntry: r.entry || null,
-        myStatus: '✅ 提交成功（' + fmtTime(r.entry && (r.entry.updatedAt || r.entry.submittedAt)) + '）' });
+      self.setData({ submitting: false, myEntry: r.entry || null, isNewMode: false,
+        myStatus: '✅ 提交成功（' + fmtTime(r.entry && (r.entry.updatedAt || r.entry.submittedAt)) + '），可继续修改或再开一条新接龙' });
       wx.showToast({ title: '提交成功', icon: 'success' });
     }).catch(function (e) {
       var m = e.message || '';

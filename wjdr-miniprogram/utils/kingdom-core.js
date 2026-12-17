@@ -47,14 +47,6 @@ function earlyProgress(id) {
   return { zone: zone, hero: hero, fire: fire, through: addDay(fire, 13) };
 }
 function addDay(d, n) { return new Date(Date.parse(d + 'T00:00:00Z') + n * 86400000).toISOString().slice(0, 10); }
-function elapsed(a, b) { return Math.round((Date.parse(b + 'T00:00:00Z') - Date.parse(a + 'T00:00:00Z')) / 86400000); }
-function date(d) { return String(d).replace(/-/g, '.'); }
-function md(d) { return String(d).slice(5).replace('-', '/'); }
-function span(g) { return g[0] + '–' + g[1]; }
-function prefix(k, i) { return '第 ' + (i + 1) + (k === 'm' ? ' 组' : ' 赛区'); }
-function pending(z, j) { return z.open && j === z.groups.length - 1; }
-function inGroup(z, id) { return z.groups.findIndex(function (g) { return g[0] <= id && id <= g[1]; }); }
-function active(id) { return DB.merge[id] || id; }
 
 // 核心查询：返回结构化结果
 function lookup(rawId, ref) {

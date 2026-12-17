@@ -37,3 +37,9 @@ deploy/kv-backup.json
 
 # MySQL 密码文件（含明文密码，绝不入库）
 deploy/mysql-pass.txt
+
+# 自动化编译临时依赖/WorkBuddy 应用卡/验证截图
+.tmp-auto/
+*.genie
+chain-verify.png
+fort-verify.png

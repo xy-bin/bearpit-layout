@@ -1,132 +1,28 @@
 <view class="page">
-  <view class="panel">
-    <text class="field-label">公告提醒（导出图底部红字）</text>
-    <input class="input" value="{{notice}}" bindinput="onNoticeInput" placeholder="例如：19点开始发奖励" />
-    <text class="muted note">{{stats}}</text>
-    <view class="button-row">
-      <button class="primary-button" bindtap="exportImage">导出图片</button>
-      <button class="secondary-button" bindtap="addRow">＋ 添加</button>
-      <button class="secondary-button" bindtap="init16">一键生成 16 座</button>
-      <button class="secondary-button" bindtap="clearTime">清空时间</button>
-      <button class="secondary-button" bindtap="sortByTime">按时间排序</button>
-      <button class="secondary-button" bindtap="copyText">一键复制</button>
-      <button class="secondary-button" bindtap="copyCsv">导出 CSV</button>
-      <button class="secondary-button" bindtap="refreshDefault">更新最新数据</button>
-      <button class="secondary-button" wx:if="{{undoState}}" bindtap="undoRefresh">撤销更新</button>
-      <button class="secondary-button" bindtap="exportBackup">导出备份</button>
-      <button class="secondary-button" bindtap="importBackup">导入备份</button>
-      <button class="secondary-button" bindtap="cloudNotice">云端同步说明</button>
-    </view>
+  <view class="head">
+    <view class="title">堡垒要塞开启时间</view>
+    <view class="sub">网站导出图 · {{status}}</view>
+    <view class="sub dim">数据更新 {{updated}} · 只读展示，编辑请前往原网站</view>
   </view>
 
-  <text class="section-title">导出图片设置</text>
-  <view class="panel">
-    <text class="field-label">标题</text>
-    <input class="input" value="{{exp.title}}" data-field="title" bindinput="onExpInput" />
-    <text class="field-label">副标题</text>
-    <input class="input" value="{{exp.sub}}" data-field="sub" bindinput="onExpInput" />
-    <text class="field-label">页脚</text>
-    <input class="input" value="{{exp.foot}}" data-field="foot" bindinput="onExpInput" />
-
-    <text class="field-label section-gap">导出显示列</text>
-    <view class="chip-row">
-      <view class="chip {{item.checked ? 'chip-on' : ''}}" wx:for="{{exportColsView}}" wx:key="key" data-key="{{item.key}}" bindtap="toggleCol">{{item.label}}</view>
+  <view class="toolbar">
+    <view class="zoom-group">
+      <text class="zbtn" bindtap="zoomOut">−</text>
+      <text class="zlabel">{{zoomText}}</text>
+      <text class="zbtn" bindtap="zoomIn">＋</text>
+      <text class="zreset" bindtap="zoomReset">复位</text>
     </view>
-
-    <text class="field-label section-gap">导出排除联盟（点选即排除，不影响表格与 CSV）</text>
-    <view class="chip-row">
-      <view class="chip {{item.excluded ? 'chip-off' : ''}}" wx:for="{{alliancesView}}" wx:key="name" data-al="{{item.name}}" bindtap="toggleExcludeAl">{{item.name}}</view>
-    </view>
+    <button class="save-btn" bindtap="saveImage">保存图片</button>
   </view>
 
-  <text class="section-title">联盟与颜色</text>
-  <view class="panel">
-    <view class="al-row" wx:for="{{alliancesView}}" wx:key="name">
-      <view class="al-dot" style="background:{{item.color}}"></view>
-      <text class="al-name">{{item.name}}</text>
-      <picker mode="selector" range="{{colorNames}}" bindchange="onAlColorChange" data-al="{{item.name}}">
-        <view class="al-picker">改颜色</view>
-      </picker>
+  <view class="hint">双指缩放图片可查看细节，或点上方 ＋ 放大</view>
+
+  <scroll-view class="img-scroll" scroll-x="true" scroll-y="true">
+    <view class="img-stage" style="width:{{baseW * zoom}}px;height:{{baseH * zoom}}px">
+      <canvas type="2d" id="fortCanvas" class="export-canvas"
+              style="width:{{baseW * zoom}}px;height:{{baseH * zoom}}px"></canvas>
     </view>
-    <view class="button-row">
-      <button class="secondary-button" bindtap="showAddAlliance">＋ 新增联盟</button>
-    </view>
-  </view>
+  </scroll-view>
 
-  <text class="section-title">堡垒时间名单</text>
-  <view class="fort-card" wx:for="{{rows}}" wx:key="id">
-    <view class="fort-head">
-      <text class="fort-index">{{index + 1}}</text>
-      <text class="export-flag" wx:if="{{item.exportFlag}}">导出</text>
-      <text class="export-flag off" wx:else>不导出</text>
-      <text class="row-toggle" data-id="{{item.id}}" bindtap="toggleExcludeRow">切换</text>
-      <text class="fort-delete" data-id="{{item.id}}" bindtap="removeRow">删除</text>
-      <view class="move-group">
-        <text class="move" data-index="{{index}}" data-dir="-1" bindtap="moveRow">↑</text>
-        <text class="move" data-index="{{index}}" data-dir="1" bindtap="moveRow">↓</text>
-      </view>
-    </view>
-
-    <text class="field-label">联盟</text>
-    <picker mode="selector" range="{{alliances}}" value="{{item.alIdx}}" bindchange="onAlChange" data-index="{{index}}">
-      <view class="picker">{{item.al || '—'}}</view>
-    </picker>
-
-    <text class="field-label">设施</text>
-    <input class="input" value="{{item.fort}}" data-index="{{index}}" data-field="fort" bindinput="onFieldInput" />
-
-    <text class="field-label">开启时间</text>
-    <picker mode="time" value="{{item.time}}" bindchange="onTimeChange" data-index="{{index}}">
-      <view class="picker">{{item.time || '未设置'}}</view>
-    </picker>
-
-    <text class="field-label">集结人员</text>
-    <input class="input" value="{{item.who}}" data-index="{{index}}" data-field="who" bindinput="onFieldInput" placeholder="可留空" />
-
-    <view class="reward-line" data-id="{{item.id}}" bindtap="openRewardPicker">
-      <text class="reward-label">奖励图标</text>
-      <text class="reward-value" wx:if="{{item.fort}}">点此更换</text>
-      <text class="reward-value" wx:else>该设施无默认奖励</text>
-    </view>
-  </view>
-
-  <view class="empty-state" wx:if="{{rows.length === 0}}">
-    <text class="empty-icon">🏯</text>
-    <text class="empty-title">暂无设施</text>
-    <text class="empty-desc">点「一键生成 16 座」或「添加」</text>
-  </view>
-
-  <text class="section-title">奖励速查</text>
-  <view class="panel reward-panel">
-    <view class="reward-row" wx:for="{{rewardView}}" wx:key="key">
-      <text class="reward-type">{{item.name}} × {{item.qty}}</text>
-      <text class="reward-desc">颜色标记：{{item.color}}</text>
-    </view>
-  </view>
-
-  <canvas type="2d" id="fortCanvas" class="export-canvas"></canvas>
-</view>
-
-<view class="mask" wx:if="{{showAddAl}}">
-  <view class="modal">
-    <text class="modal-title">新增联盟</text>
-    <input class="input" value="{{newAl}}" bindinput="onNewAlInput" placeholder="例如：ABC" />
-    <view class="button-row">
-      <button class="primary-button" bindtap="confirmAddAl">确定</button>
-      <button class="secondary-button" bindtap="cancelAddAl">取消</button>
-    </view>
-  </view>
-</view>
-
-<view class="mask" wx:if="{{showRewardPicker}}">
-  <view class="modal reward-modal">
-    <text class="modal-title">选择奖励品类</text>
-    <scroll-view scroll-y class="reward-scroll">
-      <view class="reward-option" wx:for="{{rewardItems}}" wx:key="key" data-key="{{item.key}}" bindtap="pickReward">{{item.name}} × {{item.qty}}</view>
-      <view class="reward-option default-option" data-key="default" bindtap="pickReward">恢复该设施默认奖励</view>
-    </scroll-view>
-    <view class="button-row">
-      <button class="secondary-button" bindtap="closeRewardPicker">关闭</button>
-    </view>
-  </view>
+  <view class="foot-note">此图为网站「导出图片」的只读版本，与网站展示一致。需自行排时间、改人员请前往网站完整版。</view>
 </view>

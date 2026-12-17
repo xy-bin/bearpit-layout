@@ -65,7 +65,8 @@ async function handleApi(req, res, url) {
   }
 
   if (p === '/api/chain/submit' && m === 'POST') {
-    const b = await readBody(req), act = actOf(q.get('act')), cid = cidOf(b.cid);
+    // 兼容小程序把 act 放在 body（避免 URL 带 query 触发 path not allowed）与网站的 query 两种传法
+    const b = await readBody(req), act = actOf(q.get('act') || b.act), cid = cidOf(b.cid);
     if (!cid) return send(res, { error: 'NO_CID' }, 400);
     const cfg = await kv.get('ccfg:' + act, true);
     if (cfg && cfg.deadline && new Date(cfg.deadline).getTime() <= Date.now())
