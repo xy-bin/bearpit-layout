@@ -3,8 +3,11 @@
 # 宝塔面板环境（PM2 管理器），可手动运行：bash /www/wwwroot/wjdr/deploy/deploy.sh
 set -e
 
-SITE_DIR=/www/wwwroot/wjdr
+# 自动定位站点根目录（脚本所在 deploy/ 的上一级），避免路径写死导致部署静默失败
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+SITE_DIR="$(cd "$SCRIPT_DIR/.." && pwd)"
 cd "$SITE_DIR"
+echo "站点目录：$SITE_DIR"
 
 echo "[$(date '+%F %T')] 开始部署"
 git fetch origin main

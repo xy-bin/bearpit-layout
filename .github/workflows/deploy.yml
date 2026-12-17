@@ -16,4 +16,10 @@ jobs:
           key: ${{ secrets.SERVER_SSH_KEY }}
           port: ${{ secrets.SERVER_PORT || 22 }}
           script: |
-            bash /var/www/wjdr/deploy/deploy.sh
+            SITE=""
+            for d in /www/wwwroot/wjdr /var/www/wjdr; do
+              if [ -d "$d/.git" ]; then SITE="$d"; break; fi
+            done
+            if [ -z "$SITE" ]; then echo "未找到站点 git 目录（尝试过 /www/wwwroot/wjdr 与 /var/www/wjdr）"; exit 1; fi
+            echo "站点目录：$SITE"
+            cd "$SITE" && bash deploy/deploy.sh
