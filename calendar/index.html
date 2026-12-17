@@ -14,27 +14,20 @@
   <title>活动日历 - 永誓盟 · 工具站</title>
   <meta name="description" content="无尽冬日活动日历，支持时间轴、周视图、月视图与每日清单。">
 
-  <link rel="stylesheet" href="../shared/topbar.css?v=20261128a">
-  <link rel="stylesheet" href="../shared/theme.css?v=20261204c">
-  <script src="../shared/theme.js?v=20261204c"></script>
   <link rel="stylesheet" href="calendar-gantt.css?v=20261217a">
+  <style>
+    .cal-back-bar{max-width:1500px;margin:14px auto 0;padding:0 2px;display:flex;justify-content:space-between;align-items:center}
+    .cal-back-bar a{color:var(--calendar-muted);text-decoration:none;font-size:.86rem;border:1px solid var(--calendar-line);border-radius:999px;padding:7px 14px;background:#fff}
+    .cal-back-bar a:hover{background:#fff4e4;color:var(--calendar-ink)}
+    .cal-back-bar .cal-brand{font-weight:800;color:var(--calendar-ink);font-size:.9rem}
+  </style>
 </head>
 <body>
 
-<header class="topbar">
-  <div class="brand">
-    <div class="logo">📅</div>
-    <div class="brand-text">
-      <h1>活动日历</h1>
-      <div class="stats">时间轴 · 周视图 · 月视图 · 每日清单</div>
-    </div>
-  </div>
-  <div class="actions compact">
-    <div class="action-group">
-      <a class="btn ghost" href="../index.html" style="text-decoration:none">🏠 返回首页</a>
-    </div>
-  </div>
-</header>
+<div class="cal-back-bar">
+  <span class="cal-brand">📅 永誓盟 · 活动日历</span>
+  <a href="../index.html">🏠 返回首页</a>
+</div>
 
 <main class="calendar-shell" aria-label="活动日历">
   <div class="calendar-toolbar">
@@ -68,9 +61,9 @@
   </div>
 </dialog>
 
-<footer class="footer" style="margin-top:28px">
-  <a class="btn ghost" href="../index.html">← 返回永誓盟工具站</a>
-</footer>
+<div class="cal-back-bar" style="margin-bottom:20px">
+  <a href="../index.html">← 返回永誓盟工具站</a>
+</div>
 
 <script src="calendar-gantt.js?v=20261217a"></script>
 <script>
