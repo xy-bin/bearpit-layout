@@ -51,25 +51,21 @@ function fitText(ctx, text, maxW) {
   return s + '…';
 }
 
-/* 计算导出图尺寸（对齐网站 exportPNG） */
+/* 计算导出图尺寸：无左侧清单，场景居中 */
 function geometry(opts) {
   var rings = opts.rings || 8;
-  var members = opts.members || [];
   var sceneW = (2 * rings + 1) * TILE_W;
   var sceneH = (2 * rings + 1) * TILE_H;
-  var listLen = members.length;
-  var colCount = listLen > 60 ? 2 : 1;
-  var sidebarW = colCount === 2 ? 330 : 225;
   var padX = 56;
   var topH = 104;
   var botH = 86;
-  var W = Math.max(padX * 2 + sidebarW + sceneW, 1100);
+  var W = Math.max(padX * 2 + sceneW, 900);
   var H = topH + sceneH + botH;
   return {
     rings: rings, padX: padX, topH: topH, botH: botH,
-    sceneW: sceneW, sceneH: sceneH, sidebarW: sidebarW,
-    colCount: colCount, W: W, H: H,
-    ox: padX + sidebarW + sceneW / 2,
+    sceneW: sceneW, sceneH: sceneH,
+    W: W, H: H,
+    ox: padX + sceneW / 2,
     oy: topH + sceneH / 2
   };
 }
@@ -172,13 +168,13 @@ function render(ctx, opts) {
     ctx.textBaseline = 'middle';
     ctx.fillStyle = cc.text;
     ctx.font = Math.round(TILE_H * 0.34) + 'px ' + FONT;
-    ctx.fillText(fitText(ctx, m.name, TILE_W * 1.5), sx, sy + TILE_H * 0.04);
+    ctx.fillText(fitText(ctx, m.name, TILE_W * 1.5), sx, sy - TILE_H * 0.16);
     if (showCoords) {
       ctx.fillStyle = C.coordText;
       ctx.font = Math.round(TILE_H * 0.22) + 'px ' + MONO;
-      ctx.textAlign = 'right';
-      ctx.textBaseline = 'alphabetic';
-      ctx.fillText((center.x + m.gx) + ',' + (center.y + m.gy), sx + TILE_W * 0.78, sy + TILE_H * 0.72);
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText((center.x + m.gx) + ',' + (center.y + m.gy), sx, sy + TILE_H * 0.22);
     }
   });
 
@@ -216,64 +212,6 @@ function render(ctx, opts) {
     ctx.textBaseline = 'middle';
     ctx.fillText('旗', p.sx, p.sy);
   });
-
-  /* 左侧成员坐标清单：按距坑心由近到远，>60 人分两列 */
-  if (members.length) {
-    var px = g.padX, py = g.topH + 6;
-    var pw = g.sidebarW - 18, ph = g.sceneH - 12;
-    ctx.save();
-    ctx.beginPath();
-    ctx.rect(px, py, pw, ph);
-    ctx.fillStyle = 'rgba(10,24,33,0.78)';
-    ctx.fill();
-    ctx.strokeStyle = 'rgba(58,140,160,0.4)';
-    ctx.lineWidth = 1;
-    ctx.stroke();
-
-    ctx.textAlign = 'left';
-    ctx.textBaseline = 'alphabetic';
-    ctx.fillStyle = '#9fe8ff';
-    ctx.font = '700 13px ' + FONT;
-    ctx.fillText('成员坐标', px + 14, py + 24);
-    ctx.fillStyle = '#7d93a3';
-    ctx.font = '10px ' + FONT;
-    ctx.textAlign = 'right';
-    ctx.fillText('按距坑心由近到远 · 共 ' + members.length + ' 人', px + pw - 12, py + 24);
-    ctx.strokeStyle = 'rgba(58,140,160,0.3)';
-    ctx.beginPath();
-    ctx.moveTo(px + 10, py + 33);
-    ctx.lineTo(px + pw - 10, py + 33);
-    ctx.stroke();
-
-    var rowsPerCol = Math.ceil(members.length / g.colCount);
-    var colW = (pw - 20) / g.colCount;
-    var listTop = py + 42;
-    var rowH = Math.min(18, (ph - 52) / Math.max(rowsPerCol, 1));
-    var fs = clamp(Math.floor(rowH - 4), 8, 12);
-    var nameW = colW * 0.56;
-
-    members.forEach(function (m, i) {
-      var col = Math.floor(i / rowsPerCol);
-      var row = i % rowsPerCol;
-      var x0 = px + 12 + col * colW;
-      var y = listTop + row * rowH + rowH / 2;
-      if (row % 2 === 1) {
-        ctx.fillStyle = 'rgba(86,200,232,0.05)';
-        ctx.fillRect(x0 - 4, y - rowH / 2 + 1, colW - 6, rowH - 2);
-      }
-      ctx.textBaseline = 'middle';
-      ctx.textAlign = 'left';
-      ctx.font = fs + 'px ' + FONT;
-      var nm = (m.flag ? '⚑ ' : '') + m.name;
-      ctx.fillStyle = m.flag ? '#c4a6ff' : '#cfe3ee';
-      ctx.fillText(fitText(ctx, nm, nameW), x0, y);
-      ctx.textAlign = 'right';
-      ctx.font = fs + 'px ' + MONO;
-      ctx.fillStyle = '#9fe8ff';
-      ctx.fillText((center.x + m.gx) + ',' + (center.y + m.gy), x0 + colW - 12, y);
-    });
-    ctx.restore();
-  }
 
   /* 底部图例 */
   var legendY = g.topH + g.sceneH + 34;
