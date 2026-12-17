@@ -10,7 +10,16 @@ cd "$SITE_DIR"
 echo "站点目录：$SITE_DIR"
 
 echo "[$(date '+%F %T')] 开始部署"
-git fetch origin main
+
+# 拉取代码：先直连/现有代理，失败时自动探测并切换国内镜像
+if [ -f "$SCRIPT_DIR/git-proxy.sh" ]; then
+  source "$SCRIPT_DIR/git-proxy.sh"
+  git_ensure_fetch || { echo "部署失败：git fetch 不可用"; exit 1; }
+else
+  echo "未找到 git-proxy.sh，退回直连 fetch"
+  git fetch origin main || { echo "部署失败：git fetch 不可用"; exit 1; }
+fi
+
 git reset --hard origin/main
 
 # 后端依赖 mysql2：仅当 node_modules 不存在时安装（避免每次拉取都装）
