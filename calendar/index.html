@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <script>
+    (() => {
+      const mobile = matchMedia('(hover:none) and (pointer:coarse)').matches && Math.min(screen.width, screen.height) <= 760;
+      if (!mobile) return;
+      document.documentElement.classList.add('is-mobile-desktop-viewport');
+      document.querySelector('meta[name="viewport"]').setAttribute('content', 'width=1680,viewport-fit=cover');
+    })();
+  </script>
+  <title>活动日历 - 永誓盟 · 工具站</title>
+  <meta name="description" content="无尽冬日活动日历，支持时间轴、周视图、月视图与每日清单。">
+
+  <link rel="stylesheet" href="../shared/topbar.css?v=20261128a">
+  <link rel="stylesheet" href="../shared/theme.css?v=20261204c">
+  <script src="../shared/theme.js?v=20261204c"></script>
+  <link rel="stylesheet" href="calendar-gantt.css?v=20261217a">
+</head>
+<body>
+
+<header class="topbar">
+  <div class="brand">
+    <div class="logo">📅</div>
+    <div class="brand-text">
+      <h1>活动日历</h1>
+      <div class="stats">时间轴 · 周视图 · 月视图 · 每日清单</div>
+    </div>
+  </div>
+  <div class="actions compact">
+    <div class="action-group">
+      <a class="btn ghost" href="../index.html" style="text-decoration:none">🏠 返回首页</a>
+    </div>
+  </div>
+</header>
+
+<main class="calendar-shell" aria-label="活动日历">
+  <div class="calendar-toolbar">
+    <div class="calendar-toolbar-group" aria-label="视图切换">
+      <button class="calendar-btn active" id="calendarViewTimeline" type="button">默认时间轴</button>
+      <button class="calendar-btn" id="calendarViewWeek" type="button">周视图</button>
+      <button class="calendar-btn" id="calendarViewMonth" type="button">月视图</button>
+    </div>
+    <div class="calendar-toolbar-group" aria-label="日期导航">
+      <button class="calendar-btn" id="calendarPrev" type="button">上一段</button>
+      <button class="calendar-btn" id="calendarToday" type="button">今天</button>
+      <strong class="calendar-range-label" id="calendarRangeLabel"></strong>
+      <input class="calendar-picker" id="calendarWeekPicker" type="week" aria-label="选择周">
+      <input class="calendar-picker" id="calendarMonthPicker" type="month" aria-label="选择月份" hidden>
+      <button class="calendar-btn" id="calendarNext" type="button">下一段</button>
+    </div>
+  </div>
+  <p class="calendar-rotate-notice">手机版使用电脑版完整视口显示，可双指缩放或左右滑动。</p>
+  <p class="calendar-clamp-notice" id="calendarClampNotice" aria-live="polite"></p>
+  <div class="calendar-scroll" id="calendarStatus">
+    <div id="calendarGanttRoot" aria-live="polite">
+      <div class="calendar-loading">正在加载日程…</div>
+    </div>
+  </div>
+</main>
+
+<dialog class="calendar-dialog" id="calendarDetailDialog">
+  <div class="calendar-dialog-body">
+    <button class="calendar-dialog-close" type="button" data-calendar-dialog-close aria-label="关闭">×</button>
+    <div id="calendarDialogContent"></div>
+  </div>
+</dialog>
+
+<footer class="footer" style="margin-top:28px">
+  <a class="btn ghost" href="../index.html">← 返回永誓盟工具站</a>
+</footer>
+
+<script src="calendar-gantt.js?v=20261217a"></script>
+<script>
+  (() => {
+    const dedupeTimeline = () => document.querySelectorAll('.calendar-timeline-lane').forEach(lane => {
+      const seen = new Set();
+      [...lane.querySelectorAll('.calendar-timeline-bar')].forEach(bar => {
+        const key = `${bar.textContent}|${bar.style.gridColumn}`;
+        if (seen.has(key)) bar.remove(); else seen.add(key);
+      });
+    });
+    new MutationObserver(dedupeTimeline).observe(document.getElementById('calendarGanttRoot'), { childList: true, subtree: true });
+    dedupeTimeline();
+  })();
+</script>
+</body>
+</html>

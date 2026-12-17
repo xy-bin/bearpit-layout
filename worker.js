@@ -131,6 +131,37 @@ async function handleChainApi(request, env, url) {
   return cj({ error: 'CHAIN_NOT_FOUND' }, 404);
 }
 
+/* ============ 活动日历数据代理 ============
+   服务端转发上游日程接口，规避浏览器跨域；KV 缓存兜底，上游不可用时回退旧数据 */
+const CALENDAR_UPSTREAM = 'https://wjgl.store/api/calendar/schedules';
+const CALENDAR_TTL = 6 * 3600; /* 缓存 6 小时 */
+function isDateStr(v) { return typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v); }
+async function handleCalendarApi(request, env, url) {
+  if (url.pathname !== '/api/calendar/schedules') return json({ error: 'CALENDAR_NOT_FOUND' }, 404);
+  if (request.method !== 'GET') return json({ error: 'METHOD_NOT_ALLOWED' }, 405);
+  const from = url.searchParams.get('from'), to = url.searchParams.get('to');
+  if (!isDateStr(from) || !isDateStr(to)) return json({ error: 'BAD_DATE' }, 400);
+  const span = (new Date(to + 'T00:00:00Z') - new Date(from + 'T00:00:00Z')) / 86400000;
+  if (span < 0 || span > 200) return json({ error: 'RANGE_TOO_LARGE' }, 400);
+  const cacheKey = 'cal:' + from + ':' + to;
+  const cached = env.KV_DATA ? await env.KV_DATA.get(cacheKey, 'json') : null;
+  try {
+    const upstream = await fetch(CALENDAR_UPSTREAM + '?from=' + encodeURIComponent(from) + '&to=' + encodeURIComponent(to), {
+      headers: { Accept: 'application/json', 'User-Agent': 'Mozilla/5.0 (compatible; WJDR-Calendar/1.0)' },
+      cf: { cacheTtl: 0 }
+    });
+    if (!upstream.ok) throw new Error('UPSTREAM_' + upstream.status);
+    const data = await upstream.json();
+    if (!data || !Array.isArray(data.schedules)) throw new Error('BAD_UPSTREAM');
+    const out = Object.assign({}, data, { from: data.from || from, to: data.to || to });
+    if (env.KV_DATA) await env.KV_DATA.put(cacheKey, JSON.stringify(out), { expirationTtl: CALENDAR_TTL });
+    return json(out);
+  } catch (e) {
+    if (cached) return json(Object.assign({}, cached, { stale: true }));
+    return json({ error: 'UPSTREAM_FAILED', from, to, schedules: [] }, 200);
+  }
+}
+
 async function handleApi(request, env) {
   const url = new URL(request.url);
   if (url.pathname !== '/api/data') return json({ error: 'NOT_FOUND' }, 404);
@@ -174,7 +205,8 @@ export default {
   async fetch(request, env) {
     const url = new URL(request.url);
     if (url.pathname.startsWith('/api/chain/')) return handleChainApi(request, env, url);
-  if (url.pathname.startsWith('/api/')) return handleApi(request, env);
+    if (url.pathname.startsWith('/api/calendar/')) return handleCalendarApi(request, env, url);
+    if (url.pathname.startsWith('/api/')) return handleApi(request, env);
     const res = await env.ASSETS.fetch(request);
     /* 若请求经过 Worker，强制 HTML/JS/CSS 每次回源校验，避免部署后仍拿到旧版 */
     if (res.body && res.status !== 304 && /\.(html?|js|css)$/i.test(url.pathname)) {
