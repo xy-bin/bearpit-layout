@@ -86,9 +86,13 @@ var FIRE_STAGES = [
   { start: 75, name: '火九' }, { start: 80, name: '火十' }
 ];
 function fireLevelLabel(lv) {
-  var name = String(lv);
-  FIRE_STAGES.forEach(function (s) { if (lv >= s.start) name = s.name; });
-  return name;
+  var cur = FIRE_STAGES[0];
+  for (var i = 0; i < FIRE_STAGES.length; i++) {
+    if (lv >= FIRE_STAGES[i].start) cur = FIRE_STAGES[i];
+    else break;
+  }
+  var diff = lv - cur.start;
+  return diff > 0 ? cur.name + '-' + diff : cur.name;
 }
 function fire() {
   var byLevel = {};
