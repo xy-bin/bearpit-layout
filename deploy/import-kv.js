@@ -1,6 +1,7 @@
 /* 把 kv-backup.json 导入 MySQL（在服务器上运行）
      cd /www/wwwroot/wjdr/deploy && node import-kv.js
-   连接参数与 server.js 相同（MYSQL_HOST/PORT/USER/PASSWORD/DATABASE 环境变量）。
+   连接参数与 server.js 相同；密码优先取环境变量 MYSQL_PASSWORD，
+   未设置时读同目录的 mysql-pass.txt（宝塔 PM2 面板无法填环境变量时用）。
    重复导入会覆盖同名字段，可安全重跑。 */
 'use strict';
 
@@ -9,11 +10,22 @@ const path = require('path');
 const mysql = require('mysql2/promise');
 
 const BACKUP = path.join(__dirname, 'kv-backup.json');
+function resolvePassword() {
+  if (process.env.MYSQL_PASSWORD) return process.env.MYSQL_PASSWORD;
+  try {
+    const file = path.join(__dirname, 'mysql-pass.txt');
+    if (fs.existsSync(file)) {
+      const p = fs.readFileSync(file, 'utf8').trim();
+      if (p) return p;
+    }
+  } catch (e) { /* 忽略，交由 MySQL 连接报错提示 */ }
+  return '';
+}
 const CFG = {
   host: process.env.MYSQL_HOST || '127.0.0.1',
   port: Number(process.env.MYSQL_PORT) || 3306,
   user: process.env.MYSQL_USER || 'wjdr',
-  password: process.env.MYSQL_PASSWORD || '',
+  password: resolvePassword(),
   database: process.env.MYSQL_DATABASE || 'wjdr',
   charset: 'utf8mb4'
 };

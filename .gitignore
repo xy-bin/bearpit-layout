@@ -34,3 +34,6 @@ canyon/map-old-1824.jpg
 deploy/data/
 deploy/node_modules/
 deploy/kv-backup.json
+
+# MySQL 密码文件（含明文密码，绝不入库）
+deploy/mysql-pass.txt

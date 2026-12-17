@@ -3,19 +3,35 @@
      MYSQL_HOST     默认 127.0.0.1
      MYSQL_PORT     默认 3306
      MYSQL_USER     默认 wjdr
-     MYSQL_PASSWORD 默认空（请务必设置）
+     MYSQL_PASSWORD 默认空 —— 也可用 deploy/mysql-pass.txt 文件提供（宝塔 PM2 面板无法填环境变量时用）
      MYSQL_DATABASE 默认 wjdr
    依赖：mysql2（npm install）。首次运行会自动建 kv 表。 */
 'use strict';
 
+const fs = require('fs');
+const path = require('path');
+
 // mysql2 延迟到 init() 里加载，内存测试模式下无需安装依赖
 let mysql = null;
+
+// 密码优先取环境变量；未设置时读同目录的 mysql-pass.txt（一行明文密码）
+function resolvePassword() {
+  if (process.env.MYSQL_PASSWORD) return process.env.MYSQL_PASSWORD;
+  try {
+    const file = path.join(__dirname, 'mysql-pass.txt');
+    if (fs.existsSync(file)) {
+      const p = fs.readFileSync(file, 'utf8').trim();
+      if (p) return p;
+    }
+  } catch (e) { /* 读文件失败时返回空，交由 MySQL 连接报错提示 */ }
+  return '';
+}
 
 const CFG = {
   host: process.env.MYSQL_HOST || '127.0.0.1',
   port: Number(process.env.MYSQL_PORT) || 3306,
   user: process.env.MYSQL_USER || 'wjdr',
-  password: process.env.MYSQL_PASSWORD || '',
+  password: resolvePassword(),
   database: process.env.MYSQL_DATABASE || 'wjdr'
 };
 
