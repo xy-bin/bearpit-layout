@@ -83,7 +83,10 @@ function packLanes(items) {
   });
   return lanes;
 }
-/* 把长途日程在可见范围内裁成带百分比定位的 bar */
+var DAY_W = 130;   /* 每天列宽（rpx），一屏约 5 天 */
+var LANE_H = 60;   /* 每条车道高度（rpx） */
+var WEEK_CN = ['日', '一', '二', '三', '四', '五', '六'];
+/* 把长途日程裁成按天像素定位的 bar（不再压缩到固定宽度） */
 function toBar(item, from, totalDays) {
   var c = clip(item, from, addDays(from, totalDays - 1));
   if (!c) return null;
@@ -92,8 +95,9 @@ function toBar(item, from, totalDays) {
   return {
     name: item.name, color: item.color, description: item.description || '',
     fontBold: !!item.fontBold, highlighted: !!item.highlighted,
-    leftPct: (startIdx / totalDays * 100),
-    widthPct: (span / totalDays * 100),
+    leftRpx: startIdx * DAY_W,
+    widthRpx: span * DAY_W - 6,
+    clipStart: c.clipStart, clipEnd: c.clipEnd,
     continuesBefore: c.continuesBefore, continuesAfter: c.continuesAfter,
     startDate: item.startDate, endDate: item.endDate,
     scheduleType: item.scheduleType || '', categoryName: (item.category && item.category.name) || ''
@@ -126,13 +130,21 @@ function timelineGroups(schedules, from, to) {
   Object.keys(map).forEach(function (k) {
     var g = map[k];
     g.lanes = packLanes((g.rawBars || []).map(function (b) {
-      return { startDate: b.clipStart != null ? b.clipStart : addDays(from, Math.round(b.leftPct / 100 * days)), endDate: addDays(from, Math.round((b.leftPct + b.widthPct) / 100 * days) - 1), _bar: b };
+      return { startDate: b.clipStart, endDate: b.clipEnd, _bar: b };
     })).map(function (lane) { return lane.map(function (x) { return x._bar; }); });
     delete g.rawBars;
     if (g.lanes.length) groups.push(g);
   });
   groups.sort(function (a, b) { return a.sortOrder - b.sortOrder; });
-  return { days: days, groups: groups };
+  /* 顶部日期刻度 */
+  var ticks = [];
+  var today = localToday();
+  for (var i = 0; i < days; i++) {
+    var date = addDays(from, i);
+    var pd = parseDate(date);
+    ticks.push({ num: date.slice(8), week: WEEK_CN[pd.getUTCDay()], isToday: date === today, isWeekStart: pd.getUTCDay() === 1 });
+  }
+  return { days: days, groups: groups, ticks: ticks, dayWidth: DAY_W, laneHeight: LANE_H, totalWidth: days * DAY_W };
 }
 /* 周视图：7 天，每天按分类列出当天活动（composite 展开子卡） */
 function weekDays(schedules, from) {

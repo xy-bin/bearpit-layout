@@ -18,34 +18,39 @@
     <text wx:else class="source-tag">{{loading ? '加载中…' : '数据：' + source}}</text>
   </view>
 
-  <!-- 时间轴视图 -->
+  <!-- 时间轴视图：左侧分类固定 + 右侧横向滚动，每天约130rpx一屏约5天 -->
   <block wx:if="{{view === 'timeline'}}">
-    <view class="hint">时间轴共 {{timeline.days}} 天，横向滑动查看，点色条看详情</view>
-    <scroll-view class="timeline-scroll" scroll-x="true">
-      <view class="timeline-inner">
-        <!-- 日期刻度 -->
-        <view class="tl-row tl-scale">
-          <view class="tl-cat"></view>
-          <view class="tl-track scale-track">
-            <view wx:for="{{timeline.days}}" wx:key="*this" class="scale-day {{item % 7 === 0 ? 'week-start' : ''}}">{{item + 1}}</view>
+    <view class="hint">时间轴共 {{timeline.days}} 天，一屏约 5 天，左右滑动查看更多</view>
+    <view class="tl-wrap">
+      <!-- 固定分类列 -->
+      <view class="tl-cats">
+        <view class="tl-cat-head">分类</view>
+        <view wx:for="{{timeline.groups}}" wx:for-item="g" wx:key="name" class="tl-cat" style="border-left:6rpx solid {{g.color}};height:{{g.lanes.length * laneH}}rpx">{{g.name}}</view>
+      </view>
+      <!-- 可横向滑动的时间轴 -->
+      <scroll-view class="tl-scroll" scroll-x="true" enhanced="true" show-scrollbar="false">
+        <view class="tl-inner" style="width:{{timeline.totalWidth}}rpx">
+          <!-- 日期刻度 -->
+          <view class="tl-scale">
+            <view wx:for="{{timeline.ticks}}" wx:for-item="t" wx:key="num" class="tick {{t.isToday ? 'today' : ''}}">
+              <text class="tick-num">{{t.num}}</text>
+              <text class="tick-week">{{t.week}}</text>
+            </view>
           </view>
-        </view>
-        <!-- 各分类车道 -->
-        <view wx:for="{{timeline.groups}}" wx:for-item="g" wx:key="name" class="tl-row">
-          <view class="tl-cat" style="border-left:6rpx solid {{g.color}}">{{g.name}}</view>
-          <view class="tl-track">
-            <view wx:for="{{g.lanes}}" wx:for-item="lane" wx:key="*this" class="tl-lane">
-              <view wx:for="{{lane}}" wx:for-item="b" wx:key="name"
+          <!-- 各分类车道 -->
+          <view wx:for="{{timeline.groups}}" wx:for-item="g" wx:key="name" class="tl-group" style="height:{{g.lanes.length * laneH}}rpx">
+            <view wx:for="{{g.lanes}}" wx:for-item="lane" wx:key="*this" class="tl-lane" style="height:{{laneH}}rpx">
+              <view wx:for="{{lane}}" wx:for-item="b" wx:for-index="bi" wx:key="bi"
                     class="tl-bar {{b.continuesBefore ? 'cut-left' : ''}} {{b.continuesAfter ? 'cut-right' : ''}}"
-                    style="left:{{b.leftPct}}%;width:{{b.widthPct}}%;background:{{b.color}}"
+                    style="left:{{b.leftRpx}}rpx;width:{{b.widthRpx}}rpx;background:{{b.color}}"
                     data-bar="{{b}}" bindtap="openDetail">
                 <text class="tl-bar-text">{{b.name}}</text>
               </view>
             </view>
           </view>
         </view>
-      </view>
-    </scroll-view>
+      </scroll-view>
+    </view>
   </block>
 
   <!-- 周视图 -->

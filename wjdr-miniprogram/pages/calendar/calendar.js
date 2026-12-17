@@ -10,7 +10,7 @@ Page({
       { k: 'timeline', n: '时间轴' }, { k: 'week', n: '周视图' }, { k: 'month', n: '月视图' }
     ],
     schedules: [],
-    timeline: { days: 0, groups: [] },
+    timeline: { days: 0, groups: [] }, laneH: 60,
     week: [], grid: [],
     detail: null, detailVisible: false
   },
