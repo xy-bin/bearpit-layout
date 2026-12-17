@@ -1,107 +1,28 @@
 <view class="page">
-  <view class="panel">
-    <view class="field-row">
-      <view class="field-cell">
-        <text class="field-label">中心 X</text>
-        <input class="input" type="number" value="{{centerX}}" bindinput="onCenterXInput" />
-      </view>
-      <view class="field-cell">
-        <text class="field-label">中心 Y</text>
-        <input class="input" type="number" value="{{centerY}}" bindinput="onCenterYInput" />
-      </view>
-    </view>
-    <view class="button-row">
-      <button class="primary-button" bindtap="applyCenter">应用并矫正坐标</button>
-      <button class="secondary-button" bindtap="undo">撤销</button>
-      <button class="secondary-button" bindtap="redo">恢复</button>
-      <button class="secondary-button" bindtap="resetDefault">恢复默认</button>
-      <button class="secondary-button" bindtap="copyCsv">导出 CSV</button>
-      <button class="secondary-button" bindtap="importCsv">导入 CSV</button>
-      <button class="secondary-button" bindtap="exportImage">导出图片</button>
-      <button class="secondary-button" bindtap="cloudNotice">云端同步说明</button>
-    </view>
-    <text class="muted note">{{status}} · {{selectedText}} · 缩放 {{zoomText}}</text>
+  <view class="head">
+    <view class="title">联盟熊坑布局规划</view>
+    <view class="sub">网站导出图 · {{status}}</view>
+    <view class="sub dim">数据更新 {{updated}} · 只读展示，落位编辑请前往原网站</view>
   </view>
 
-  <view class="map-wrap">
-    <canvas type="2d" id="bearCanvas" class="bear-canvas" bindtap="onCanvasTap" bindtouchstart="onTouchStart" bindtouchmove="onTouchMove" bindtouchend="onTouchEnd"></canvas>
-    <view class="zoom-bar">
-      <text class="zoom-btn" bindtap="zoomOut">−</text>
-      <text class="zoom-label">{{zoomText}}</text>
-      <text class="zoom-btn" bindtap="zoomIn">＋</text>
-      <text class="zoom-reset" bindtap="zoomReset">重置</text>
+  <view class="toolbar">
+    <view class="zoom-group">
+      <text class="zbtn" bindtap="zoomOut">−</text>
+      <text class="zlabel">{{zoomText}}</text>
+      <text class="zbtn" bindtap="zoomIn">＋</text>
+      <text class="zreset" bindtap="zoomReset">复位</text>
     </view>
+    <button class="save-btn" bindtap="saveImage">保存图片</button>
   </view>
 
-  <text class="section-title">落位与成员管理</text>
-  <view class="panel">
-    <text class="field-label">成员名称（放置城镇/旗子时使用）</text>
-    <input class="input" value="{{nameInput}}" bindinput="onNameInput" placeholder="例如：晚风" />
-    <text class="field-label">分类筛选 / 颜色图例</text>
-    <picker mode="selector" range="{{cats}}" value="{{catIdx}}" bindchange="onCatChange">
-      <view class="picker">{{cats[catIdx]}}</view>
-    </picker>
-    <view class="legend">
-      <text class="legend-item">车身</text>
-      <text class="legend-item">地球</text>
-      <text class="legend-item">旗子</text>
-      <text class="legend-item">矿</text>
-      <text class="legend-item">预留</text>
-    </view>
-    <view class="button-row">
-      <button class="primary-button" bindtap="placeTown">放置城镇 2×2</button>
-      <button class="secondary-button" bindtap="placeFlag">添加旗子 1×1</button>
-      <button class="danger-button" bindtap="placeMine">放置联盟矿 2×2</button>
-      <button class="secondary-button" bindtap="openEdit">编辑所选</button>
-      <button class="danger-button" bindtap="deleteSelected">删除所选</button>
-    </view>
-  </view>
+  <view class="hint">双指缩放图片可查看细节，或点上方 ＋ 放大</view>
 
-  <text class="section-title">批量连续排位</text>
-  <view class="panel">
-    <text class="field-label content-label">每行一个名字，可带坐标；★ 开头为旗子</text>
-    <textarea class="textarea roster" value="{{rosterText}}" bindinput="onRosterInput" placeholder="★晴天天 628,523&#10;晚风 629,525" />
-    <text class="muted note">已识别 {{parsedCount}} 人</text>
-    <view class="button-row">
-      <button class="primary-button" bindtap="autoArrange">自动紧凑排位</button>
-      <button class="secondary-button" bindtap="parseRosterOnly">仅解析名单</button>
+  <scroll-view class="img-scroll" scroll-x="true" scroll-y="true">
+    <view class="img-stage" style="width:{{baseW * zoom}}px;height:{{baseH * zoom}}px">
+      <canvas type="2d" id="exportCanvas" class="export-canvas"
+              style="width:{{baseW * zoom}}px;height:{{baseH * zoom}}px"></canvas>
     </view>
-  </view>
+  </scroll-view>
 
-  <text class="section-title">当前布局（{{filteredLayout.length}} 条）</text>
-  <view class="panel">
-    <input class="input" value="{{layoutKeyword}}" bindinput="onLayoutKeyword" placeholder="搜索名字、分类、类型" />
-    <text class="muted note">数据更新：{{meta.updated}}</text>
-  </view>
-  <view class="seat-list" wx:if="{{filteredLayout.length > 0}}">
-    <view class="seat-row" wx:for="{{filteredLayout}}" wx:key="id">
-      <text class="seat-name">{{item.name}}</text>
-      <text class="seat-coord">{{item.x}},{{item.y}} · {{item.cat}} · {{item.type}}</text>
-    </view>
-  </view>
-  <view class="empty-state" wx:else>
-    <text class="empty-icon">🐻</text>
-    <text class="empty-title">没有匹配对象</text>
-    <text class="empty-desc">换个关键词或分类试试</text>
-  </view>
-</view>
-
-<view class="mask" wx:if="{{showEdit}}">
-  <view class="modal">
-    <text class="modal-title">编辑所选对象</text>
-    <text class="field-label">名称</text>
-    <input class="input" value="{{edit.name}}" data-field="name" bindinput="onEditInput" />
-    <text class="field-label">分类</text>
-    <input class="input" value="{{edit.cat}}" data-field="cat" bindinput="onEditInput" />
-    <text class="field-label">目标 X</text>
-    <input class="input" type="number" value="{{edit.x}}" data-field="x" bindinput="onEditInput" />
-    <text class="field-label">目标 Y</text>
-    <input class="input" type="number" value="{{edit.y}}" data-field="y" bindinput="onEditInput" />
-    <text class="field-label">备注</text>
-    <input class="input" value="{{edit.note}}" data-field="note" bindinput="onEditInput" />
-    <view class="button-row">
-      <button class="primary-button" bindtap="applyEdit">应用修改</button>
-      <button class="secondary-button" bindtap="cancelEdit">取消</button>
-    </view>
-  </view>
+  <view class="foot-note">此图为内置最新布局的只读导出图，与网站「导出图片」一致。需自行排位请前往网站完整版。</view>
 </view>

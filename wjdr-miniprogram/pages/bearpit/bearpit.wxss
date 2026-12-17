@@ -1,174 +1,104 @@
-.content-label {
-  margin-top: 22rpx;
-}
-
-.roster {
-  min-height: 240rpx;
-}
-
-.note {
-  display: block;
-  margin-top: 14rpx;
-}
-
-.picker {
+.page {
+  min-height: 100vh;
+  background: #0b1620;
+  padding: 24rpx 24rpx 60rpx;
   box-sizing: border-box;
-  width: 100%;
-  min-height: 76rpx;
-  padding: 16rpx 20rpx;
-  border: 2rpx solid #d7e2ec;
-  border-radius: 14rpx;
-  background: #f8fbfe;
-  font-size: 28rpx;
-  line-height: 44rpx;
 }
 
-.cat-picker {
-  margin-top: 18rpx;
+.head {
+  padding: 8rpx 4rpx 20rpx;
 }
-
-.seat-list {
-  margin-top: 20rpx;
+.title {
+  font-size: 36rpx;
+  font-weight: 800;
+  color: #eaf6ff;
+  letter-spacing: 1rpx;
 }
-
-.seat-row {
-  display: flex;
-  align-items: center;
-  padding: 18rpx 4rpx;
-  border-bottom: 2rpx solid #edf2f7;
-}
-
-.seat-row:last-child {
-  border-bottom: none;
-}
-
-.seat-name {
-  flex: 1;
-  min-width: 0;
-  font-size: 27rpx;
-  font-weight: 600;
-  color: #1f2d3d;
-}
-
-.seat-coord {
-  margin-left: 16rpx;
-  color: #607286;
+.sub {
   font-size: 23rpx;
-  text-align: right;
+  color: #9fc0d4;
+  margin-top: 8rpx;
+  line-height: 1.5;
 }
-
-.seat-type {
-  margin-left: 16rpx;
-  padding: 4rpx 12rpx;
-  border-radius: 10rpx;
-  background: #e8f2fb;
-  color: #1769a8;
+.sub.dim {
+  color: #6f8a9c;
   font-size: 21rpx;
 }
 
-.field-row {
-  display: flex;
-}
-
-.field-cell {
-  flex: 1;
-  margin-right: 16rpx;
-}
-
-.field-cell:last-child {
-  margin-right: 0;
-}
-
-.map-wrap {
-  position: relative;
-  margin-top: 20rpx;
-  border: 2rpx solid #dfe8f0;
-  border-radius: 22rpx;
-  background: #ffffff;
-  overflow: hidden;
-}
-
-.bear-canvas {
-  width: 100%;
-  height: 720rpx;
-}
-
-.zoom-bar {
-  position: absolute;
-  right: 16rpx;
-  bottom: 16rpx;
+.toolbar {
   display: flex;
   align-items: center;
-  padding: 8rpx 14rpx;
-  border: 2rpx solid #d7e2ec;
-  border-radius: 999rpx;
-  background: rgba(255, 255, 255, 0.94);
+  justify-content: space-between;
+  background: #122636;
+  border: 2rpx solid #1d3c52;
+  border-radius: 16rpx;
+  padding: 14rpx 18rpx;
+  margin-bottom: 12rpx;
 }
-
-.zoom-btn {
-  width: 44rpx;
-  height: 44rpx;
-  border-radius: 50%;
-  background: #e8f2fb;
-  color: #1769a8;
-  font-size: 30rpx;
-  line-height: 40rpx;
+.zoom-group {
+  display: flex;
+  align-items: center;
+  gap: 10rpx;
+}
+.zbtn, .zreset, .zlabel {
+  font-size: 26rpx;
+  color: #9fe8ff;
+}
+.zbtn {
+  width: 56rpx;
+  height: 56rpx;
+  line-height: 52rpx;
   text-align: center;
+  border: 2rpx solid #2a5872;
+  border-radius: 12rpx;
+  background: #163247;
+  font-size: 34rpx;
 }
-
-.zoom-label {
-  margin: 0 14rpx;
-  color: #24435c;
-  font-size: 22rpx;
-}
-
-.zoom-reset {
-  padding-left: 12rpx;
-  color: #1769a8;
-  font-size: 22rpx;
-}
-
-.legend {
-  display: flex;
-  flex-wrap: wrap;
-  margin-top: 18rpx;
-}
-
-.legend-item {
-  margin: 0 14rpx 10rpx 0;
-  padding: 6rpx 14rpx;
-  border-radius: 10rpx;
-  background: #f2f6fa;
-  color: #607286;
-  font-size: 22rpx;
-}
-
-.mask {
-  position: fixed;
-  left: 0;
-  right: 0;
-  top: 0;
-  bottom: 0;
-  z-index: 999;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  background: rgba(10, 30, 50, 0.45);
-}
-
-.modal {
-  box-sizing: border-box;
-  width: 86%;
-  max-width: 720rpx;
-  padding: 32rpx;
-  border-radius: 24rpx;
-  background: #ffffff;
-}
-
-.modal-title {
-  display: block;
-  margin-bottom: 20rpx;
-  font-size: 32rpx;
+.zlabel {
+  min-width: 84rpx;
+  text-align: center;
   font-weight: 700;
-  color: #123450;
+}
+.zreset {
+  padding: 8rpx 14rpx;
+  color: #7d93a3;
+}
+.save-btn {
+  margin: 0;
+  font-size: 24rpx;
+  color: #06202c;
+  background: #78d8f0;
+  border-radius: 12rpx;
+  padding: 10rpx 24rpx;
+  font-weight: 800;
+  line-height: 1.6;
+}
+
+.hint {
+  font-size: 21rpx;
+  color: #5f7d90;
+  margin: 4rpx 4rpx 16rpx;
+}
+
+.img-scroll {
+  width: 100%;
+  height: 60vh;
+  background: #050b11;
+  border: 2rpx solid #1d3c52;
+  border-radius: 16rpx;
+  white-space: nowrap;
+}
+.img-stage {
+  position: relative;
+}
+.export-canvas {
+  display: block;
+}
+
+.foot-note {
+  font-size: 20rpx;
+  color: #597485;
+  line-height: 1.6;
+  margin-top: 18rpx;
+  padding: 0 6rpx;
 }

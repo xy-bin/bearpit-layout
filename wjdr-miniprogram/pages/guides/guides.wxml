@@ -1,48 +1,5 @@
 <view class="page">
-  <block wx:if="{{showEditor}}">
-    <view class="panel editor-head">
-      <text class="back" bindtap="cancelEditor">‹ 返回</text>
-      <text class="modal-title">{{editing.id ? '编辑攻略' : '新建攻略'}}</text>
-    </view>
-
-    <view class="panel editor-form">
-      <text class="field-label">标题</text>
-      <input class="input" value="{{editing.title}}" data-field="title" bindinput="onEditInput" />
-      <text class="field-label">分类</text>
-      <input class="input" value="{{editing.category}}" data-field="category" bindinput="onEditInput" />
-      <text class="field-label">摘要</text>
-      <input class="input" value="{{editing.summary}}" data-field="summary" bindinput="onEditInput" />
-      <view class="pin-row">
-        <text class="field-label">置顶</text>
-        <switch checked="{{editing.pinned}}" bindchange="onPinToggle" />
-      </view>
-      <text class="field-label content-label">正文（Markdown）</text>
-      <textarea class="textarea editor-body" value="{{editing.body}}" data-field="body" bindinput="onEditInput" />
-
-      <text class="field-label section-gap">Markdown 工具栏</text>
-      <view class="tool-grid">
-        <button class="tool-btn" data-md="h2" bindtap="mdTool">H2</button>
-        <button class="tool-btn" data-md="h3" bindtap="mdTool">H3</button>
-        <button class="tool-btn" data-md="bold" bindtap="mdTool">B</button>
-        <button class="tool-btn" data-md="italic" bindtap="mdTool">I</button>
-        <button class="tool-btn" data-md="ul" bindtap="mdTool">• 列表</button>
-        <button class="tool-btn" data-md="ol" bindtap="mdTool">1. 列表</button>
-        <button class="tool-btn" data-md="quote" bindtap="mdTool">引用</button>
-        <button class="tool-btn" data-md="table" bindtap="mdTool">表格</button>
-        <button class="tool-btn" data-md="code" bindtap="mdTool">代码</button>
-        <button class="tool-btn" data-md="hr" bindtap="mdTool">分隔线</button>
-        <button class="tool-btn accent" bindtap="pickImage">插入图片</button>
-        <button class="tool-btn" bindtap="showImgUrl">图片网址</button>
-      </view>
-
-      <view class="button-row">
-        <button class="primary-button" bindtap="saveGuide">保存攻略</button>
-        <button class="secondary-button" bindtap="cancelEditor">取消</button>
-      </view>
-    </view>
-  </block>
-
-  <block wx:elif="{{showDetail}}">
+  <block wx:if="{{showDetail}}">
     <view class="panel detail-head">
       <text class="back" bindtap="closeDetail">‹ 返回列表</text>
       <text class="detail-title">{{activeGuide.title}}</text>
@@ -50,12 +7,6 @@
       <text class="detail-summary">{{activeGuide.summary}}</text>
       <view class="button-row">
         <button class="secondary-button" bindtap="copyText">复制正文</button>
-        <button class="secondary-button" bindtap="openOriginal">复制原站地址</button>
-        <block wx:if="{{unlocked}}">
-          <button class="secondary-button" bindtap="editGuide">编辑</button>
-          <button class="secondary-button" bindtap="togglePin">置顶/取消</button>
-          <button class="danger-button" bindtap="deleteGuide">删除</button>
-        </block>
       </view>
     </view>
 
@@ -67,7 +18,7 @@
         <view wx:elif="{{item.type === 'list' && item.ordered}}" class="md-list">{{index + 1}}. {{item.text}}</view>
         <view wx:elif="{{item.type === 'list'}}" class="md-list">• {{item.text}}</view>
         <view wx:elif="{{item.type === 'image'}}" class="md-image-wrap">
-          <image class="md-image" src="{{item.url}}" mode="widthFix" />
+          <image class="md-image" src="{{item.url}}" mode="widthFix" data-src="{{item.url}}" bindtap="previewImage" />
         </view>
         <view wx:elif="{{item.type === 'divider'}}" class="md-divider"></view>
         <view wx:elif="{{item.type === 'table'}}" class="md-table">
@@ -81,24 +32,13 @@
 
   <block wx:else>
     <view class="panel">
-      <view class="admin-line">
-        <text class="admin-state" wx:if="{{unlocked}}">本地编辑：已解锁</text>
-        <text class="admin-state" wx:else>本地编辑：未解锁（只读）</text>
-        <button class="small-btn" bindtap="showAdmin">管理员</button>
-      </view>
-      <text class="section-gap field-label">搜索攻略</text>
+      <text class="field-label section-gap">搜索攻略</text>
       <input class="input" value="{{keyword}}" bindinput="onKeyword" placeholder="标题、分类、正文关键词，空格分隔" />
       <picker mode="selector" range="{{categories}}" value="{{catIdx}}" bindchange="onCatChange">
         <view class="picker">{{categories[catIdx]}}</view>
       </picker>
       <view class="button-row">
-        <button class="primary-button" bindtap="newGuide">＋ 新建攻略</button>
         <button class="secondary-button" bindtap="clearFilter">清空筛选</button>
-        <button class="secondary-button" bindtap="exportBackup">导出备份</button>
-        <button class="secondary-button" bindtap="importBackup">导入备份</button>
-        <button class="danger-button" bindtap="clearAll">清空全部</button>
-        <button class="secondary-button" bindtap="cloudNotice">云端同步说明</button>
-        <button class="secondary-button" bindtap="openOriginal">复制原站地址</button>
       </view>
     </view>
 
@@ -118,26 +58,4 @@
       <text class="empty-desc">换个关键词或分类试试</text>
     </view>
   </block>
-</view>
-
-<view class="mask" wx:if="{{showAdminModal}}">
-  <view class="modal">
-    <text class="modal-title">{{adminMode === 'set' ? '设置本地管理密码' : '输入本地管理密码'}}</text>
-    <input class="input" password value="{{adminInput}}" bindinput="onAdminInput" placeholder="仅保存在本机，不是原站口令" />
-    <view class="button-row">
-      <button class="primary-button" bindtap="confirmAdmin">确定</button>
-      <button class="secondary-button" bindtap="cancelAdmin">取消</button>
-    </view>
-  </view>
-</view>
-
-<view class="mask" wx:if="{{showUrlModal}}">
-  <view class="modal">
-    <text class="modal-title">插入图片网址</text>
-    <input class="input" value="{{imgUrl}}" bindinput="onImgUrlInput" placeholder="https://…" />
-    <view class="button-row">
-      <button class="primary-button" bindtap="confirmImgUrl">插入</button>
-      <button class="secondary-button" bindtap="cancelImgUrl">取消</button>
-    </view>
-  </view>
 </view>
