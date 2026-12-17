@@ -1,0 +1,60 @@
+<view class="page">
+  <view class="hero">
+    <text class="hero-eyebrow">数值计算器</text>
+    <text class="hero-title">🔥 火10建筑计算器</text>
+    <text class="hero-subtitle">8 类建筑分别设置当前/目标级，自动累加火晶消耗并推算所需周数</text>
+  </view>
+
+  <text class="section-title">快速预设</text>
+  <view class="preset-row">
+    <view wx:for="{{presets}}" wx:key="t" class="preset" data-idx="{{index}}" bindtap="applyPreset">{{item.t}}</view>
+  </view>
+
+  <text class="section-title">各建筑等级</text>
+  <view class="panel">
+    <view wx:for="{{cards}}" wx:key="key" class="bcard">
+      <view class="bname">{{item.name}}</view>
+      <view class="brow">
+        <view class="bfield">
+          <text class="label">当前</text>
+          <picker mode="selector" range="{{levels}}" range-key="l" value="{{item.currentIdx}}" data-idx="{{index}}" bindchange="onCur">
+            <view class="picker">{{levels[item.currentIdx].l}} ▾</view>
+          </picker>
+        </view>
+        <view class="bfield">
+          <text class="label">目标</text>
+          <picker mode="selector" range="{{levels}}" range-key="l" value="{{item.targetIdx}}" data-idx="{{index}}" bindchange="onTgt">
+            <view class="picker">{{levels[item.targetIdx].l}} ▾</view>
+          </picker>
+        </view>
+      </view>
+    </view>
+  </view>
+
+  <text class="section-title">精炼策略</text>
+  <view class="panel">
+    <picker mode="selector" range="{{strategies}}" range-key="label" value="{{strategyIdx}}" bindchange="onStrategy">
+      <view class="picker">{{strategies[strategyIdx].label}} ▾</view>
+    </picker>
+    <view class="strat-note">每周 {{strategies[strategyIdx].times}} 次 · 期望 {{result.weeklyYield}} 精炼 · 消耗 {{result.weeklyCost}} 火晶</view>
+  </view>
+
+  <text class="section-title">计算结果</text>
+  <view class="panel">
+    <view class="result-grid">
+      <view class="result"><text class="rk">火晶总量</text><text class="rv">{{result.totalCrystal}}</text></view>
+      <view class="result"><text class="rk">精炼总量</text><text class="rv">{{result.totalRefine}}</text></view>
+      <view class="result"><text class="rk">所需周数</text><text class="rv">{{result.weeks}}</text></view>
+      <view class="result"><text class="rk">火晶成本</text><text class="rv">{{result.refineCost}}</text></view>
+    </view>
+  </view>
+
+  <text class="section-title">建筑明细</text>
+  <view class="panel">
+    <view wx:for="{{result.rows}}" wx:key="name" class="drow">
+      <text class="dname">{{item.name}}</text>
+      <text class="dlv">{{item.current}}→{{item.target}}</text>
+      <text class="dval">火晶 {{item.crystal}} · 精炼 {{item.refine}}</text>
+    </view>
+  </view>
+</view>

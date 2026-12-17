@@ -1,0 +1,75 @@
+<view class="page">
+  <view class="hero">
+    <text class="hero-eyebrow">数值计算器</text>
+    <text class="hero-title">🧠 专家技能升级</text>
+    <text class="hero-subtitle">选专家、设等级区间，计算好感度、印记、技能经验与学识之书</text>
+  </view>
+
+  <text class="section-title">选择专家</text>
+  <view class="panel">
+    <picker mode="selector" range="{{experts}}" range-key="name" value="{{expertIdx}}" bindchange="onExpert">
+      <view class="picker">{{experts[expertIdx].name}} ▾</view>
+    </picker>
+  </view>
+
+  <text class="section-title">专家等级</text>
+  <view class="panel" wx:if="{{hasLevelData}}">
+    <view class="brow">
+      <view class="bfield">
+        <text class="label">当前 Lv.</text>
+        <picker mode="selector" range="{{levels}}" value="{{fromIdx}}" bindchange="onFrom">
+          <view class="picker">{{from}} ▾</view>
+        </picker>
+      </view>
+      <view class="bfield">
+        <text class="label">目标 Lv.</text>
+        <picker mode="selector" range="{{levels}}" value="{{toIdx}}" bindchange="onTo">
+          <view class="picker">{{to}} ▾</view>
+        </picker>
+      </view>
+    </view>
+    <view class="result-grid">
+      <view class="result"><text class="rk">好感度</text><text class="rv">{{result.favor}}</text></view>
+      <view class="result"><text class="rk">印记</text><text class="rv">{{result.marks}}</text></view>
+    </view>
+    <view class="note">{{result.effect}}</view>
+  </view>
+  <view class="panel warn" wx:if="{{!hasLevelData}}">该专家暂无等级数据，技能消耗仍可计算</view>
+
+  <text class="section-title">技能升级</text>
+  <view class="panel">
+    <view wx:for="{{result.rows}}" wx:key="name" class="scard">
+      <view class="sname">{{item.name}}</view>
+      <view class="brow">
+        <view class="bfield">
+          <text class="label">当前</text>
+          <picker mode="selector" range="{{item.levelOpts}}" value="{{item.fromIdx}}" data-idx="{{index}}" bindchange="onSkillFrom">
+            <view class="picker">Lv.{{item.from}} ▾</view>
+          </picker>
+        </view>
+        <view class="bfield">
+          <text class="label">目标（max {{item.max}}）</text>
+          <picker mode="selector" range="{{item.levelOpts}}" value="{{item.toIdx}}" data-idx="{{index}}" bindchange="onSkillTo">
+            <view class="picker">Lv.{{item.to}} ▾</view>
+          </picker>
+        </view>
+      </view>
+      <view class="sresult">
+        <text>经验 {{item.xp}}</text>
+        <text>学识之书 {{item.books}}</text>
+      </view>
+      <view class="seffect">{{item.effect}}</view>
+    </view>
+    <view class="no-skill" wx:if="{{result.rows.length === 0}}">技能待补充</view>
+  </view>
+
+  <text class="section-title">技能总计</text>
+  <view class="panel">
+    <view class="result-grid">
+      <view class="result"><text class="rk">学习经验</text><text class="rv">{{result.totalXp}}</text></view>
+      <view class="result"><text class="rk">学识之书</text><text class="rv">{{result.totalBooks}}</text></view>
+    </view>
+  </view>
+
+  <view class="reset-btn" bindtap="reset">重置当前专家</view>
+</view>

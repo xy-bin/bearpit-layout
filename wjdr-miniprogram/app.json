@@ -9,7 +9,11 @@
     "pages/bearpit/bearpit",
     "pages/guides/guides",
     "pages/kingdom-finder/kingdom-finder",
-    "pages/calendar/calendar"
+    "pages/calendar/calendar",
+    "pages/calc-lgem/calc-lgem",
+    "pages/calc-fire/calc-fire",
+    "pages/calc-t11/calc-t11",
+    "pages/calc-expert/calc-expert"
   ],
   "window": {
     "navigationBarTitleText": "永誓盟 · 工具站",

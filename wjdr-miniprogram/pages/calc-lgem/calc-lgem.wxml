@@ -1,0 +1,62 @@
+<view class="page">
+  <view class="hero">
+    <text class="hero-eyebrow">数值计算器</text>
+    <text class="hero-title">💎 领主装备与宝石</text>
+    <text class="hero-subtitle">选择当前与目标阶段，自动累加升级材料与属性、战力变化</text>
+  </view>
+
+  <text class="section-title">装备升级</text>
+  <view class="panel">
+    <view class="field">
+      <text class="label">当前阶段</text>
+      <picker mode="selector" range="{{equipStages}}" range-key="l" value="{{eqFromIdx}}" bindchange="onEqFrom">
+        <view class="picker">{{equipStages[eqFromIdx].l}} ▾</view>
+      </picker>
+    </view>
+    <view class="field">
+      <text class="label">目标阶段</text>
+      <picker mode="selector" range="{{equipStages}}" range-key="l" value="{{eqToIdx}}" bindchange="onEqTo">
+        <view class="picker">{{equipStages[eqToIdx].l}} ▾</view>
+      </picker>
+    </view>
+    <view class="field">
+      <text class="label">装备件数</text>
+      <input class="input" type="number" value="{{eqPieces}}" bindinput="onEqPieces" />
+    </view>
+    <view class="result-grid">
+      <view class="result"><text class="rk">合金</text><text class="rv">{{eq.alloy}}</text></view>
+      <view class="result"><text class="rk">抛光石</text><text class="rv">{{eq.polish}}</text></view>
+      <view class="result"><text class="rk">图纸</text><text class="rv">{{eq.plan}}</text></view>
+      <view class="result"><text class="rk">琥珀</text><text class="rv">{{eq.amber}}</text></view>
+    </view>
+    <view class="note">{{eq.attrLine}}</view>
+    <view class="note" wx:if="{{eq.valid}}">战力 Δ{{eq.powerDelta}} · 容量 Δ{{eq.marchDelta}}</view>
+    <view class="warn" wx:if="{{eq.valid && !eq.higher}}">目标阶段未高于当前阶段，材料为 0</view>
+  </view>
+
+  <text class="section-title">宝石升级</text>
+  <view class="panel">
+    <view class="field">
+      <text class="label">当前等级</text>
+      <picker mode="selector" range="{{gemLevels}}" range-key="l" value="{{gemFromIdx}}" bindchange="onGemFrom">
+        <view class="picker">{{gemLevels[gemFromIdx].l}} ▾</view>
+      </picker>
+    </view>
+    <view class="field">
+      <text class="label">目标等级</text>
+      <picker mode="selector" range="{{gemLevels}}" range-key="l" value="{{gemToIdx}}" bindchange="onGemTo">
+        <view class="picker">{{gemLevels[gemToIdx].l}} ▾</view>
+      </picker>
+    </view>
+    <view class="field">
+      <text class="label">宝石颗数</text>
+      <input class="input" type="number" value="{{gemPieces}}" bindinput="onGemPieces" />
+    </view>
+    <view class="result-grid">
+      <view class="result"><text class="rk">手工</text><text class="rv">{{gem.manual}}</text></view>
+      <view class="result"><text class="rk">蓝图</text><text class="rv">{{gem.blueprint}}</text></view>
+      <view class="result"><text class="rk">手册</text><text class="rv">{{gem.codex}}</text></view>
+    </view>
+    <view class="note">{{gem.attrLine}}</view>
+  </view>
+</view>

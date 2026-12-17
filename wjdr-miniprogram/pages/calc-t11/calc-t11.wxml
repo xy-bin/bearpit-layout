@@ -1,0 +1,66 @@
+<view class="page">
+  <view class="hero">
+    <text class="hero-eyebrow">数值计算器</text>
+    <text class="hero-title">⚔️ T11 科技计算器</text>
+    <text class="hero-subtitle">10 组科技分别设置已研究/目标等级，累加 7 类资源并折算加速天数</text>
+  </view>
+
+  <text class="section-title">快速预设</text>
+  <view class="preset-row">
+    <view class="preset" data-type="unlock" bindtap="applyPreset">仅解锁</view>
+    <view class="preset" data-type="full" bindtap="applyPreset">全满级</view>
+    <view class="preset" data-type="empty" bindtap="applyPreset">清空</view>
+  </view>
+
+  <view class="panel speed-panel">
+    <text class="label">加速比例（%）</text>
+    <input class="input" type="number" value="{{speed}}" bindinput="onSpeed" placeholder="0" />
+    <text class="speed-note">实际天数 = 原始天数 ÷ (1 + 加速%)</text>
+  </view>
+
+  <text class="section-title">各科技等级</text>
+  <view class="panel">
+    <view wx:for="{{cards}}" wx:key="name" class="bcard">
+      <view class="bname">{{item.name}} <text class="bmax">(max {{item.max}})</text></view>
+      <view class="brow">
+        <view class="bfield">
+          <text class="label">已研究</text>
+          <picker mode="selector" range="{{item.options}}" range-key="l" value="{{item.current}}" data-idx="{{index}}" bindchange="onCur">
+            <view class="picker">{{item.current}} ▾</view>
+          </picker>
+        </view>
+        <view class="bfield">
+          <text class="label">目标</text>
+          <picker mode="selector" range="{{item.options}}" range-key="l" value="{{item.target}}" data-idx="{{index}}" bindchange="onTgt">
+            <view class="picker">{{item.target}} ▾</view>
+          </picker>
+        </view>
+      </view>
+    </view>
+  </view>
+
+  <text class="section-title">资源总需求</text>
+  <view class="panel">
+    <view class="kpi"><text class="rk">原始天数</text><text class="rv">{{totalsFmt.rawDays}}</text></view>
+    <view class="kpi"><text class="rk">加速后天数</text><text class="rv hi">{{totalsFmt.adjDays}}</text></view>
+    <view class="result-grid">
+      <view class="result"><text class="rk">火晶颗粒</text><text class="rv">{{totalsFmt.particle}}</text></view>
+      <view class="result"><text class="rk">钢</text><text class="rv">{{totalsFmt.steel}}</text></view>
+      <view class="result"><text class="rk">肉</text><text class="rv">{{totalsFmt.meat}}</text></view>
+      <view class="result"><text class="rk">木</text><text class="rv">{{totalsFmt.wood}}</text></view>
+      <view class="result"><text class="rk">煤</text><text class="rv">{{totalsFmt.coal}}</text></view>
+      <view class="result"><text class="rk">铁</text><text class="rv">{{totalsFmt.iron}}</text></view>
+    </view>
+  </view>
+
+  <text class="section-title">分组明细</text>
+  <view class="panel">
+    <view wx:for="{{result.items}}" wx:key="name" class="item">
+      <view class="item-head">
+        <text class="iname">{{item.name}}</text>
+        <text class="iprog">Lv.{{item.current}} → Lv.{{item.target}}</text>
+      </view>
+      <view class="idetail">加速 {{item.days}} 天 · 颗粒 {{item.particle}} · 钢 {{item.steel}} · 肉 {{item.meat}} · 木 {{item.wood}} · 煤 {{item.coal}} · 铁 {{item.iron}}</view>
+    </view>
+  </view>
+</view>

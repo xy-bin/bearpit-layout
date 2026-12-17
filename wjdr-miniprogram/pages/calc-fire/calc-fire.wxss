@@ -1,0 +1,20 @@
+.preset-row { display: flex; flex-wrap: wrap; margin: -8rpx; }
+.preset { box-sizing: border-box; margin: 8rpx; padding: 14rpx 22rpx; border: 2rpx solid #cfe0ee; border-radius: 999rpx; background: #fff; font-size: 24rpx; color: #0b6fa8; }
+.bcard { padding: 18rpx 0; border-bottom: 2rpx solid #eef2f7; }
+.bcard:last-child { border-bottom: none; }
+.bname { font-size: 28rpx; font-weight: 700; color: #123450; margin-bottom: 12rpx; }
+.brow { display: flex; }
+.bfield { flex: 1; margin-right: 16rpx; }
+.bfield:last-child { margin-right: 0; }
+.label { display: block; font-size: 22rpx; color: #64748b; margin-bottom: 8rpx; }
+.picker { padding: 14rpx 18rpx; border: 2rpx solid #dfe8f0; border-radius: 12rpx; background: #f8fbff; font-size: 26rpx; }
+.strat-note { margin-top: 16rpx; font-size: 24rpx; color: #64748b; line-height: 1.6; }
+.result-grid { display: flex; flex-wrap: wrap; margin: -8rpx; }
+.result { box-sizing: border-box; width: 50%; padding: 10rpx 8rpx; text-align: center; }
+.rk { display: block; font-size: 22rpx; color: #64748b; }
+.rv { display: block; margin-top: 8rpx; font-size: 32rpx; font-weight: 700; color: #0b6fa8; }
+.drow { display: flex; align-items: center; padding: 14rpx 0; border-bottom: 2rpx solid #eef2f7; font-size: 24rpx; }
+.drow:last-child { border-bottom: none; }
+.dname { width: 150rpx; font-weight: 700; color: #123450; }
+.dlv { width: 150rpx; color: #64748b; }
+.dval { flex: 1; text-align: right; color: #36536b; }

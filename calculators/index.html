@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>数值计算器合集 - 永誓盟工具站</title>
+<style>
+  :root{--bg:#0a1426;--bg2:#13253b;--card:rgba(15,23,42,.82);--line:rgba(148,163,184,.28);--text:#e2e8f0;--muted:#94a3b8;--a1:#06b6d4;--a2:#f97316}
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:"Bahnschrift","Microsoft YaHei UI","Microsoft YaHei",sans-serif;min-height:100vh;color:var(--text);background:radial-gradient(1000px 560px at 12% -10%,rgba(6,182,212,.2),transparent 58%),radial-gradient(900px 520px at 92% 0%,rgba(249,115,22,.18),transparent 56%),linear-gradient(135deg,var(--bg),var(--bg2));padding:20px 14px 36px}
+  .wrap{max-width:960px;margin:0 auto}
+  .back{display:inline-block;color:var(--muted);text-decoration:none;font-size:14px;margin-bottom:18px}
+  .back:hover{color:var(--a1)}
+  h1{font-size:26px;margin-bottom:6px;background:linear-gradient(90deg,var(--a1),var(--a2));-webkit-background-clip:text;background-clip:text;color:transparent}
+  .sub{color:var(--muted);font-size:14px;margin-bottom:24px;line-height:1.6}
+  .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:16px}
+  .card{display:block;text-decoration:none;color:inherit;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:20px;transition:transform .15s,border-color .15s}
+  .card:hover{transform:translateY(-3px);border-color:var(--a1)}
+  .card .ic{font-size:30px;margin-bottom:10px}
+  .card h2{font-size:18px;margin-bottom:8px}
+  .card p{color:var(--muted);font-size:13px;line-height:1.65;margin-bottom:12px}
+  .tags{display:flex;flex-wrap:wrap;gap:6px}
+  .tag{font-size:11px;color:var(--a1);border:1px solid rgba(6,182,212,.35);border-radius:999px;padding:3px 9px}
+  .go{display:inline-block;margin-top:14px;color:var(--a2);font-size:13px;font-weight:700}
+  .foot{margin-top:28px;text-align:center;color:var(--muted);font-size:12px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="../index.html">← 返回永誓盟工具站</a>
+  <h1>数值计算器合集</h1>
+  <p class="sub">无尽冬日常用数值推算：装备宝石、火10建筑、专家技能、T11科技。全部在浏览器本地计算，数据不上传。</p>
+  <div class="grid">
+    <a class="card" href="lord-equipment-gem.html">
+      <div class="ic">💎</div>
+      <h2>领主装备与宝石计算器</h2>
+      <p>选择装备当前/目标阶段与件数，计算合金、抛光石、图纸、琥珀消耗；宝石按等级区间统计手工/蓝图/手册需求，同步显示属性与战力变化。</p>
+      <div class="tags"><span class="tag">阶段区间</span><span class="tag">材料累加</span><span class="tag">宝石升级</span></div>
+      <span class="go">开始计算 →</span>
+    </a>
+    <a class="card" href="architecture10.html">
+      <div class="ic">🔥</div>
+      <h2>火10建筑计算器</h2>
+      <p>8 类建筑从当前级到目标级分别设置，自动累加火晶消耗，结合精炼策略推算所需周数与火晶成本，内置常用阶段预设一键套用。</p>
+      <div class="tags"><span class="tag">8类建筑</span><span class="tag">火晶/精炼</span><span class="tag">周数推算</span></div>
+      <span class="go">开始计算 →</span>
+    </a>
+    <a class="card" href="expert-calculator.html">
+      <div class="ic">🧠</div>
+      <h2>专家技能升级计算器</h2>
+      <p>选择 11 位专家，设置专家等级与各技能等级区间，计算好感度、印记、学习经验与学识之书总需求，并显示对应等级的技能效果。</p>
+      <div class="tags"><span class="tag">11位专家</span><span class="tag">技能分级</span><span class="tag">效果预览</span></div>
+      <span class="go">开始计算 →</span>
+    </a>
+    <a class="card" href="t11-calculator.html">
+      <div class="ic">⚔️</div>
+      <h2>T11 科技计算器</h2>
+      <p>10 组科技各自设置已研究/目标等级，累加钢、肉、木、煤、铁与火晶颗粒消耗，按加速比例折算实际天数，含解锁/满级/清空预设。</p>
+      <div class="tags"><span class="tag">10组科技</span><span class="tag">7类资源</span><span class="tag">加速折算</span></div>
+      <span class="go">开始计算 →</span>
+    </a>
+  </div>
+  <div class="foot">永誓盟 · 工具站 · 数据本地计算</div>
+</div>
+</body>
+</html>

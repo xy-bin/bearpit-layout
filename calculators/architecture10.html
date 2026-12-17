@@ -1,0 +1,1381 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  
+
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>火10建筑计算器-冬日工具箱</title>
+  <style>
+    :root {
+      --bg0: #0f172a;
+      --bg1: #1e293b;
+      --line: rgba(148, 163, 184, 0.28);
+      --txt: #e2e8f0;
+      --muted: #94a3b8;
+      --panel: rgba(15, 23, 42, 0.78);
+      --surface: rgba(30, 41, 59, 0.72);
+      --surface-strong: rgba(15, 23, 42, 0.9);
+      --table-head: rgba(15, 23, 42, 0.95);
+      --acc1: #fb923c;
+      --acc2: #22d3ee;
+      --good: #22c55e;
+    }
+
+    body.theme-day {
+      --bg0: #eaf2ff;
+      --bg1: #f8fbff;
+      --line: rgba(15, 23, 42, 0.14);
+      --txt: #0f172a;
+      --muted: #475569;
+      --panel: rgba(255, 255, 255, 0.94);
+      --surface: rgba(255, 255, 255, 0.95);
+      --surface-strong: rgba(255, 255, 255, 0.95);
+      --table-head: rgba(255, 255, 255, 0.98);
+      --acc1: #ea580c;
+      --acc2: #0369a1;
+      --good: #15803d;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: "Source Han Sans SC", "HarmonyOS Sans SC", "Microsoft YaHei", sans-serif;
+      color: var(--txt);
+      min-height: 100vh;
+      background:
+        radial-gradient(900px 420px at -10% -10%, rgba(251,146,60,.24), transparent 65%),
+        radial-gradient(900px 420px at 110% 0%, rgba(34,211,238,.2), transparent 68%),
+        linear-gradient(140deg, var(--bg0), var(--bg1));
+      padding: 16px;
+      transition: background .2s ease, color .2s ease;
+    }
+    .home-btn, .nav-link {
+      position: fixed; top: 10px; z-index: 20;
+      text-decoration: none; color: var(--txt);
+      border: 1px solid var(--line); background: var(--surface-strong);
+      border-radius: 10px; padding: 8px 12px; font-size: 12px; font-weight: 700;
+    }
+    .home-btn { left: 10px; }
+    .nav-link { left: 112px; }
+    .app { max-width: 1180px; margin: 52px auto 24px; display: grid; gap: 14px; }
+    .hero, .panel { border: 1px solid var(--line); border-radius: 18px; background: var(--panel); padding: 16px; }
+    h1 { font-size: clamp(24px,4vw,36px); margin-bottom: 8px; }
+    .subtitle { color: var(--muted); font-size: 14px; line-height: 1.55; }
+    .btn-row { display: flex; gap: 8px; flex-wrap: wrap; }
+    .btn { border: 1px solid var(--line); border-radius: 10px; padding: 8px 11px; background: var(--surface); color: var(--txt); cursor: pointer; font-weight: 700; min-height: 40px; }
+    .grid { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); }
+    #cards { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+    .card { border: 1px solid var(--line); border-radius: 14px; padding: 12px; background: var(--surface); }
+    .card h3 { font-size: 15px; margin-bottom: 8px; }
+    .row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .field { display: grid; gap: 5px; }
+    label { font-size: 12px; color: var(--muted); }
+    select { width: 100%; border: 1px solid var(--line); background: var(--surface-strong); color: var(--txt); border-radius: 10px; padding: 9px; }
+    .stats { display: grid; gap: 10px; grid-template-columns: repeat(auto-fit, minmax(180px,1fr)); }
+    .stat { border: 1px solid var(--line); border-radius: 12px; padding: 12px; background: var(--surface); }
+    .stat-wide { grid-column: 1 / -1; }
+    .stat .field select { width: 100%; max-width: none; }
+    .label { color: var(--muted); font-size: 12px; }
+    .value { font-size: clamp(22px,4vw,30px); font-weight: 800; }
+    .v1 { color: var(--acc1); } .v2 { color: var(--acc2); } .v3 { color: var(--good); }
+    .table-wrap { border: 1px solid var(--line); border-radius: 12px; overflow: auto; -webkit-overflow-scrolling: touch; }
+    table { width: 100%; border-collapse: collapse; min-width: 680px; }
+    th, td { padding: 10px; border-bottom: 1px solid var(--line); text-align: right; font-size: 13px; white-space: nowrap; }
+    th { background: var(--table-head); color: var(--txt); }
+    th:first-child, td:first-child { text-align: left; }
+    .note { color: var(--muted); font-size: 12px; }
+    @media (min-width: 1083px) and (max-width: 1436px) {
+      body { padding: 14px; }
+      .app { max-width: 100%; margin-top: 56px; gap: 12px; }
+      .hero, .panel { padding: 14px; border-radius: 16px; }
+      #cards { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
+      .card { min-width: 0; padding: 11px; }
+      .card h3 { font-size: 14px; margin-bottom: 6px; }
+      .row { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
+      select { font-size: 14px; padding: 8px; }
+      .table-wrap { max-width: 100%; overflow-x: auto; }
+      table { min-width: 640px; }
+    }
+    @media (max-width: 1082px) {
+      body { padding: 12px; }
+      .app { margin-top: 50px; gap: 10px; }
+      .hero, .panel { padding: 12px; border-radius: 14px; }
+      h1 { font-size: clamp(22px, 6vw, 30px); }
+      .subtitle, .note { font-size: 13px; }
+      .grid { grid-template-columns: 1fr; gap: 10px; }
+      #cards { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+      #cards .card { padding: 10px; border-radius: 12px; }
+      #cards .card h3 { font-size: 14px; margin-bottom: 6px; }
+      .stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .field { justify-items: start; }
+      .field select { width: min(100%, 136px); }
+      .stat-wide .field select { width: 100%; max-width: none; }
+      .btn { flex: 1 1 150px; }
+      select { font-size: 16px; padding: 10px; }
+      table { min-width: 620px; }
+    }
+    @media (max-width: 680px) {
+      body { padding: 10px; }
+      .home-btn { top: 8px; left: 8px; padding: 7px 10px; }
+      .nav-link { top: 48px; left: 8px; }
+      .app { margin-top: 88px; gap: 8px; }
+      .hero, .panel { padding: 10px; border-radius: 12px; }
+      #cards { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
+      #cards .card { padding: 8px; border-radius: 10px; }
+      #cards .card h3 { font-size: 13px; margin-bottom: 4px; }
+      .stats { grid-template-columns: 1fr; }
+      .row { grid-template-columns: 1fr; }
+      .field select { width: min(100%, 120px); }
+      .stat-wide .field select { width: 100%; max-width: none; }
+      .btn-row .btn { flex: 1 1 100%; width: 100%; }
+      th, td { padding: 8px; font-size: 12px; }
+      table { min-width: 560px; }
+    }
+  </style>
+  
+  
+  <style id="wjdr-mobile-density">
+    @media (max-width: 768px) {
+      .app { width:100%; max-width:100%; min-width:0; }
+      .hero, .panel, .table-wrap { max-width:100%; min-width:0; }
+      .btn { min-height:44px; }
+    }
+    @media (min-width: 340px) and (max-width: 768px) {
+      #cards,
+      .stats,
+      .btn-row { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; }
+      .btn-row { display:grid; gap:8px; }
+      #cards > *, .stats > *, .btn-row > * { min-width:0; }
+      .btn-row .btn { width:100%; min-height:44px; }
+      .stats .stat-wide { grid-column:1 / -1; }
+      #cards .row { grid-template-columns:repeat(2,minmax(0,1fr)); }
+    }
+    @media (max-width: 339px) {
+      #cards, .stats, .btn-row, #cards .row { grid-template-columns:1fr !important; }
+    }
+  </style>
+  
+  
+
+
+
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+<style id="mobile-responsive">
+*,
+*::before,
+*::after {
+  box-sizing:border-box;
+}
+
+/* =========================
+   全站：日/夜主题切换按钮（首页同款图标）
+   含 theme.js 的页面由其接管；仅在未引入 theme.js 时由 analytics-tracker.js 兜底
+   ========================= */
+.theme-toggle-btn{
+  position:fixed;
+  right:14px;
+  bottom:14px;
+  z-index:10060;
+  width:38px;
+  height:38px;
+  margin:0;
+  padding:0;
+  border-radius:999px;
+  cursor:pointer;
+  background:rgba(15,23,42,.55);
+  border:1px solid var(--border, rgba(148,163,184,.22));
+  color:var(--text, #e2e8f0);
+  box-shadow:0 6px 14px rgba(0,0,0,.35);
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  transition:transform .18s ease, box-shadow .22s ease, background-color .2s ease, border-color .2s ease;
+  backdrop-filter:blur(10px);
+}
+.theme-toggle-btn:hover{
+  background:rgba(59,130,246,.25);
+  transform:translateY(-2px) scale(1.04);
+  box-shadow:0 14px 30px rgba(37,99,235,.28);
+}
+.theme-toggle-btn:active{transform:translateY(0) scale(.96);}
+.theme-icon{width:18px;height:18px;display:block;fill:currentColor;}
+
+@media (max-width: 520px){
+  .theme-toggle-btn{right:10px;bottom:10px;width:38px;height:38px;}
+  body:has(.tab-bar) .theme-toggle-btn{
+    right:12px;
+    bottom:calc(92px + env(safe-area-inset-bottom, 0px));
+  }
+}
+
+@media (max-width: 768px) {
+  html,
+  body {
+    max-width:100%;
+    overflow-x:hidden;
+    -webkit-text-size-adjust:100%;
+    text-size-adjust:100%;
+  }
+
+  img,
+  video,
+  canvas,
+  svg {
+    max-width:100%;
+  }
+
+  input,
+  select,
+  textarea,
+  button {
+    max-width:100%;
+  }
+
+  .container,
+  .page-shell,
+  .app,
+  .shell {
+    width:100% !important;
+    max-width:100% !important;
+    margin-inline:auto !important;
+    padding-left:max(12px, env(safe-area-inset-left)) !important;
+    padding-right:max(12px, env(safe-area-inset-right)) !important;
+  }
+
+  .layout {
+    width:100% !important;
+    max-width:100% !important;
+    min-width:0 !important;
+  }
+
+  .grid,
+  .layout,
+  .dashboard-grid,
+  .content-grid {
+    grid-template-columns:1fr !important;
+    min-width:0 !important;
+  }
+
+  .grid > *,
+  .layout > *,
+  .dashboard-grid > *,
+  .content-grid > * {
+    min-width:0 !important;
+  }
+
+  .card,
+  .panel,
+  .sheet,
+  .section,
+  .result-card,
+  .summary-card {
+    max-width:100% !important;
+    min-width:0 !important;
+  }
+
+  .main,
+  .page.active {
+    width:100% !important;
+    max-width:100% !important;
+    min-width:0 !important;
+    flex-basis:auto !important;
+  }
+
+  .toolbar,
+  .controls,
+  .filters,
+  .tabs,
+  .tab-bar,
+  .tool-subtabs {
+    max-width:100%;
+    overflow-x:auto;
+    -webkit-overflow-scrolling:touch;
+    scrollbar-width:none;
+  }
+
+  #giftNav,
+  #sheetNav,
+  #woam-sidebar {
+    width:100% !important;
+    max-width:100% !important;
+    min-width:0 !important;
+    flex:0 1 auto !important;
+    overflow-x:auto !important;
+    overflow-y:hidden;
+    -webkit-overflow-scrolling:touch;
+  }
+
+  #giftNav,
+  #sheetNav {
+    max-width:calc(100vw - 24px) !important;
+  }
+
+  #giftNav .nav-item,
+  #sheetNav .nav-item {
+    flex:0 0 min(180px, 72vw) !important;
+  }
+
+  #woam-sidebar .woam-sidebar-item,
+  #woam-sidebar .woam-sidebar-exit {
+    flex:0 0 auto !important;
+  }
+
+  .admin-toolbar {
+    flex-wrap:wrap !important;
+    overflow-x:visible !important;
+  }
+
+  .admin-toolbar input {
+    min-width:0 !important;
+    width:100% !important;
+    flex:1 1 100% !important;
+  }
+
+  #giftWorkspace,
+  .workspace-grid,
+  .workspace-card,
+  .section-card,
+  .stats-grid,
+  .section-grid,
+  .image-grid,
+  .stat-card {
+    min-width:0 !important;
+    max-width:100% !important;
+  }
+
+  #giftWorkspace,
+  .workspace-grid {
+    width:100% !important;
+  }
+
+  .workspace-title,
+  .workspace-summary,
+  .section-card h3,
+  .stat-label,
+  .stat-value {
+    overflow-wrap:anywhere;
+  }
+
+  .section-table-wrap,
+  .detail-table-wrap,
+  .kasha-bundle-wrap {
+    min-width:0 !important;
+    max-width:100% !important;
+    overflow-x:auto !important;
+    -webkit-overflow-scrolling:touch;
+  }
+
+  .table-wrap,
+  .table-wrapper,
+  .table-container,
+  .result-table-wrapper {
+    max-width:100%;
+    overflow-x:auto;
+    -webkit-overflow-scrolling:touch;
+  }
+
+  .table-wrap > table,
+  .table-wrapper > table,
+  .table-container > table,
+  .result-table-wrapper > table {
+    width:max-content;
+    min-width:100%;
+  }
+
+  .table-wrap img,
+  .table-wrapper img,
+  .table-container img,
+  .result-table-wrapper img {
+    max-width:72px;
+    height:auto;
+  }
+}
+
+@media (max-width: 680px) {
+  .hero-list .hero-intro {
+    grid-template-columns:1fr !important;
+  }
+
+  .hero-list .hero-image-wrap {
+    min-height:0 !important;
+    max-height:260px;
+  }
+
+  .hero-list .hero-image {
+    width:min(72vw, 220px) !important;
+    max-width:100% !important;
+    max-height:250px;
+  }
+
+  .hero-list .info,
+  .hero-list .obtain-grid {
+    grid-template-columns:1fr !important;
+  }
+
+  .hero-list .info h3,
+  .hero-list .line,
+  .hero-list .line-obtain,
+  .hero-list .skill-tab {
+    white-space:normal !important;
+  }
+
+  .hero-list .skill-tabs {
+    gap:6px;
+  }
+}
+
+@media (max-width: 640px) {
+  .sheet {
+    min-width:0;
+  }
+
+  .sheet .title {
+    font-size:22px !important;
+    line-height:1.25;
+  }
+
+  .sheet .subtitle-row {
+    align-items:flex-start !important;
+    flex-direction:column;
+    gap:4px;
+  }
+
+  .sheet .subtitle-row h2 {
+    font-size:18px !important;
+    line-height:1.3;
+  }
+
+  .sheet .note-card {
+    border-radius:12px;
+    padding:12px;
+  }
+
+  .sheet .note-body {
+    font-size:13px !important;
+    line-height:1.65;
+  }
+
+  .sheet .table-wrap {
+    max-width:100%;
+    margin-inline:-8px;
+    padding-inline:8px;
+    overflow-x:auto;
+    -webkit-overflow-scrolling:touch;
+  }
+
+  .sheet .table-wrap table {
+    width:max-content;
+    min-width:100%;
+    border-collapse:collapse;
+  }
+
+  .sheet .table-wrap td,
+  .sheet .table-wrap th {
+    min-width:64px;
+    padding:6px 8px !important;
+    font-size:12px !important;
+    line-height:1.35;
+    white-space:pre-wrap;
+  }
+
+  .sheet .table-wrap img {
+    max-width:56px !important;
+    max-height:56px !important;
+  }
+}
+
+@media (max-width: 520px) {
+  .auth-bar {
+    top:8px;
+    right:8px;
+    left:auto;
+    justify-content:flex-end;
+    gap:6px;
+    padding:5px 8px;
+    max-width:calc(100vw - 16px);
+    overflow:hidden;
+  }
+
+  .auth-pill {
+    max-width:92px;
+    min-width:0;
+    overflow:hidden;
+    text-overflow:ellipsis;
+    white-space:nowrap;
+  }
+
+  .version-tag {
+    display:none !important;
+  }
+
+  body > .auth-bar ~ .container {
+    padding-top:118px;
+  }
+  body:has(#wjdrAdworkSlot) > .auth-bar ~ .container,
+  body:has(.wjdr-home-lead:not([hidden])) > .auth-bar ~ .container {
+    padding-top:8px !important;
+  }
+
+  .featured-tools-grid {
+    grid-template-columns:repeat(2,minmax(0,1fr)) !important;
+    gap:8px !important;
+  }
+
+  .card.featured-tool-card {
+    min-height:96px !important;
+    aspect-ratio:auto !important;
+    overflow:hidden;
+  }
+
+  .featured-tool-link {
+    gap:6px !important;
+    min-height:96px !important;
+    padding:8px !important;
+  }
+
+  .featured-tool-badge {
+    min-height:20px !important;
+    max-width:100%;
+    padding:0 6px !important;
+    border-radius:8px 8px 8px 0 !important;
+    font-size:.68rem !important;
+    overflow:hidden;
+    text-overflow:ellipsis;
+    white-space:nowrap;
+  }
+
+  .featured-tool-main {
+    display:flex !important;
+    flex-direction:row;
+    align-items:center;
+    justify-content:space-between;
+    gap:6px !important;
+  }
+
+  .featured-tool-icon {
+    order:0;
+    width:38px !important;
+    height:38px !important;
+    border-radius:12px !important;
+    justify-self:end !important;
+  }
+
+  .tool-entry-title {
+    font-size:.82rem !important;
+    line-height:1.18 !important;
+    display:-webkit-box;
+    -webkit-line-clamp:2;
+    -webkit-box-orient:vertical;
+    overflow:hidden;
+  }
+
+  .featured-tool-card .desc {
+    display:none !important;
+  }
+
+  .featured-tool-card .pill,
+  .tool-tile-card .pill,
+  .tool-tile-card .desc,
+  .tool-tile-card .actions {
+    display:none !important;
+  }
+
+  .tool-warehouse-grid {
+    grid-template-columns:repeat(4,minmax(0,1fr)) !important;
+    gap:8px !important;
+  }
+
+  .tool-tile-card {
+    aspect-ratio:auto !important;
+    min-height:82px !important;
+    padding:8px 4px !important;
+    overflow:hidden;
+  }
+
+  .tool-tile-link {
+    align-content:center !important;
+    gap:6px !important;
+  }
+
+  .tool-tile-icon {
+    width:34px !important;
+    height:34px !important;
+    border-radius:10px !important;
+    font-size:1rem !important;
+  }
+
+  .tool-tile-name {
+    font-size:.78rem !important;
+    line-height:1.28 !important;
+    width:100%;
+  }
+
+  .tool-tile-name-inner {
+    max-width:100%;
+    word-break:keep-all;
+    overflow-wrap:break-word;
+  }
+
+  .changelog-btn {
+    max-width:calc(100vw - 116px);
+    overflow:hidden;
+    text-overflow:ellipsis;
+    white-space:nowrap;
+  }
+}
+
+/* 全站鸣谢页脚（大多数页面都会引入本 CSS） */
+:root{
+  --wjdr-thanks-text: "制作：2041茗子、飞菇\A数据：飞菇、甜甜、627贰叁、奶酪、719缥缈、2041茗子\A测试：2041茗子、飞菇、甜甜、627贰叁、奶酪、719缥缈、755脆脆、2144煤球\A\A感谢以上所有人对本攻略站的付出";
+}
+body::after{
+  content: var(--wjdr-thanks-text);
+  white-space: pre-wrap;
+  display:block;
+  margin: 22px auto 16px;
+  max-width: min(1100px, calc(100vw - 32px));
+  padding: 12px 14px;
+  border: 1px solid rgba(148,163,184,.22);
+  border-radius: 12px;
+  background: rgba(15,23,42,.18);
+  color: rgba(148,163,184,.95);
+  font-size: 12px;
+  line-height: 1.65;
+  box-sizing: border-box;
+}
+body.theme-day::after{
+  background: rgba(255,255,255,.55);
+  border-color: rgba(15,23,42,.14);
+  color: rgba(71,85,105,.95);
+}
+
+/* 如果页面有版权备案 footer，就把鸣谢放在 footer 上方更贴近 */
+footer.wjdr-footer::before{
+  content: var(--wjdr-thanks-text);
+  white-space: pre-wrap;
+  display:block;
+  width:100%;
+  max-width:min(100%,52rem);
+  margin: 0 auto 12px;
+  padding: 12px 14px;
+  border: 1px solid var(--border, rgba(148,163,184,.22));
+  border-radius: 12px;
+  background: rgba(15,23,42,.18);
+  color: var(--muted,#94a3b8);
+  font-size: 12px;
+  line-height: 1.65;
+  box-sizing: border-box;
+}
+html[data-theme="day"] footer.wjdr-footer::before,
+body.theme-day footer.wjdr-footer::before{
+  background: rgba(255,255,255,.55);
+  border-color: rgba(15,23,42,.14);
+  color: rgba(71,85,105,.95);
+}
+
+/* 避免有 footer 的页面重复显示（现代浏览器支持 :has） */
+body:has(footer.wjdr-footer)::after{
+  content: none;
+  display:none;
+}
+@media (max-width: 520px){
+  body::after{
+    margin: 18px auto 14px;
+    max-width: calc(100vw - 20px);
+    padding: 10px 12px;
+    font-size: 11px;
+  }
+  footer.wjdr-footer::before{
+    padding: 10px 12px;
+    font-size: 11px;
+    margin-bottom: 10px;
+  }
+}
+
+/* 避免被手机端底部固定菜单（tab-bar）遮挡 */
+@media (max-width: 768px){
+  body::after{
+    margin-bottom: calc(14px + 94px + env(safe-area-inset-bottom, 0px));
+  }
+}
+
+</style>
+</head>
+<body>
+  <a class="home-btn" href="../index.html">返回主页</a>
+  <a class="nav-link" href="refine-crystal-calculator.html">提炼计算器</a>
+
+  <main class="app">
+    <section class="hero">
+      <h1>火晶建筑计算器</h1>
+      <p class="subtitle">建筑升级消耗汇总；精炼周数按所选策略的<strong>数学期望产出</strong>估算，消耗按<strong>每日首次 50% 优惠</strong>后的火晶计。</p>
+    </section>
+
+    <section class="panel">
+      <div class="btn-row">
+        <button class="btn" id="reset">全30级</button>
+        <button class="btn" id="presetAll3">全火三</button>
+        <button class="btn" id="presetAll5">全火五</button>
+        <button class="btn" id="presetAll8">全火八</button>
+        <button class="btn" id="preset30to3">30-火三</button>
+        <button class="btn" id="preset3to5">火三-火五</button>
+        <button class="btn" id="preset5to8">火五-火八</button>
+        <button class="btn" id="preset8to10">火八-火十</button>
+        <button class="btn" id="preset5to10">火五-火十</button>
+      </div>
+      <div id="cards" class="grid" style="margin-top: 12px;"></div>
+      <div class="stats" style="margin-top: 12px;">
+        <div class="stat"><div class="label">总火晶</div><div id="totalCrystal" class="value v1">0</div></div>
+        <div class="stat"><div class="label">总精炼</div><div id="totalRefine" class="value v2">0</div></div>
+        <div class="stat stat-wide">
+          <div class="field" style="margin-bottom:8px;">
+            <label for="refineStrategy">精炼策略（每日首次消耗 50% · 每周最多 100 次）</label>
+            <select id="refineStrategy"></select>
+          </div>
+          <div class="stats" style="margin-top:10px;grid-template-columns:repeat(auto-fit,minmax(140px,1fr))">
+            <div class="stat" style="padding:10px">
+              <div class="label">预计周数</div>
+              <div id="weeks" class="value v3" style="font-size:clamp(20px,3vw,26px)">0 周</div>
+            </div>
+            <div class="stat" style="padding:10px">
+              <div class="label">每周期期望产出</div>
+              <div id="weeklyYield" class="value v1" style="font-size:clamp(20px,3vw,26px)">0</div>
+            </div>
+            <div class="stat" style="padding:10px">
+              <div class="label">每周期优惠后消耗</div>
+              <div id="weeklyCost" class="value v2" style="font-size:clamp(20px,3vw,26px)">0</div>
+            </div>
+            <div class="stat" style="padding:10px">
+              <div class="label">估算总消耗火晶</div>
+              <div id="totalRefineCost" class="value" style="font-size:clamp(20px,3vw,26px)">0</div>
+            </div>
+          </div>
+          <p class="note" id="strategyYieldLabel" style="color:var(--muted);font-size:12px;line-height:1.55;margin-top:10px"></p>
+        </div>
+      </div>
+      <div class="table-wrap" style="margin-top: 12px;">
+        <table>
+          <thead><tr><th>建筑</th><th>当前</th><th>目标</th><th>火晶</th><th>精炼</th></tr></thead>
+          <tbody id="tbody"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="panel">
+      <h2 style="font-size:16px;margin-bottom:10px">周策略参考（含每日首抽优惠）</h2>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>策略</th><th>次数</th><th>优惠后消耗</th><th>数学期望</th>
+            </tr>
+          </thead>
+          <tbody id="strategyRefBody"></tbody>
+        </table>
+      </div>
+      <p class="note" style="margin-top:8px">期望单次产出：1–20 次 1.45 · 21–40 次 2.15 · 41–60 次 3.18 · 61–80 次 3.435 · 81–100 次 3.71 · 每日首次消耗 ×50%</p>
+    </section>
+  </main>
+
+  <script>
+(function (global) {
+  "use strict";
+
+  const MAX_WEEKLY = 100;
+  const DAILY_FIRST_DISCOUNT = 0.5;
+
+  /** @type {{from:number,to:number,cost:number,outcomes:[number,number][]}[]} */
+  const TIERS = [
+    { from: 1, to: 20, cost: 20, outcomes: [[1, 0.65], [2, 0.25], [3, 0.10]] },
+    { from: 21, to: 40, cost: 50, outcomes: [[2, 0.85], [3, 0.15]] },
+    { from: 41, to: 60, cost: 100, outcomes: [[3, 0.85], [4, 0.125], [5, 0.02], [6, 0.005]] },
+    { from: 61, to: 80, cost: 130, outcomes: [[3, 0.75], [4, 0.15], [5, 0.05], [6, 0.03], [7, 0.01], [8, 0.005], [9, 0.005]] },
+    {
+      from: 81,
+      to: 100,
+      cost: 160,
+      outcomes: [[3, 0.70], [4, 0.12], [5, 0.09], [6, 0.04], [7, 0.015], [8, 0.01], [9, 0.01], [10, 0.005], [11, 0.005], [12, 0.005]]
+    }
+  ];
+
+  /** 首天集中 + 后 6 天每天 1 次（每日首次消耗 50%） */
+  const STRATEGIES = [
+    { id: "d14_6", label: "1–20 次（首天14 + 后6天各1）", daily: [14, 1, 1, 1, 1, 1, 1] },
+    { id: "d20_6", label: "1–26 次（首天20 + 后6天各1）", daily: [20, 1, 1, 1, 1, 1, 1] },
+    { id: "d40_6", label: "1–46 次（首天40 + 后6天各1）", daily: [40, 1, 1, 1, 1, 1, 1] },
+    { id: "d60_6", label: "1–66 次（首天60 + 后6天各1）", daily: [60, 1, 1, 1, 1, 1, 1] },
+    { id: "d80_6", label: "1–86 次（首天80 + 后6天各1）", daily: [80, 1, 1, 1, 1, 1, 1] },
+    { id: "d94_6", label: "1–100 次（首天94 + 后6天各1）", daily: [94, 1, 1, 1, 1, 1, 1] },
+    { id: "100_full", label: "每周100次连续拉满（单日）", daily: [100] },
+    { id: "daily_1", label: "每天1次（7次）", daily: [1, 1, 1, 1, 1, 1, 1] },
+    { id: "daily_even_100", label: "7天均匀100次", daily: [14, 14, 14, 14, 15, 15, 14] }
+  ];
+
+  function getTier(n) {
+    const idx = Number(n);
+    if (!Number.isFinite(idx) || idx < 1) return null;
+    for (const tier of TIERS) {
+      if (idx >= tier.from && idx <= tier.to) return tier;
+    }
+    return null;
+  }
+
+  function tierLabel(tier) {
+    return tier ? `${tier.from}–${tier.to} 次` : "—";
+  }
+
+  function tierExpected(tier) {
+    return tier.outcomes.reduce((sum, [n, p]) => sum + n * p, 0);
+  }
+
+  function expectedYieldAt(n) {
+    const tier = getTier(n);
+    return tier ? tierExpected(tier) : 0;
+  }
+
+  function baseCostAt(n) {
+    const tier = getTier(n);
+    return tier ? tier.cost : 0;
+  }
+
+  /** 每日首次提炼消耗为标价的 50% */
+  function costAt(n, isFirstOfDay) {
+    const base = baseCostAt(n);
+    if (!base) return 0;
+    return isFirstOfDay ? base * DAILY_FIRST_DISCOUNT : base;
+  }
+
+  function eachRefinementInPattern(dailyCounts, startCount, fn) {
+    let idx = Math.max(0, Number(startCount) || 0);
+    let day = 0;
+    for (const dayCount of dailyCounts) {
+      day += 1;
+      const count = Math.max(0, Number(dayCount) || 0);
+      for (let j = 0; j < count; j += 1) {
+        idx += 1;
+        if (idx > MAX_WEEKLY) return;
+        fn(idx, j === 0, day);
+      }
+    }
+  }
+
+  function rollAt(n, rng, isFirstOfDay) {
+    const tier = getTier(n);
+    if (!tier) return null;
+    const random = typeof rng === "function" ? rng : Math.random;
+    let r = random();
+    let crystals = tier.outcomes[tier.outcomes.length - 1][0];
+    for (const [amount, prob] of tier.outcomes) {
+      r -= prob;
+      if (r <= 0) {
+        crystals = amount;
+        break;
+      }
+    }
+    const baseCost = tier.cost;
+    const cost = costAt(n, !!isFirstOfDay);
+    return {
+      count: n,
+      crystals,
+      cost,
+      baseCost,
+      discounted: !!isFirstOfDay,
+      tier,
+      tierText: tierLabel(tier)
+    };
+  }
+
+  function calcSession(startCount, times, options) {
+    const opts = options || {};
+    const start = Math.max(0, Math.min(MAX_WEEKLY - 1, Number(startCount) || 0));
+    const maxTimes = MAX_WEEKLY - start;
+    const count = Math.max(0, Math.min(maxTimes, Number(times) || 0));
+    let expectedCrystals = 0;
+    let totalCost = 0;
+    const byTier = TIERS.map(t => ({
+      tier: t,
+      label: tierLabel(t),
+      times: 0,
+      expectedCrystals: 0,
+      cost: 0
+    }));
+
+    const onlyFirstDiscount = !!opts.onlyFirstDiscount;
+
+    for (let i = 1; i <= count; i += 1) {
+      const n = start + i;
+      const tier = getTier(n);
+      if (!tier) continue;
+      const isFirst = i === 1 && onlyFirstDiscount;
+      const exp = tierExpected(tier);
+      const c = costAt(n, isFirst);
+      expectedCrystals += exp;
+      totalCost += c;
+      const bucket = byTier.find(b => b.tier === tier);
+      if (bucket) {
+        bucket.times += 1;
+        bucket.expectedCrystals += exp;
+        bucket.cost += c;
+      }
+    }
+
+    return {
+      startCount: start,
+      times: count,
+      endCount: start + count,
+      expectedCrystals,
+      totalCost,
+      avgCrystalsPerRefine: count ? expectedCrystals / count : 0,
+      byTier: byTier.filter(b => b.times > 0)
+    };
+  }
+
+  function calcSessionFromDaily(dailyCounts, startCount) {
+    const start = Math.max(0, Math.min(MAX_WEEKLY - 1, Number(startCount) || 0));
+    let times = 0;
+    let expectedCrystals = 0;
+    let totalCost = 0;
+    const byTier = TIERS.map(t => ({
+      tier: t,
+      label: tierLabel(t),
+      times: 0,
+      expectedCrystals: 0,
+      cost: 0
+    }));
+
+    eachRefinementInPattern(dailyCounts, start, (n, isFirstOfDay) => {
+      const tier = getTier(n);
+      if (!tier) return;
+      times += 1;
+      const exp = tierExpected(tier);
+      const c = costAt(n, isFirstOfDay);
+      expectedCrystals += exp;
+      totalCost += c;
+      const bucket = byTier.find(b => b.tier === tier);
+      if (bucket) {
+        bucket.times += 1;
+        bucket.expectedCrystals += exp;
+        bucket.cost += c;
+      }
+    });
+
+    return {
+      startCount: start,
+      times,
+      endCount: start + times,
+      expectedCrystals,
+      totalCost,
+      avgCrystalsPerRefine: times ? expectedCrystals / times : 0,
+      byTier: byTier.filter(b => b.times > 0)
+    };
+  }
+
+  function yieldForDailyPattern(dailyCounts, startCount) {
+    let sum = 0;
+    eachRefinementInPattern(dailyCounts, startCount, (n) => {
+      sum += expectedYieldAt(n);
+    });
+    return sum;
+  }
+
+  function costForDailyPattern(dailyCounts, startCount) {
+    let sum = 0;
+    eachRefinementInPattern(dailyCounts, startCount, (n, isFirstOfDay) => {
+      sum += costAt(n, isFirstOfDay);
+    });
+    return sum;
+  }
+
+  function countForDailyPattern(dailyCounts) {
+    return dailyCounts.reduce((a, b) => a + Math.max(0, Number(b) || 0), 0);
+  }
+
+  function enrichStrategy(strategy) {
+    const times = countForDailyPattern(strategy.daily);
+    const expectedCrystals = yieldForDailyPattern(strategy.daily, 0);
+    const totalCost = costForDailyPattern(strategy.daily, 0);
+    return { ...strategy, times, expectedCrystals, totalCost };
+  }
+
+  const STRATEGIES_ENRICHED = STRATEGIES.map(enrichStrategy);
+
+  function simulateSession(startCount, times, rng, options) {
+    const opts = options || {};
+    const start = Math.max(0, Math.min(MAX_WEEKLY - 1, Number(startCount) || 0));
+    const maxTimes = MAX_WEEKLY - start;
+    const count = Math.max(0, Math.min(maxTimes, Number(times) || 0));
+    const onlyFirstDiscount = !!opts.onlyFirstDiscount;
+    const rolls = [];
+    let totalCrystals = 0;
+    let totalCost = 0;
+    const distribution = {};
+
+    for (let i = 1; i <= count; i += 1) {
+      const n = start + i;
+      const hit = rollAt(n, rng, i === 1 && onlyFirstDiscount);
+      if (!hit) break;
+      rolls.push(hit);
+      totalCrystals += hit.crystals;
+      totalCost += hit.cost;
+      distribution[hit.crystals] = (distribution[hit.crystals] || 0) + 1;
+    }
+
+    return {
+      startCount: start,
+      times: count,
+      endCount: start + count,
+      totalCrystals,
+      totalCost,
+      rolls,
+      distribution,
+      avgCrystalsPerRefine: count ? totalCrystals / count : 0
+    };
+  }
+
+  function simulateWeek(strategyId, startCount, rng) {
+    const strategy = STRATEGIES.find(s => s.id === strategyId) || STRATEGIES[0];
+    const rolls = [];
+    let totalCrystals = 0;
+    let totalCost = 0;
+    const distribution = {};
+    let endCount = Math.max(0, Number(startCount) || 0);
+
+    eachRefinementInPattern(strategy.daily, startCount, (n, isFirstOfDay, day) => {
+      const hit = rollAt(n, rng, isFirstOfDay);
+      if (!hit) return;
+      hit.day = day;
+      hit.note = isFirstOfDay ? "每日首抽半价" : "";
+      rolls.push(hit);
+      endCount = n;
+      totalCrystals += hit.crystals;
+      totalCost += hit.cost;
+      distribution[hit.crystals] = (distribution[hit.crystals] || 0) + 1;
+    });
+
+    return {
+      strategy,
+      startCount: Math.max(0, Number(startCount) || 0),
+      endCount,
+      totalCrystals,
+      totalCost,
+      rolls,
+      distribution
+    };
+  }
+
+  function monteCarloWeeks(strategyId, runs, startCount) {
+    const n = Math.max(1, Math.min(100000, Number(runs) || 1000));
+    let sumCrystals = 0;
+    let sumCost = 0;
+    let minCrystals = Infinity;
+    let maxCrystals = -Infinity;
+    const distSum = {};
+
+    for (let i = 0; i < n; i += 1) {
+      const r = simulateWeek(strategyId, startCount, Math.random);
+      sumCrystals += r.totalCrystals;
+      sumCost += r.totalCost;
+      minCrystals = Math.min(minCrystals, r.totalCrystals);
+      maxCrystals = Math.max(maxCrystals, r.totalCrystals);
+      Object.keys(r.distribution).forEach(k => {
+        distSum[k] = (distSum[k] || 0) + r.distribution[k];
+      });
+    }
+
+    return {
+      runs: n,
+      avgCrystals: sumCrystals / n,
+      avgCost: sumCost / n,
+      minCrystals,
+      maxCrystals,
+      avgDistribution: Object.fromEntries(
+        Object.entries(distSum).map(([k, v]) => [k, v / n])
+      )
+    };
+  }
+
+  const api = {
+    MAX_WEEKLY,
+    DAILY_FIRST_DISCOUNT,
+    TIERS,
+    STRATEGIES,
+    STRATEGIES_ENRICHED,
+    getTier,
+    tierLabel,
+    tierExpected,
+    expectedYieldAt,
+    baseCostAt,
+    costAt,
+    calcSession,
+    calcSessionFromDaily,
+    yieldForDailyPattern,
+    costForDailyPattern,
+    countForDailyPattern,
+    enrichStrategy,
+    rollAt,
+    simulateSession,
+    simulateWeek,
+    monteCarloWeeks
+  };
+
+  if (typeof module !== "undefined" && module.exports) {
+    module.exports = api;
+  } else {
+    global.RefineCrystal = api;
+  }
+})(typeof window !== "undefined" ? window : globalThis);
+
+</script>
+  <script>
+    "use strict";
+    const fireData = [{"level":31,"furnace":[132.0,0.0],"embassy":[33.0,0.0],"infirmary":[26.0,0.0],"command":[26.0,0.0],"shield":[59.0,0.0],"lancer":[59.0,0.0],"marksman":[59.0,0.0],"academy":[0.0,0.0]},{"level":32,"furnace":[132.0,0.0],"embassy":[33.0,0.0],"infirmary":[26.0,0.0],"command":[26.0,0.0],"shield":[59.0,0.0],"lancer":[59.0,0.0],"marksman":[59.0,0.0],"academy":[0.0,0.0]},{"level":33,"furnace":[132.0,0.0],"embassy":[33.0,0.0],"infirmary":[26.0,0.0],"command":[26.0,0.0],"shield":[59.0,0.0],"lancer":[59.0,0.0],"marksman":[59.0,0.0],"academy":[0.0,0.0]},{"level":34,"furnace":[132.0,0.0],"embassy":[33.0,0.0],"infirmary":[26.0,0.0],"command":[26.0,0.0],"shield":[59.0,0.0],"lancer":[59.0,0.0],"marksman":[59.0,0.0],"academy":[0.0,0.0]},{"level":35,"furnace":[132.0,0.0],"embassy":[33.0,0.0],"infirmary":[26.0,0.0],"command":[26.0,0.0],"shield":[59.0,0.0],"lancer":[59.0,0.0],"marksman":[59.0,0.0],"academy":[0.0,0.0]},{"level":36,"furnace":[158.0,0.0],"embassy":[39.0,0.0],"infirmary":[31.0,0.0],"command":[31.0,0.0],"shield":[71.0,0.0],"lancer":[71.0,0.0],"marksman":[71.0,0.0],"academy":[71.0,0.0]},{"level":37,"furnace":[158.0,0.0],"embassy":[39.0,0.0],"infirmary":[31.0,0.0],"command":[31.0,0.0],"shield":[71.0,0.0],"lancer":[71.0,0.0],"marksman":[71.0,0.0],"academy":[71.0,0.0]},{"level":38,"furnace":[158.0,0.0],"embassy":[39.0,0.0],"infirmary":[31.0,0.0],"command":[31.0,0.0],"shield":[71.0,0.0],"lancer":[71.0,0.0],"marksman":[71.0,0.0],"academy":[71.0,0.0]},{"level":39,"furnace":[158.0,0.0],"embassy":[39.0,0.0],"infirmary":[31.0,0.0],"command":[31.0,0.0],"shield":[71.0,0.0],"lancer":[71.0,0.0],"marksman":[71.0,0.0],"academy":[71.0,0.0]},{"level":40,"furnace":[158.0,0.0],"embassy":[39.0,0.0],"infirmary":[31.0,0.0],"command":[31.0,0.0],"shield":[71.0,0.0],"lancer":[71.0,0.0],"marksman":[71.0,0.0],"academy":[71.0,0.0]},{"level":41,"furnace":[238.0,0.0],"embassy":[59.0,0.0],"infirmary":[47.0,0.0],"command":[47.0,0.0],"shield":[107.0,0.0],"lancer":[107.0,0.0],"marksman":[107.0,0.0],"academy":[107.0,0.0]},{"level":42,"furnace":[238.0,0.0],"embassy":[59.0,0.0],"infirmary":[47.0,0.0],"command":[47.0,0.0],"shield":[107.0,0.0],"lancer":[107.0,0.0],"marksman":[107.0,0.0],"academy":[107.0,0.0]},{"level":43,"furnace":[238.0,0.0],"embassy":[59.0,0.0],"infirmary":[47.0,0.0],"command":[47.0,0.0],"shield":[107.0,0.0],"lancer":[107.0,0.0],"marksman":[107.0,0.0],"academy":[107.0,0.0]},{"level":44,"furnace":[238.0,0.0],"embassy":[59.0,0.0],"infirmary":[47.0,0.0],"command":[47.0,0.0],"shield":[107.0,0.0],"lancer":[107.0,0.0],"marksman":[107.0,0.0],"academy":[107.0,0.0]},{"level":45,"furnace":[238.0,0.0],"embassy":[59.0,0.0],"infirmary":[47.0,0.0],"command":[47.0,0.0],"shield":[107.0,0.0],"lancer":[107.0,0.0],"marksman":[107.0,0.0],"academy":[107.0,0.0]},{"level":46,"furnace":[280.0,0.0],"embassy":[70.0,0.0],"infirmary":[56.0,0.0],"command":[56.0,0.0],"shield":[126.0,0.0],"lancer":[126.0,0.0],"marksman":[126.0,0.0],"academy":[126.0,0.0]},{"level":47,"furnace":[280.0,0.0],"embassy":[70.0,0.0],"infirmary":[56.0,0.0],"command":[56.0,0.0],"shield":[126.0,0.0],"lancer":[126.0,0.0],"marksman":[126.0,0.0],"academy":[126.0,0.0]},{"level":48,"furnace":[280.0,0.0],"embassy":[70.0,0.0],"infirmary":[56.0,0.0],"command":[56.0,0.0],"shield":[126.0,0.0],"lancer":[126.0,0.0],"marksman":[126.0,0.0],"academy":[126.0,0.0]},{"level":49,"furnace":[280.0,0.0],"embassy":[70.0,0.0],"infirmary":[56.0,0.0],"command":[56.0,0.0],"shield":[126.0,0.0],"lancer":[126.0,0.0],"marksman":[126.0,0.0],"academy":[126.0,0.0]},{"level":50,"furnace":[280.0,0.0],"embassy":[70.0,0.0],"infirmary":[56.0,0.0],"command":[56.0,0.0],"shield":[126.0,0.0],"lancer":[126.0,0.0],"marksman":[126.0,0.0],"academy":[126.0,0.0]},{"level":51,"furnace":[335.0,0.0],"embassy":[83.0,0.0],"infirmary":[67.0,0.0],"command":[67.0,0.0],"shield":[150.0,0.0],"lancer":[150.0,0.0],"marksman":[150.0,0.0],"academy":[150.0,0.0]},{"level":52,"furnace":[335.0,0.0],"embassy":[83.0,0.0],"infirmary":[67.0,0.0],"command":[67.0,0.0],"shield":[150.0,0.0],"lancer":[150.0,0.0],"marksman":[150.0,0.0],"academy":[150.0,0.0]},{"level":53,"furnace":[335.0,0.0],"embassy":[83.0,0.0],"infirmary":[67.0,0.0],"command":[67.0,0.0],"shield":[150.0,0.0],"lancer":[150.0,0.0],"marksman":[150.0,0.0],"academy":[150.0,0.0]},{"level":54,"furnace":[335.0,0.0],"embassy":[83.0,0.0],"infirmary":[67.0,0.0],"command":[67.0,0.0],"shield":[150.0,0.0],"lancer":[150.0,0.0],"marksman":[150.0,0.0],"academy":[150.0,0.0]},{"level":55,"furnace":[335.0,0.0],"embassy":[83.0,0.0],"infirmary":[67.0,0.0],"command":[67.0,0.0],"shield":[150.0,0.0],"lancer":[150.0,0.0],"marksman":[150.0,0.0],"academy":[150.0,0.0]},{"level":56,"furnace":[200.0,10.0],"embassy":[50.0,2.0],"infirmary":[40.0,2.0],"command":[40.0,2.0],"shield":[90.0,4.0],"lancer":[90.0,4.0],"marksman":[90.0,4.0],"academy":[90.0,4.0]},{"level":57,"furnace":[200.0,10.0],"embassy":[50.0,2.0],"infirmary":[40.0,2.0],"command":[40.0,2.0],"shield":[90.0,4.0],"lancer":[90.0,4.0],"marksman":[90.0,4.0],"academy":[90.0,4.0]},{"level":58,"furnace":[200.0,10.0],"embassy":[50.0,2.0],"infirmary":[40.0,2.0],"command":[40.0,2.0],"shield":[90.0,4.0],"lancer":[90.0,4.0],"marksman":[90.0,4.0],"academy":[90.0,4.0]},{"level":59,"furnace":[200.0,10.0],"embassy":[50.0,2.0],"infirmary":[40.0,2.0],"command":[40.0,2.0],"shield":[90.0,4.0],"lancer":[90.0,4.0],"marksman":[90.0,4.0],"academy":[90.0,4.0]},{"level":60,"furnace":[100.0,20.0],"embassy":[25.0,5.0],"infirmary":[20.0,5.0],"command":[20.0,5.0],"shield":[45.0,9.0],"lancer":[45.0,9.0],"marksman":[45.0,9.0],"academy":[45.0,9.0]},{"level":61,"furnace":[240.0,15.0],"embassy":[60.0,3.0],"infirmary":[48.0,3.0],"command":[48.0,3.0],"shield":[108.0,6.0],"lancer":[108.0,6.0],"marksman":[108.0,6.0],"academy":[108.0,6.0]},{"level":62,"furnace":[240.0,15.0],"embassy":[60.0,3.0],"infirmary":[48.0,3.0],"command":[48.0,3.0],"shield":[108.0,6.0],"lancer":[108.0,6.0],"marksman":[108.0,6.0],"academy":[108.0,6.0]},{"level":63,"furnace":[240.0,15.0],"embassy":[60.0,3.0],"infirmary":[48.0,3.0],"command":[48.0,3.0],"shield":[108.0,6.0],"lancer":[108.0,6.0],"marksman":[108.0,6.0],"academy":[108.0,6.0]},{"level":64,"furnace":[240.0,15.0],"embassy":[60.0,3.0],"infirmary":[48.0,3.0],"command":[48.0,3.0],"shield":[108.0,6.0],"lancer":[108.0,6.0],"marksman":[108.0,6.0],"academy":[108.0,6.0]},{"level":65,"furnace":[120.0,30.0],"embassy":[30.0,7.0],"infirmary":[24.0,7.0],"command":[24.0,7.0],"shield":[54.0,13.0],"lancer":[54.0,13.0],"marksman":[54.0,13.0],"academy":[54.0,13.0]},{"level":66,"furnace":[240.0,20.0],"embassy":[60.0,5.0],"infirmary":[48.0,4.0],"command":[48.0,4.0],"shield":[108.0,9.0],"lancer":[108.0,9.0],"marksman":[108.0,9.0],"academy":[108.0,9.0]},{"level":67,"furnace":[240.0,20.0],"embassy":[60.0,5.0],"infirmary":[48.0,4.0],"command":[48.0,4.0],"shield":[108.0,9.0],"lancer":[108.0,9.0],"marksman":[108.0,9.0],"academy":[108.0,9.0]},{"level":68,"furnace":[240.0,20.0],"embassy":[60.0,5.0],"infirmary":[48.0,4.0],"command":[48.0,4.0],"shield":[108.0,9.0],"lancer":[108.0,9.0],"marksman":[108.0,9.0],"academy":[108.0,9.0]},{"level":69,"furnace":[240.0,20.0],"embassy":[60.0,5.0],"infirmary":[48.0,4.0],"command":[48.0,4.0],"shield":[108.0,9.0],"lancer":[108.0,9.0],"marksman":[108.0,9.0],"academy":[108.0,9.0]},{"level":70,"furnace":[120.0,40.0],"embassy":[30.0,10.0],"infirmary":[24.0,8.0],"command":[24.0,8.0],"shield":[54.0,18.0],"lancer":[54.0,18.0],"marksman":[54.0,18.0],"academy":[54.0,18.0]},{"level":71,"furnace":[280.0,30.0],"embassy":[70.0,7.0],"infirmary":[56.0,6.0],"command":[56.0,6.0],"shield":[126.0,13.0],"lancer":[126.0,13.0],"marksman":[126.0,13.0],"academy":[126.0,13.0]},{"level":72,"furnace":[280.0,30.0],"embassy":[70.0,7.0],"infirmary":[56.0,6.0],"command":[56.0,6.0],"shield":[126.0,13.0],"lancer":[126.0,13.0],"marksman":[126.0,13.0],"academy":[126.0,13.0]},{"level":73,"furnace":[280.0,30.0],"embassy":[70.0,7.0],"infirmary":[56.0,6.0],"command":[56.0,6.0],"shield":[126.0,13.0],"lancer":[126.0,13.0],"marksman":[126.0,13.0],"academy":[126.0,13.0]},{"level":74,"furnace":[280.0,30.0],"embassy":[70.0,7.0],"infirmary":[56.0,6.0],"command":[56.0,6.0],"shield":[126.0,13.0],"lancer":[126.0,13.0],"marksman":[126.0,13.0],"academy":[126.0,13.0]},{"level":75,"furnace":[140.0,60.0],"embassy":[35.0,15.0],"infirmary":[28.0,12.0],"command":[28.0,12.0],"shield":[63.0,27.0],"lancer":[63.0,27.0],"marksman":[63.0,27.0],"academy":[63.0,27.0]},{"level":76,"furnace":[350.0,70.0],"embassy":[87.0,17.0],"infirmary":[70.0,14.0],"command":[70.0,14.0],"shield":[157.0,31.0],"lancer":[157.0,31.0],"marksman":[157.0,31.0],"academy":[157.0,31.0]},{"level":77,"furnace":[350.0,70.0],"embassy":[87.0,17.0],"infirmary":[70.0,14.0],"command":[70.0,14.0],"shield":[157.0,31.0],"lancer":[157.0,31.0],"marksman":[157.0,31.0],"academy":[157.0,31.0]},{"level":78,"furnace":[350.0,70.0],"embassy":[87.0,17.0],"infirmary":[70.0,14.0],"command":[70.0,14.0],"shield":[157.0,31.0],"lancer":[157.0,31.0],"marksman":[157.0,31.0],"academy":[157.0,31.0]},{"level":79,"furnace":[350.0,70.0],"embassy":[87.0,17.0],"infirmary":[70.0,14.0],"command":[70.0,14.0],"shield":[157.0,31.0],"lancer":[157.0,31.0],"marksman":[157.0,31.0],"academy":[157.0,31.0]},{"level":80,"furnace":[175.0,140.0],"embassy":[43.0,35.0],"infirmary":[35.0,28.0],"command":[35.0,28.0],"shield":[78.0,63.0],"lancer":[78.0,63.0],"marksman":[78.0,63.0],"academy":[78.0,61.0]}];
+
+    const levelStages = [
+      { start: 30, name: "30" },
+      { start: 35, name: "火一" },
+      { start: 40, name: "火二" },
+      { start: 45, name: "火三" },
+      { start: 50, name: "火四" },
+      { start: 55, name: "火五" },
+      { start: 60, name: "火六" },
+      { start: 65, name: "火七" },
+      { start: 70, name: "火八" },
+      { start: 75, name: "火九" },
+      { start: 80, name: "火十" }
+    ];
+
+    const structures = [
+      { key: "furnace", name: "熔炉" },
+      { key: "embassy", name: "大使馆" },
+      { key: "infirmary", name: "军医所" },
+      { key: "command", name: "指挥部" },
+      { key: "shield", name: "盾兵营" },
+      { key: "lancer", name: "矛兵营" },
+      { key: "marksman", name: "射手营" },
+      { key: "academy", name: "战争学院" }
+    ];
+
+    const fireByLevel = new Map(fireData.map(x => [x.level, x]));
+    const state = {};
+
+    const RC = window.RefineCrystal;
+    const REFINE_STRATEGIES = RC.STRATEGIES_ENRICHED.filter(s => /^d\d+_6$/.test(s.id)).map(s => ({
+      id: s.id,
+      label: s.label,
+      daily: s.daily,
+      weeklyYield: s.expectedCrystals,
+      weeklyCount: s.times,
+      weeklyCost: s.totalCost
+    }));
+
+    let refineStrategyId = "d80_6";
+
+    function getRefineStrategy() {
+      return REFINE_STRATEGIES.find(s => s.id === refineStrategyId) || REFINE_STRATEGIES[0];
+    }
+
+    function renderRefineStrategyOptions() {
+      const sel = document.getElementById("refineStrategy");
+      if (!sel) return;
+      sel.innerHTML = REFINE_STRATEGIES.map(s =>
+        `<option value="${s.id}">${s.label} · 期望 ${fmtSmart(s.weeklyYield)} · 消耗 ${fmtInt(s.weeklyCost)}</option>`
+      ).join("");
+      sel.value = refineStrategyId;
+    }
+
+    function updateStrategyLabel() {
+      const s = getRefineStrategy();
+      const el = document.getElementById("strategyYieldLabel");
+      if (el) {
+        el.textContent = `${s.label}：每周 ${s.weeklyCount} 次 · 期望 ${fmtSmart(s.weeklyYield)} 精炼火晶 · 优惠后消耗 ${fmtSmart(s.weeklyCost)} 火晶`;
+      }
+    }
+
+    function fmt(n, d = 0) {
+      return Number(n).toLocaleString("zh-CN", { minimumFractionDigits: d, maximumFractionDigits: d });
+    }
+
+    function fmtSmart(n) {
+      return Number(n).toLocaleString("zh-CN", { minimumFractionDigits: 0, maximumFractionDigits: 2 });
+    }
+
+    function fmtInt(n) {
+      return Number(n).toLocaleString("zh-CN", { maximumFractionDigits: 0 });
+    }
+
+    function renderStrategyRef() {
+      const body = document.getElementById("strategyRefBody");
+      if (!body) return;
+      body.innerHTML = REFINE_STRATEGIES.map(s => `
+        <tr>
+          <td>${s.label}</td>
+          <td>${fmtInt(s.weeklyCount)}</td>
+          <td>${fmtInt(s.weeklyCost)} 颗</td>
+          <td>${fmtSmart(s.weeklyYield)}</td>
+        </tr>
+      `).join("");
+    }
+
+    function levelLabel(level) {
+      const lv = Number(level);
+      let current = levelStages[0];
+      for (const stage of levelStages) {
+        if (lv >= stage.start) current = stage;
+        else break;
+      }
+      const diff = lv - current.start;
+      return diff > 0 ? `${current.name}-${diff}` : current.name;
+    }
+
+    function optionHtml(start, end, selected) {
+      let html = "";
+      for (let i = start; i <= end; i += 1) {
+        html += `<option value="${i}" ${i === selected ? "selected" : ""}>${levelLabel(i)}</option>`;
+      }
+      return html;
+    }
+
+    function renderCards() {
+      const container = document.getElementById("cards");
+      structures.forEach(s => {
+        state[s.key] = { current: 30, target: 30 };
+        const card = document.createElement("div");
+        card.className = "card";
+        card.innerHTML = `
+          <h3>${s.name}</h3>
+          <div class="row">
+            <div class="field">
+              <label>当前等级</label>
+              <select id="current-${s.key}">${optionHtml(30, 80, state[s.key].current)}</select>
+            </div>
+            <div class="field">
+              <label>目标等级</label>
+              <select id="target-${s.key}">${optionHtml(30, 80, state[s.key].target)}</select>
+            </div>
+          </div>
+        `;
+        container.appendChild(card);
+
+        ["current", "target"].forEach(type => {
+          document.getElementById(`${type}-${s.key}`).addEventListener("change", e => {
+            state[s.key][type] = Number(e.target.value);
+            if (state[s.key].target < state[s.key].current) {
+              state[s.key].target = state[s.key].current;
+              document.getElementById(`target-${s.key}`).value = state[s.key].target;
+            }
+            calc();
+          });
+        });
+      });
+    }
+
+    function calc() {
+      let totalCrystal = 0;
+      let totalRefine = 0;
+      const tbody = document.getElementById("tbody");
+      tbody.innerHTML = "";
+
+      structures.forEach(s => {
+        const st = state[s.key];
+        let crystal = 0;
+        let refine = 0;
+        for (let lv = st.current + 1; lv <= st.target; lv += 1) {
+          const row = fireByLevel.get(lv);
+          if (!row || !row[s.key]) continue;
+          crystal += row[s.key][0];
+          refine += row[s.key][1];
+        }
+        totalCrystal += crystal;
+        totalRefine += refine;
+
+        const tr = document.createElement("tr");
+        tr.innerHTML = `
+          <td>${s.name}</td>
+          <td>${levelLabel(st.current)}</td>
+          <td>${levelLabel(st.target)}</td>
+          <td>${fmt(crystal)}</td>
+          <td>${fmt(refine)}</td>
+        `;
+        tbody.appendChild(tr);
+      });
+
+      document.getElementById("totalCrystal").textContent = fmt(totalCrystal);
+      document.getElementById("totalRefine").textContent = fmt(totalRefine);
+      const strategy = getRefineStrategy();
+      const weeklyYield = strategy.weeklyYield || 0;
+      const weeklyCost = strategy.weeklyCost || 0;
+      const weeks = weeklyYield > 0 ? totalRefine / weeklyYield : 0;
+      document.getElementById("weeks").textContent = weeklyYield > 0
+        ? `${fmtSmart(weeks)} 周`
+        : "—";
+      document.getElementById("weeklyYield").textContent = weeklyYield > 0
+        ? `${fmtSmart(weeklyYield)} 精炼`
+        : "—";
+      document.getElementById("weeklyCost").textContent = weeklyCost > 0
+        ? `${fmtSmart(weeklyCost)} 火晶`
+        : "—";
+      document.getElementById("totalRefineCost").textContent = weeklyYield > 0 && weeklyCost > 0
+        ? `${fmtSmart(weeks * weeklyCost)} 火晶`
+        : "—";
+      updateStrategyLabel();
+    }
+
+    function setAll(current, target) {
+      structures.forEach(s => {
+        state[s.key].current = current;
+        state[s.key].target = target;
+        document.getElementById(`current-${s.key}`).value = current;
+        document.getElementById(`target-${s.key}`).value = target;
+      });
+      calc();
+    }
+
+    function init() {
+      renderCards();
+      renderRefineStrategyOptions();
+      renderStrategyRef();
+      updateStrategyLabel();
+      document.getElementById("refineStrategy").addEventListener("change", e => {
+        refineStrategyId = e.target.value;
+        calc();
+      });
+      document.getElementById("reset").addEventListener("click", () => setAll(30, 30));
+      document.getElementById("presetAll3").addEventListener("click", () => setAll(45, 45));
+      document.getElementById("presetAll5").addEventListener("click", () => setAll(55, 55));
+      document.getElementById("presetAll8").addEventListener("click", () => setAll(70, 70));
+      document.getElementById("preset30to3").addEventListener("click", () => setAll(30, 45));
+      document.getElementById("preset3to5").addEventListener("click", () => setAll(45, 55));
+      document.getElementById("preset5to8").addEventListener("click", () => setAll(55, 70));
+      document.getElementById("preset8to10").addEventListener("click", () => setAll(70, 80));
+      document.getElementById("preset5to10").addEventListener("click", () => setAll(55, 80));
+      calc();
+    }
+
+    init();
+  </script>
+  
+<footer class="wjdr-footer">
+    <p class="site-footer-legal">
+      版权所有 © 2026 冬日工具箱 · 页记 WJGL-7K3Q
+      <span class="site-footer-sep" aria-hidden="true">|</span>
+      <a href="https://beian.miit.gov.cn/" target="_blank" rel="noopener noreferrer">冀ICP备2026012727号</a>
+      <span class="site-footer-sep" aria-hidden="true">|</span>
+      <a href="https://beian.miit.gov.cn/#/Integrated/recordQuery" target="_blank" rel="noopener noreferrer">备案查询</a>
+      <span class="site-footer-sep" aria-hidden="true">|</span>
+      联系方式：<a href="mailto:3450243972@qq.com">3450243972@qq.com</a>
+    </p>
+  </footer>
+
+</body>
+</html>
+
