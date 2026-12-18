@@ -97,6 +97,37 @@ function fireLevelLabel(lv) {
   var diff = lv - cur.start;
   return diff > 0 ? cur.name + '-' + diff : cur.name;
 }
+/* 熔炉火晶升级前置门槛（官方百科 / H5Joy / wjdrapp 三源核对一致）
+   门槛卡在每级第一个小阶段 x-1；熔炉要升到目标级，必须通过此前全部门槛。
+   gate=熔炉等级，embassy/barrackLevel=对应前置建筑须达到的等级。
+   兵营轮换：矛 → 盾 → 射 → 矛 → 盾 → 射 → 矛 → 盾 → 射 */
+var FIRE_GATES = [
+  { gate: 36, label: '火一-1', embassy: 35, barrack: 'lancer',   barrackLevel: 35 },
+  { gate: 41, label: '火二-1', embassy: 40, barrack: 'shield',   barrackLevel: 40 },
+  { gate: 46, label: '火三-1', embassy: 45, barrack: 'marksman', barrackLevel: 45 },
+  { gate: 51, label: '火四-1', embassy: 50, barrack: 'lancer',   barrackLevel: 50 },
+  { gate: 56, label: '火五-1', embassy: 55, barrack: 'shield',   barrackLevel: 55 },
+  { gate: 61, label: '火六-1', embassy: 60, barrack: 'marksman', barrackLevel: 60 },
+  { gate: 66, label: '火七-1', embassy: 65, barrack: 'lancer',   barrackLevel: 65 },
+  { gate: 71, label: '火八-1', embassy: 70, barrack: 'shield',   barrackLevel: 70 },
+  { gate: 76, label: '火九-1', embassy: 75, barrack: 'marksman', barrackLevel: 75 }
+];
+var FIRE_PREREQ_KEYS = ['embassy', 'lancer', 'shield', 'marksman'];
+/** 推导熔炉达到 furnaceTarget 时，各前置建筑必须达到的最低等级 */
+function deriveFirePrereqs(furnaceTarget) {
+  var t = Number(furnaceTarget) || 30;
+  var need = { embassy: 30, lancer: 30, shield: 30, marksman: 30 };
+  var reason = {};
+  FIRE_GATES.forEach(function (g) {
+    if (g.gate > t) return;
+    if (g.embassy > need.embassy) { need.embassy = g.embassy; reason.embassy = g; }
+    if (g.barrackLevel > need[g.barrack]) {
+      need[g.barrack] = g.barrackLevel;
+      reason[g.barrack] = g;
+    }
+  });
+  return { need: need, reason: reason, keys: FIRE_PREREQ_KEYS };
+}
 function fire() {
   var byLevel = {};
   FIRE.forEach(function (r) { byLevel[r.level] = r; });
@@ -123,7 +154,11 @@ function fire() {
       weeks: weeks, refineCost: weeks * costN, weeklyYield: yieldN, weeklyCost: costN
     };
   }
-  return { structs: FIRE_STRUCT, stages: FIRE_STAGES, calcAll: calcAll, levelLabel: fireLevelLabel };
+  return {
+    structs: FIRE_STRUCT, stages: FIRE_STAGES, calcAll: calcAll,
+    levelLabel: fireLevelLabel, gates: FIRE_GATES, prereqs: deriveFirePrereqs,
+    prereqKeys: FIRE_PREREQ_KEYS
+  };
 }
 
 /* ---------- T11 科技 ---------- */

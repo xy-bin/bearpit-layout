@@ -83,6 +83,24 @@
     th { background: var(--table-head); color: var(--txt); }
     th:first-child, td:first-child { text-align: left; }
     .note { color: var(--muted); font-size: 12px; }
+    .prereq-toggle { display: flex; align-items: center; justify-content: space-between; gap: 14px; padding: 14px 16px; border: 1px solid var(--line); border-radius: 14px; background: linear-gradient(135deg, rgba(251,146,60,.10), rgba(34,211,238,.08)); cursor: pointer; user-select: none; }
+    .pt-left { flex: 1; min-width: 0; }
+    .pt-title { font-size: 15px; font-weight: 700; color: var(--acc1); }
+    .pt-desc { font-size: 12px; color: var(--muted); margin-top: 4px; line-height: 1.5; }
+    .pt-switch { width: 46px; height: 26px; border-radius: 999px; background: #64748b; position: relative; flex-shrink: 0; transition: background .2s; }
+    .pt-switch.on { background: var(--acc1); }
+    .pt-knob { position: absolute; top: 3px; left: 3px; width: 20px; height: 20px; border-radius: 50%; background: #fff; box-shadow: 0 2px 5px rgba(0,0,0,.3); transition: left .2s; }
+    .pt-switch.on .pt-knob { left: 23px; }
+    .tag-auto, .tag-req { display: inline-block; margin-left: 8px; padding: 1px 8px; border-radius: 7px; font-size: 11px; font-weight: 700; vertical-align: middle; }
+    .tag-auto { background: var(--acc1); color: #fff; }
+    .tag-req { background: rgba(251,146,60,.16); color: var(--acc1); }
+    .gate-list { display: grid; gap: 6px; }
+    .gate-row { display: flex; gap: 12px; padding: 8px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); font-size: 13px; }
+    .gate-label { width: 78px; flex-shrink: 0; font-weight: 700; color: var(--acc2); }
+    .gate-need { color: var(--txt); }
+    .gate-empty { font-size: 12px; color: var(--muted); padding: 8px 0; }
+    .prereq-final { margin-top: 10px; padding: 10px 12px; border-radius: 10px; background: rgba(251,146,60,.12); color: var(--acc1); font-size: 13px; line-height: 1.6; font-weight: 700; }
+    tr.prereq-row td { background: rgba(251,146,60,.07); }
     @media (min-width: 1083px) and (max-width: 1436px) {
       body { padding: 14px; }
       .app { max-width: 100%; margin-top: 56px; gap: 12px; }
@@ -640,10 +658,17 @@
   <main class="app">
     <section class="hero">
       <h1>火晶建筑计算器</h1>
-      <p class="subtitle">建筑升级消耗汇总；精炼周数按所选策略的<strong>数学期望产出</strong>估算，消耗按<strong>每日首次 50% 优惠</strong>后的火晶计。</p>
+      <p class="subtitle">设好熔炉目标，自动带出升火必须同步的前置建筑（使馆 + 轮换兵营），火晶一次算全；精炼周数按所选策略的<strong>数学期望产出</strong>估算，消耗按<strong>每日首次 50% 优惠</strong>后的火晶计。</p>
     </section>
 
     <section class="panel">
+      <div class="prereq-toggle" id="prereqToggle" role="switch" aria-checked="true" tabindex="0">
+        <div class="pt-left">
+          <div class="pt-title">自动带出前置条件</div>
+          <div class="pt-desc">熔炉升火 N 需使馆 + 轮换兵营同步到火 N-1，勾选后自动计入总消耗</div>
+        </div>
+        <div class="pt-switch on" id="prereqSwitch"><span class="pt-knob"></span></div>
+      </div>
       <div class="btn-row">
         <button class="btn" id="reset">全30级</button>
         <button class="btn" id="presetAll3">全火三</button>
@@ -656,6 +681,12 @@
         <button class="btn" id="preset5to10">火五-火十</button>
       </div>
       <div id="cards" class="grid" style="margin-top: 12px;"></div>
+      <div id="prereqPanel" style="margin-top: 14px;">
+        <div style="font-size:15px;font-weight:700;margin-bottom:8px;color:var(--acc1)">熔炉 <span id="furnaceTargetLabel">火八</span> 的前置门槛</div>
+        <p class="note" id="prereqSummary" style="margin-bottom:10px"></p>
+        <div class="gate-list" id="gateList"></div>
+        <div class="prereq-final" id="prereqFinal"></div>
+      </div>
       <div class="stats" style="margin-top: 12px;">
         <div class="stat"><div class="label">总火晶</div><div id="totalCrystal" class="value v1">0</div></div>
         <div class="stat"><div class="label">总精炼</div><div id="totalRefine" class="value v2">0</div></div>
@@ -1087,8 +1118,42 @@
       { key: "academy", name: "战争学院" }
     ];
 
+    /* 熔炉火晶升级前置门槛（官方百科 / H5Joy / wjdrapp 三源核对一致）
+       门槛卡在每级第一个小阶段 x-1；熔炉要升到目标级，必须通过此前全部门槛。
+       gate=熔炉等级，embassy/barrackLevel=对应前置建筑须达到的等级。
+       兵营轮换：矛 → 盾 → 射 → 矛 → 盾 → 射 → 矛 → 盾 → 射 */
+    const FIRE_GATES = [
+      { gate: 36, label: "火一-1", embassy: 35, barrack: "lancer", barrackLevel: 35 },
+      { gate: 41, label: "火二-1", embassy: 40, barrack: "shield", barrackLevel: 40 },
+      { gate: 46, label: "火三-1", embassy: 45, barrack: "marksman", barrackLevel: 45 },
+      { gate: 51, label: "火四-1", embassy: 50, barrack: "lancer", barrackLevel: 50 },
+      { gate: 56, label: "火五-1", embassy: 55, barrack: "shield", barrackLevel: 55 },
+      { gate: 61, label: "火六-1", embassy: 60, barrack: "marksman", barrackLevel: 60 },
+      { gate: 66, label: "火七-1", embassy: 65, barrack: "lancer", barrackLevel: 65 },
+      { gate: 71, label: "火八-1", embassy: 70, barrack: "shield", barrackLevel: 70 },
+      { gate: 76, label: "火九-1", embassy: 75, barrack: "marksman", barrackLevel: 75 }
+    ];
+    const PREREQ_KEYS = ["embassy", "lancer", "shield", "marksman"];
+    const NAME_OF = Object.fromEntries(structures.map(s => [s.key, s.name]));
+    /** 推导熔炉达到 furnaceTarget 时，各前置建筑必须达到的最低等级 */
+    function deriveFirePrereqs(furnaceTarget) {
+      const t = Number(furnaceTarget) || 30;
+      const need = { embassy: 30, lancer: 30, shield: 30, marksman: 30 };
+      const reason = {};
+      FIRE_GATES.forEach(g => {
+        if (g.gate > t) return;
+        if (g.embassy > need.embassy) { need.embassy = g.embassy; reason.embassy = g; }
+        if (g.barrackLevel > need[g.barrack]) {
+          need[g.barrack] = g.barrackLevel;
+          reason[g.barrack] = g;
+        }
+      });
+      return { need, reason };
+    }
+
     const fireByLevel = new Map(fireData.map(x => [x.level, x]));
     const state = {};
+    let autoPrereq = true;
 
     const RC = window.RefineCrystal;
     const REFINE_STRATEGIES = RC.STRATEGIES_ENRICHED.filter(s => /^d\d+_6$/.test(s.id)).map(s => ({
@@ -1170,11 +1235,11 @@
     function renderCards() {
       const container = document.getElementById("cards");
       structures.forEach(s => {
-        state[s.key] = { current: 30, target: 30 };
+        state[s.key] = { current: 30, target: 30, manualTarget: 30, auto: false, reqLabel: "" };
         const card = document.createElement("div");
         card.className = "card";
         card.innerHTML = `
-          <h3>${s.name}</h3>
+          <h3><span>${s.name}</span><span id="badge-${s.key}"></span></h3>
           <div class="row">
             <div class="field">
               <label>当前等级</label>
@@ -1188,17 +1253,42 @@
         `;
         container.appendChild(card);
 
-        ["current", "target"].forEach(type => {
-          document.getElementById(`${type}-${s.key}`).addEventListener("change", e => {
-            state[s.key][type] = Number(e.target.value);
-            if (state[s.key].target < state[s.key].current) {
-              state[s.key].target = state[s.key].current;
-              document.getElementById(`target-${s.key}`).value = state[s.key].target;
-            }
-            calc();
-          });
+        document.getElementById(`current-${s.key}`).addEventListener("change", e => {
+          const v = Number(e.target.value);
+          state[s.key].current = v;
+          if (state[s.key].manualTarget < v) state[s.key].manualTarget = v;
+          if (state[s.key].target < v) state[s.key].target = v;
+          calc();
+        });
+        document.getElementById(`target-${s.key}`).addEventListener("change", e => {
+          const v = Number(e.target.value);
+          state[s.key].manualTarget = v;
+          state[s.key].target = v < state[s.key].current ? state[s.key].current : v;
+          calc();
         });
       });
+    }
+
+    function renderPrereqPanel(furnaceTarget) {
+      const panel = document.getElementById("prereqPanel");
+      if (!panel) return;
+      if (!autoPrereq) { panel.style.display = "none"; return; }
+      panel.style.display = "";
+
+      document.getElementById("furnaceTargetLabel").textContent = levelLabel(furnaceTarget);
+      const p = deriveFirePrereqs(furnaceTarget);
+      const gates = FIRE_GATES.filter(g => g.gate <= furnaceTarget);
+      document.getElementById("prereqSummary").textContent =
+        `熔炉要升到 ${levelLabel(furnaceTarget)}，必须依次满足下列门槛；前置建筑等级已自动计入上方总量。`;
+      const gateList = document.getElementById("gateList");
+      gateList.innerHTML = gates.length
+        ? gates.map(g => `<div class="gate-row"><span class="gate-label">${g.label}</span><span class="gate-need">使馆${levelLabel(g.embassy)} + ${NAME_OF[g.barrack]}${levelLabel(g.barrackLevel)}</span></div>`).join("")
+        : `<div class="gate-empty">熔炉在 30～火一 阶段无火晶前置要求</div>`;
+      const finalParts = PREREQ_KEYS.filter(k => p.need[k] > 30)
+        .map(k => `${NAME_OF[k]}${levelLabel(p.need[k])}`);
+      document.getElementById("prereqFinal").textContent = finalParts.length
+        ? `需同步升：${finalParts.join("、")}`
+        : "";
     }
 
     function calc() {
@@ -1206,6 +1296,42 @@
       let totalRefine = 0;
       const tbody = document.getElementById("tbody");
       tbody.innerHTML = "";
+
+      // 先把各建筑目标还原为手动值
+      structures.forEach(s => {
+        const st = state[s.key];
+        st.target = Math.max(st.manualTarget, st.current);
+        st.auto = false;
+        st.reqLabel = "";
+      });
+
+      // 自动前置：按熔炉目标推导前置建筑最低等级，只上调、不覆盖更高的手动设置
+      const furnaceTarget = state.furnace.target;
+      const p = autoPrereq ? deriveFirePrereqs(furnaceTarget) : null;
+      if (p) {
+        PREREQ_KEYS.forEach(k => {
+          const st = state[k];
+          const need = p.need[k];
+          if (st.target < need) st.target = need;
+          if (st.manualTarget < need) st.auto = true;
+          if (need > 30) st.reqLabel = levelLabel(need);
+        });
+      }
+
+      // 同步下拉框显示与角标
+      structures.forEach(s => {
+        const st = state[s.key];
+        const sel = document.getElementById(`target-${s.key}`);
+        if (sel && Number(sel.value) !== st.target) sel.value = st.target;
+        const badge = document.getElementById(`badge-${s.key}`);
+        if (badge) {
+          badge.innerHTML =
+            (autoPrereq && st.auto ? `<span class="tag-auto">前置·自动</span>` : "") +
+            (autoPrereq && st.reqLabel ? `<span class="tag-req">需${st.reqLabel}</span>` : "");
+        }
+      });
+
+      renderPrereqPanel(furnaceTarget);
 
       structures.forEach(s => {
         const st = state[s.key];
@@ -1221,8 +1347,9 @@
         totalRefine += refine;
 
         const tr = document.createElement("tr");
+        if (autoPrereq && st.auto) tr.className = "prereq-row";
         tr.innerHTML = `
-          <td>${s.name}</td>
+          <td>${s.name}${autoPrereq && st.auto ? ' <span class="tag-auto">前置</span>' : ""}</td>
           <td>${levelLabel(st.current)}</td>
           <td>${levelLabel(st.target)}</td>
           <td>${fmt(crystal)}</td>
@@ -1255,10 +1382,19 @@
     function setAll(current, target) {
       structures.forEach(s => {
         state[s.key].current = current;
+        state[s.key].manualTarget = target;
         state[s.key].target = target;
         document.getElementById(`current-${s.key}`).value = current;
-        document.getElementById(`target-${s.key}`).value = target;
       });
+      calc();
+    }
+
+    function setAutoPrereq(on) {
+      autoPrereq = !!on;
+      const sw = document.getElementById("prereqSwitch");
+      const toggle = document.getElementById("prereqToggle");
+      if (sw) sw.classList.toggle("on", autoPrereq);
+      if (toggle) toggle.setAttribute("aria-checked", autoPrereq ? "true" : "false");
       calc();
     }
 
@@ -1267,6 +1403,13 @@
       renderRefineStrategyOptions();
       renderStrategyRef();
       updateStrategyLabel();
+      const prereqToggle = document.getElementById("prereqToggle");
+      if (prereqToggle) {
+        prereqToggle.addEventListener("click", () => setAutoPrereq(!autoPrereq));
+        prereqToggle.addEventListener("keydown", e => {
+          if (e.key === "Enter" || e.key === " ") { e.preventDefault(); setAutoPrereq(!autoPrereq); }
+        });
+      }
       document.getElementById("refineStrategy").addEventListener("change", e => {
         refineStrategyId = e.target.value;
         calc();
