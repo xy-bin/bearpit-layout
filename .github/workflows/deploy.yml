@@ -3,12 +3,33 @@ name: 部署到自有服务器
 on:
   push:
     branches: [main]
+  workflow_dispatch:
 
 jobs:
   deploy:
     runs-on: ubuntu-latest
     steps:
+      - name: 检查 SSH 部署密钥
+        id: preflight
+        env:
+          SERVER_HOST: ${{ secrets.SERVER_HOST }}
+          SERVER_USER: ${{ secrets.SERVER_USER }}
+          SERVER_SSH_KEY: ${{ secrets.SERVER_SSH_KEY }}
+        run: |
+          missing=""
+          [ -z "$SERVER_HOST" ] && missing="$missing SERVER_HOST"
+          [ -z "$SERVER_USER" ] && missing="$missing SERVER_USER"
+          [ -z "$SERVER_SSH_KEY" ] && missing="$missing SERVER_SSH_KEY"
+          if [ -n "$missing" ]; then
+            echo "deploy=false" >> "$GITHUB_OUTPUT"
+            echo "::warning::未配置 GitHub Actions Secrets:$missing，本次跳过 SSH 部署。服务器上的宝塔定时任务仍会执行 deploy.sh。"
+          else
+            echo "deploy=true" >> "$GITHUB_OUTPUT"
+            echo "SSH 部署密钥配置完整。"
+          fi
+
       - name: SSH 到服务器拉取并重启
+        if: steps.preflight.outputs.deploy == 'true'
         uses: appleboy/ssh-action@v1.0.3
         with:
           host: ${{ secrets.SERVER_HOST }}
