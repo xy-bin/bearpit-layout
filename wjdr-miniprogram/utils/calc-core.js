@@ -113,6 +113,37 @@ var FIRE_GATES = [
   { gate: 76, label: '火九-1', embassy: 75, barrack: 'marksman', barrackLevel: 75 }
 ];
 var FIRE_PREREQ_KEYS = ['embassy', 'lancer', 'shield', 'marksman'];
+/* 大熔炉每级资源消耗（来源：无尽冬日数据攻略1.0《大熔炉火晶1~5升级需求表》，编辑：甜甜）
+   仅火一~火五（等级 31~55）有数据；火六~火十（56~80）源表未提供，标记暂无、不推算。
+   数值单位：生肉/木材/煤矿/铁矿 = 万，升级时间 = 天，均为每级消耗。 */
+var FIRE_RESOURCE = [
+  { from: 31, to: 35, stage: '火一', meat: 6700, wood: 6700, coal: 1300, iron: 330, days: 7 },
+  { from: 36, to: 40, stage: '火二', meat: 7200, wood: 7200, coal: 1400, iron: 360, days: 9 },
+  { from: 41, to: 45, stage: '火三', meat: 7900, wood: 7900, coal: 1500, iron: 390, days: 11 },
+  { from: 46, to: 50, stage: '火四', meat: 8200, wood: 8200, coal: 1600, iron: 410, days: 12 },
+  { from: 51, to: 55, stage: '火五', meat: 8400, wood: 8400, coal: 1600, iron: 420, days: 14 }
+];
+var FIRE_RESOURCE_MAX = 55;
+/** 计算大熔炉从 current+1 到 target 的资源消耗；56+ 记为无数据 */
+function calcFireResource(current, target, byLevel) {
+  var from = Number(current) + 1, to = Number(target);
+  var sum = { meat: 0, wood: 0, coal: 0, iron: 0, days: 0, crystal: 0 };
+  var unknownLevels = 0, knownLevels = 0;
+  for (var lv = from; lv <= to; lv++) {
+    if (lv > FIRE_RESOURCE_MAX) { unknownLevels += 1; continue; }
+    var row = null;
+    for (var i = 0; i < FIRE_RESOURCE.length; i++) {
+      if (lv >= FIRE_RESOURCE[i].from && lv <= FIRE_RESOURCE[i].to) { row = FIRE_RESOURCE[i]; break; }
+    }
+    if (!row) { unknownLevels += 1; continue; }
+    sum.meat += row.meat; sum.wood += row.wood; sum.coal += row.coal;
+    sum.iron += row.iron; sum.days += row.days;
+    var f = byLevel[lv];
+    if (f && f.furnace) sum.crystal += f.furnace[0];
+    knownLevels += 1;
+  }
+  return { sum: sum, unknownLevels: unknownLevels, knownLevels: knownLevels };
+}
 /** 推导熔炉达到 furnaceTarget 时，各前置建筑必须达到的最低等级 */
 function deriveFirePrereqs(furnaceTarget) {
   var t = Number(furnaceTarget) || 30;
@@ -157,7 +188,9 @@ function fire() {
   return {
     structs: FIRE_STRUCT, stages: FIRE_STAGES, calcAll: calcAll,
     levelLabel: fireLevelLabel, gates: FIRE_GATES, prereqs: deriveFirePrereqs,
-    prereqKeys: FIRE_PREREQ_KEYS
+    prereqKeys: FIRE_PREREQ_KEYS,
+    calcResource: function (current, target) { return calcFireResource(current, target, byLevel); },
+    resourceMax: FIRE_RESOURCE_MAX
   };
 }
 

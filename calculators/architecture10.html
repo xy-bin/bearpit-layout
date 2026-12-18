@@ -716,6 +716,20 @@
           <p class="note" id="strategyYieldLabel" style="color:var(--muted);font-size:12px;line-height:1.55;margin-top:10px"></p>
         </div>
       </div>
+      <div class="res-block" style="margin-top:14px;border:1px solid var(--line);border-radius:12px;padding:12px;background:var(--surface)">
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px;flex-wrap:wrap">
+          <div style="font-size:15px;font-weight:700;color:var(--acc2)">大熔炉资源消耗 <span id="resFurnaceRange" style="font-weight:400;color:var(--muted);font-size:13px"></span></div>
+          <div class="note" style="font-size:11px">来源：《大熔炉火晶1~5升级需求表》</div>
+        </div>
+        <div class="stats" style="grid-template-columns:repeat(auto-fit,minmax(140px,1fr))">
+          <div class="stat" style="padding:10px"><div class="label">生肉</div><div id="resMeat" class="value v1" style="font-size:clamp(18px,2.6vw,24px)">0 万</div></div>
+          <div class="stat" style="padding:10px"><div class="label">木材</div><div id="resWood" class="value v1" style="font-size:clamp(18px,2.6vw,24px)">0 万</div></div>
+          <div class="stat" style="padding:10px"><div class="label">煤矿</div><div id="resCoal" class="value v2" style="font-size:clamp(18px,2.6vw,24px)">0 万</div></div>
+          <div class="stat" style="padding:10px"><div class="label">铁矿</div><div id="resIron" class="value v2" style="font-size:clamp(18px,2.6vw,24px)">0 万</div></div>
+          <div class="stat" style="padding:10px"><div class="label">升级时间</div><div id="resDays" class="value v3" style="font-size:clamp(18px,2.6vw,24px)">0 天</div></div>
+        </div>
+        <p class="note" id="resUnknownNote" style="margin-top:10px;font-size:12px;line-height:1.55;color:var(--acc1)"></p>
+      </div>
       <div class="table-wrap" style="margin-top: 12px;">
         <table>
           <thead><tr><th>建筑</th><th>当前</th><th>目标</th><th>火晶</th><th>精炼</th></tr></thead>
@@ -1135,6 +1149,40 @@
     ];
     const PREREQ_KEYS = ["embassy", "lancer", "shield", "marksman"];
     const NAME_OF = Object.fromEntries(structures.map(s => [s.key, s.name]));
+
+    /* 大熔炉每级资源消耗（来源：无尽冬日数据攻略1.0《大熔炉火晶1~5升级需求表》，编辑：甜甜）
+       仅火一~火五（等级 31~55）有数据；火六~火十（56~80）源表未提供，标记暂无、不推算。
+       数值单位：生肉/木材/煤矿/铁矿 = 万，升级时间 = 天，均为每级消耗。 */
+    const FURNACE_RESOURCE = [
+      { from: 31, to: 35, stage: "火一", meat: 6700, wood: 6700, coal: 1300, iron: 330, days: 7 },
+      { from: 36, to: 40, stage: "火二", meat: 7200, wood: 7200, coal: 1400, iron: 360, days: 9 },
+      { from: 41, to: 45, stage: "火三", meat: 7900, wood: 7900, coal: 1500, iron: 390, days: 11 },
+      { from: 46, to: 50, stage: "火四", meat: 8200, wood: 8200, coal: 1600, iron: 410, days: 12 },
+      { from: 51, to: 55, stage: "火五", meat: 8400, wood: 8400, coal: 1600, iron: 420, days: 14 }
+    ];
+    const FURNACE_RESOURCE_MAX = 55;
+    /** 计算大熔炉从 current+1 到 target 的资源消耗；56+ 记为无数据 */
+    function calcFurnaceResource(current, target) {
+      const from = Number(current) + 1, to = Number(target);
+      const sum = { meat: 0, wood: 0, coal: 0, iron: 0, days: 0, crystal: 0 };
+      let unknownLevels = 0, knownLevels = 0;
+      for (let lv = from; lv <= to; lv += 1) {
+        if (lv > FURNACE_RESOURCE_MAX) { unknownLevels += 1; continue; }
+        const row = FURNACE_RESOURCE.find(r => lv >= r.from && lv <= r.to);
+        if (!row) { unknownLevels += 1; continue; }
+        sum.meat += row.meat; sum.wood += row.wood; sum.coal += row.coal;
+        sum.iron += row.iron; sum.days += row.days;
+        const f = fireByLevel.get(lv);
+        if (f && f.furnace) sum.crystal += f.furnace[0];
+        knownLevels += 1;
+      }
+      return { sum, unknownLevels, knownLevels };
+    }
+    /** 万 -> 亿/万 自适应显示 */
+    function fmtResourceWan(wan) {
+      if (wan >= 10000) return `${(wan / 10000).toFixed(2)} 亿`;
+      return `${fmtInt(wan)} 万`;
+    }
     /** 推导熔炉达到 furnaceTarget 时，各前置建筑必须达到的最低等级 */
     function deriveFirePrereqs(furnaceTarget) {
       const t = Number(furnaceTarget) || 30;
@@ -1360,6 +1408,26 @@
 
       document.getElementById("totalCrystal").textContent = fmt(totalCrystal);
       document.getElementById("totalRefine").textContent = fmt(totalRefine);
+
+      // 大熔炉资源消耗（仅火一~火五有数据；火六~火十标记无数据）
+      const fState = state.furnace;
+      const res = calcFurnaceResource(fState.current, fState.target);
+      document.getElementById("resFurnaceRange").textContent =
+        `${levelLabel(fState.current)} → ${levelLabel(fState.target)}`;
+      document.getElementById("resMeat").textContent = fmtResourceWan(res.sum.meat);
+      document.getElementById("resWood").textContent = fmtResourceWan(res.sum.wood);
+      document.getElementById("resCoal").textContent = fmtResourceWan(res.sum.coal);
+      document.getElementById("resIron").textContent = fmtResourceWan(res.sum.iron);
+      document.getElementById("resDays").textContent = `${fmtInt(res.sum.days)} 天`;
+      const unkNote = document.getElementById("resUnknownNote");
+      if (res.unknownLevels > 0) {
+        unkNote.textContent = `⚠ 火六~火十（56 级起）共 ${res.unknownLevels} 级无资源/时间数据，未计入上方统计；源表仅提供火一~火五。`;
+      } else if (res.knownLevels > 0) {
+        unkNote.textContent = "已覆盖熔炉当前到目标的全部等级（火一~火五范围）。";
+      } else {
+        unkNote.textContent = "";
+      }
+
       const strategy = getRefineStrategy();
       const weeklyYield = strategy.weeklyYield || 0;
       const weeklyCost = strategy.weeklyCost || 0;

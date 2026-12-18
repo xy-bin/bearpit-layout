@@ -77,6 +77,19 @@
     </view>
   </view>
 
+  <text class="section-title">大熔炉资源消耗 · {{result.resRange}}</text>
+  <view class="panel">
+    <view class="res-note-src">来源：《大熔炉火晶1~5升级需求表》</view>
+    <view class="result-grid">
+      <view class="result"><text class="rk">生肉</text><text class="rv">{{result.resMeat}}</text></view>
+      <view class="result"><text class="rk">木材</text><text class="rv">{{result.resWood}}</text></view>
+      <view class="result"><text class="rk">煤矿</text><text class="rv">{{result.resCoal}}</text></view>
+      <view class="result"><text class="rk">铁矿</text><text class="rv">{{result.resIron}}</text></view>
+      <view class="result"><text class="rk">升级时间</text><text class="rv">{{result.resDays}}</text></view>
+    </view>
+    <view wx:if="{{result.resNote}}" class="res-unknown">{{result.resNote}}</view>
+  </view>
+
   <text class="section-title">建筑明细</text>
   <view class="panel">
     <view wx:for="{{result.rows}}" wx:key="name" class="drow">

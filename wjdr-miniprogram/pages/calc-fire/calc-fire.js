@@ -134,6 +134,20 @@ Page({
     prereqNotes.forEach(function (n) { preNameSet[n.name] = true; });
     var reqByKey = d.autoPrereq ? F.prereqs(furnaceTarget).need : {};
 
+    // 大熔炉资源消耗（仅火一~火五有数据；火六~火十标记无数据）
+    var furnaceCurrent = LEVELS[furnaceCard.currentIdx].v;
+    var res = F.calcResource(furnaceCurrent, furnaceTarget);
+    function fmtWan(wan) {
+      if (wan >= 10000) return (wan / 10000).toFixed(2) + ' 亿';
+      return C.fmtInt(wan) + ' 万';
+    }
+    var resNote = '';
+    if (res.unknownLevels > 0) {
+      resNote = '火六~火十（56 级起）共 ' + res.unknownLevels + ' 级无资源/时间数据，未计入；源表仅提供火一~火五。';
+    } else if (res.knownLevels > 0) {
+      resNote = '已覆盖熔炉当前到目标的全部等级（火一~火五范围）。';
+    }
+
     this.setData({
       cards: cards,
       gateNotes: gateNotes,
@@ -143,6 +157,10 @@ Page({
         totalCrystal: C.fmtInt(r.totalCrystal), totalRefine: C.fmtInt(r.totalRefine),
         weeks: C.fmtSmart(r.weeks), refineCost: C.fmtSmart(r.refineCost),
         weeklyYield: C.fmtSmart(r.weeklyYield), weeklyCost: C.fmtSmart(r.weeklyCost),
+        resRange: F.levelLabel(furnaceCurrent) + ' → ' + F.levelLabel(furnaceTarget),
+        resMeat: fmtWan(res.sum.meat), resWood: fmtWan(res.sum.wood),
+        resCoal: fmtWan(res.sum.coal), resIron: fmtWan(res.sum.iron),
+        resDays: C.fmtInt(res.sum.days) + ' 天', resNote: resNote,
         rows: r.rows.map(function (row) {
           var key = '';
           F.structs.forEach(function (st) { if (st.name === row.name) key = st.key; });
