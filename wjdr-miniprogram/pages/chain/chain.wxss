@@ -284,7 +284,11 @@
 .submit-button {
   margin-top: 8rpx;
   height: 96rpx;
-  line-height: 96rpx;
+  line-height: 1.4;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
   border-radius: 18rpx;
   background: linear-gradient(135deg, #1b74b8, #125387);
   color: #ffffff;
@@ -313,7 +317,10 @@
   flex: 1;
   min-width: 0;
   height: 96rpx;
-  line-height: 96rpx;
+  line-height: 1.4;
+  display: flex;
+  align-items: center;
+  justify-content: center;
   margin-top: 0;
   font-size: 30rpx;
   letter-spacing: 1rpx;
