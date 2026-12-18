@@ -30,5 +30,6 @@ if [ ! -d "$SITE_DIR/deploy/node_modules/mysql2" ]; then
   cd "$SITE_DIR"
 fi
 
-pm2 restart wjdr || pm2 start "$SITE_DIR/deploy/server.js" --name wjdr
+# 按需重启 PM2：后端代码变更或进程离线才重启，静态资源更新不打断 API
+bash "$SCRIPT_DIR/pm2-ensure.sh"
 echo "[$(date '+%F %T')] 部署完成"
