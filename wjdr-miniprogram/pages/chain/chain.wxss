@@ -343,6 +343,8 @@
   font-size: 23rpx;
   text-align: center;
   line-height: 1.5;
+  display: flex;
+  justify-content: center;
 }
 
 .loading-box {
