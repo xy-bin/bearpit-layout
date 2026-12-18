@@ -41,6 +41,9 @@ deploy/mysql-pass.txt
 # PM2 按需重启的代码指纹快照（服务器本地生成，不入库）
 deploy/.pm2-code-hash
 
+# 微信开发者工具本机私有配置（各人各自生成，不入库）
+wjdr-miniprogram/project.private.config.json
+
 # 自动化编译临时依赖/WorkBuddy 应用卡/验证截图
 .tmp-auto/
 tools/auto-compile/shots/
