@@ -1,103 +1,107 @@
-/* 堡垒时间 · 只读展示网站最新导出图
- * 与熊坑一致：不再在小程序内编辑，直接渲染网站导出的那张时间表图片，支持缩放与保存。
- * 数据来自 utils/fort-data.js（网站 fortress/default-data.js 的快照），渲染逻辑移植自网站导出图。 */
+/* 堡垒时间 · 显示网站当前数据，格式与网站「一键复制」完全一致
+ * 数据源：https://wjdr.xybin.top/api/data?key=fortress 实时拉取；失败回退内置快照。
+ * 复制文本 = 每行「联盟 ⇥ 堡垒要塞 ⇥ 时间」+ 末尾公告，与网站 btnCopyPlan 相同。 */
+var BASE = 'https://wjdr.xybin.top';
 var DATA = require('../../utils/fort-data.js');
-var RENDER = require('../../utils/fort-render.js');
 
 Page({
   data: {
-    zoom: 1,
-    zoomText: '100%',
-    baseW: 340,
-    baseH: 340,
+    rows: [],
+    notice: '',
+    copyText: '',
     status: '',
-    updated: DATA.meta.updated || '',
-    ready: false
+    sourceText: '',
+    updated: '',
+    loading: true
   },
 
   onLoad: function () {
-    var rows = DATA.rows || [];
-    var filled = rows.filter(function (r) { return !!r.time; }).length;
-    this.setData({
-      status: rows.length + ' 座堡垒 · 已填时间 ' + filled + ' · 联盟 ' + (DATA.alliances || []).length + ' 个'
-    });
+    this.reload();
   },
 
-  onReady: function () {
-    this.setupCanvas();
-  },
-
-  setupCanvas: function () {
+  onPullDownRefresh: function () {
     var self = this;
-    wx.createSelectorQuery().in(this).select('#fortCanvas').fields({ node: true, size: true }).exec(function (res) {
-      if (!res[0] || !res[0].node) {
-        self.setData({ status: '画布初始化失败，请重新进入' });
-        return;
+    this.reload(function () { wx.stopPullDownRefresh(); });
+  },
+
+  /* 实时数据优先，失败回退内置快照（保证无网络也能看） */
+  reload: function (done) {
+    var self = this;
+    this.setData({ loading: true });
+    wx.request({
+      url: BASE + '/api/data',
+      method: 'GET',
+      // GET 只带 data 参数、不设 content-type，避免 request:fail path not allowed
+      data: { key: 'fortress' },
+      header: {},
+      timeout: 10000,
+      success: function (res) {
+        var payload = null;
+        if (res.statusCode === 200 && res.data) {
+          if (res.data.payload && Array.isArray(res.data.payload.rows)) payload = res.data.payload;
+          else if (Array.isArray(res.data.rows)) payload = res.data;
+        }
+        if (payload) {
+          self.apply(payload, '实时', res.data.updated_at || '');
+        } else {
+          self.apply(DATA, '离线快照', DATA.meta && DATA.meta.updated);
+        }
+      },
+      fail: function () {
+        self.apply(DATA, '离线快照', DATA.meta && DATA.meta.updated);
+      },
+      complete: function () {
+        if (typeof done === 'function') done();
       }
-      var canvas = res[0].node;
-      var ctx = canvas.getContext('2d');
-      var g = RENDER.geometry(DATA);
-      // 按导出图逻辑尺寸 × 2 渲染，保证清晰
-      var scale = 2;
-      canvas.width = g.W * scale;
-      canvas.height = g.H * scale;
-      ctx.scale(scale, scale);
-      RENDER.render(ctx, DATA);
-      self.canvasObj = canvas;
-      self.exportSize = g;
-      // 默认显示宽度贴合屏宽，按比例算高度
-      var sys = wx.getSystemInfoSync();
-      var availW = (sys.windowWidth || 375) - 32;
-      var baseW = Math.min(availW, 600);
-      var baseH = baseW * (g.H / g.W);
-      self.setData({ ready: true, baseW: baseW, baseH: baseH });
     });
   },
 
-  setZoom: function (z) {
-    z = Math.max(0.5, Math.min(2.5, z));
-    this.setData({ zoom: z, zoomText: Math.round(z * 100) + '%' });
+  apply: function (payload, source, updatedAt) {
+    var all = Array.isArray(payload.rows) ? payload.rows : [];
+    // 网站一键复制只取已填时间的行
+    var filled = all.filter(function (r) { return !!r.time; });
+    var lines = filled.map(function (r) {
+      return { al: r.al || '', fort: r.fort || '', time: r.time || '' };
+    });
+    var notice = typeof payload.notice === 'string' ? payload.notice : '';
+
+    var text = lines.map(function (r) {
+      return [r.al, r.fort, r.time].join('\t');
+    }).join('\n');
+    if (notice) text += (text ? '\n' : '') + notice;
+
+    var upd = '';
+    if (updatedAt) {
+      var m = String(updatedAt).match(/^(\d{4}-\d{2}-\d{2})T(\d{2}:\d{2})/);
+      upd = m ? (m[1] + ' ' + m[2]) : String(updatedAt).slice(0, 16);
+    }
+
+    this.setData({
+      rows: lines,
+      notice: notice,
+      copyText: text,
+      status: lines.length + ' 座已排时间 · 共 ' + all.length + ' 座',
+      sourceText: source,
+      updated: upd,
+      loading: false
+    });
   },
 
-  zoomIn: function () {
-    this.setZoom(this.data.zoom + 0.25);
-  },
-
-  zoomOut: function () {
-    this.setZoom(this.data.zoom - 0.25);
-  },
-
-  zoomReset: function () {
-    this.setZoom(1);
-  },
-
-  saveImage: function () {
-    var self = this;
-    if (!this.canvasObj) {
-      wx.showToast({ title: '图片尚未生成', icon: 'none' });
+  /* 一键复制：内容与网站「一键复制」按钮完全一致 */
+  copyPlan: function () {
+    var text = this.data.copyText;
+    if (!text) {
+      wx.showToast({ title: '暂无可复制内容', icon: 'none' });
       return;
     }
-    wx.canvasToTempFilePath({
-      canvas: this.canvasObj,
-      success: function (r) {
-        wx.saveImageToPhotosAlbum({
-          filePath: r.tempFilePath,
-          success: function () { wx.showToast({ title: '已保存到相册', icon: 'success' }); },
-          fail: function (err) {
-            if (/auth deny|authorize/i.test(err.errMsg || '')) {
-              wx.showModal({
-                title: '需要相册权限',
-                content: '请在设置里允许保存到相册后重试',
-                confirmText: '去设置',
-                success: function (m) { if (m.confirm) wx.openSetting(); }
-              });
-            } else {
-              wx.showToast({ title: '保存失败，可长按图片保存', icon: 'none' });
-            }
-          }
-        });
+    wx.setClipboardData({
+      data: text,
+      success: function () {
+        wx.showToast({ title: '已复制 ' + text.split('\n').length + ' 行', icon: 'success' });
       },
-      fail: function () { wx.showToast({ title: '导出图片失败', icon: 'none' }); }
+      fail: function () {
+        wx.showToast({ title: '复制失败', icon: 'none' });
+      }
     });
   }
 });

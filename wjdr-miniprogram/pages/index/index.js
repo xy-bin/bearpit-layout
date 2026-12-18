@@ -6,7 +6,7 @@ Page({
       { id: 'players', icon: '🔍', title: '玩家查询', desc: '按 ID、昵称、旧昵称或备注检索 491 位玩家', path: '/pages/players/players' },
       { id: 'kingdom-finder', icon: '🌐', title: '区服信息查询', desc: '输入区服号，查英雄换代、火晶与战争学院开放时间', path: '/pages/kingdom-finder/kingdom-finder' },
       { id: 'calendar', icon: '📅', title: '活动日历', desc: '时间轴/周/月三视图，可看活动排期与详情', path: '/pages/calendar/calendar' },
-      { id: 'fortress', icon: '🏯', title: '堡垒时间', desc: '只读展示网站最新导出图，可缩放、保存到相册', path: '/pages/fortress/fortress' },
+      { id: 'fortress', icon: '🏯', title: '堡垒时间', desc: '网站当前开启时间，与一键复制同款，可直接复制', path: '/pages/fortress/fortress' },
       { id: 'bearpit', icon: '🐻', title: '熊坑导出图', desc: '只读展示内置布局导出图，可缩放、保存到相册', path: '/pages/bearpit/bearpit' },
       { id: 'guides', icon: '📚', title: '攻略库', desc: '文档阅读、分类、全文搜索，图片可点开', path: '/pages/guides/guides' },
       { id: 'chain', icon: '📝', title: '活动接龙', desc: '查看正在进行的接龙，在线填写提交，内容仅发布人可见', path: '/pages/chain/chain' },

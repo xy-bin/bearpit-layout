@@ -1,3 +1,5 @@
 {
-  "navigationBarTitleText": "堡垒开启时间"
+  "navigationBarTitleText": "堡垒开启时间",
+  "enablePullDownRefresh": true,
+  "backgroundTextStyle": "dark"
 }

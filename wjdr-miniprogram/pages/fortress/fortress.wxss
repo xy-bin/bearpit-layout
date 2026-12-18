@@ -1,4 +1,4 @@
-/* 堡垒时间 · 只读导出图（浅色卡片风格，与接龙页一致） */
+/* 堡垒时间 · 网站一键复制同款文本（浅色卡片风格，与接龙页一致） */
 .page {
   min-height: 100vh;
   padding: 24rpx 24rpx 60rpx;
@@ -6,9 +6,7 @@
   background: linear-gradient(180deg, #eaf2fa 0%, #f3f7fb 220rpx, #f3f7fb 100%);
 }
 
-.head {
-  padding: 8rpx 4rpx 20rpx;
-}
+.head { padding: 8rpx 4rpx 20rpx; }
 .title {
   font-size: 36rpx;
   font-weight: 800;
@@ -21,84 +19,104 @@
   margin-top: 8rpx;
   line-height: 1.5;
 }
-.sub.dim {
-  color: #8a99a8;
-  font-size: 21rpx;
-}
+.sub.dim { color: #8a99a8; font-size: 21rpx; }
 
 .toolbar {
   display: flex;
-  align-items: center;
-  justify-content: space-between;
-  background: #ffffff;
+  gap: 16rpx;
+  margin-bottom: 16rpx;
+}
+.copy-btn, .refresh-btn {
+  margin: 0;
+  font-size: 26rpx;
+  font-weight: 800;
+  border-radius: 14rpx;
+  padding: 16rpx 0;
+  line-height: 1.5;
+}
+.copy-btn {
+  flex: 1;
+  color: #fff;
+  background: linear-gradient(135deg, #1b74b8, #125387);
+  box-shadow: 0 6rpx 18rpx rgba(18, 83, 135, 0.18);
+}
+.refresh-btn {
+  width: 200rpx;
+  color: #1769a8;
+  background: #fff;
+  border: 2rpx solid #cfe0ee;
+}
+.copy-btn::after, .refresh-btn::after { border: none; }
+
+.notice {
+  background: #fff7e6;
+  border: 2rpx solid #ffe0a3;
+  color: #a86a00;
+  font-size: 24rpx;
+  font-weight: 700;
+  padding: 16rpx 20rpx;
+  border-radius: 14rpx;
+  margin-bottom: 16rpx;
+  line-height: 1.5;
+}
+
+.card {
+  background: #fff;
   border: 2rpx solid #d7e2ec;
   border-radius: 16rpx;
-  padding: 14rpx 18rpx;
-  margin-bottom: 12rpx;
-  box-shadow: 0 6rpx 18rpx rgba(31, 45, 61, 0.06);
+  box-shadow: 0 8rpx 24rpx rgba(31, 45, 61, 0.06);
+  overflow: hidden;
+  margin-bottom: 24rpx;
 }
-.zoom-group {
+.row {
   display: flex;
   align-items: center;
-  gap: 10rpx;
+  min-height: 76rpx;
+  padding: 0 18rpx;
+  border-bottom: 2rpx solid #eef3f7;
+  font-size: 25rpx;
+  color: #2a3b4c;
 }
-.zbtn, .zreset, .zlabel {
-  font-size: 26rpx;
-  color: #1769a8;
-}
-.zbtn {
-  width: 56rpx;
-  height: 56rpx;
-  line-height: 52rpx;
-  text-align: center;
-  border: 2rpx solid #cfe0ee;
-  border-radius: 12rpx;
-  background: #f4f8fc;
-  font-size: 34rpx;
-}
-.zlabel {
-  min-width: 84rpx;
-  text-align: center;
-  font-weight: 700;
-}
-.zreset {
-  padding: 8rpx 14rpx;
-  color: #7d93a3;
-}
-.save-btn {
-  margin: 0;
-  font-size: 24rpx;
-  color: #ffffff;
-  background: linear-gradient(135deg, #1b74b8, #125387);
-  border-radius: 12rpx;
-  padding: 10rpx 24rpx;
+.row:last-child { border-bottom: none; }
+.thead {
+  background: #eef5fb;
+  color: #48627a;
+  font-size: 22rpx;
   font-weight: 800;
-  line-height: 1.6;
+  min-height: 64rpx;
 }
-.save-btn::after {
-  border: none;
+.c-al { width: 22%; font-weight: 700; }
+.c-fort { flex: 1; }
+.c-time { width: 26%; text-align: right; }
+.t-time {
+  color: #125387;
+  font-weight: 800;
+  font-size: 27rpx;
 }
-
-.hint {
-  font-size: 21rpx;
+.empty {
+  text-align: center;
   color: #8a99a8;
-  margin: 4rpx 4rpx 16rpx;
+  font-size: 24rpx;
+  padding: 48rpx 0;
 }
 
-.img-scroll {
-  width: 100%;
-  height: 60vh;
-  background: #ffffff;
+.raw-title {
+  font-size: 23rpx;
+  font-weight: 800;
+  color: #5b7286;
+  margin: 8rpx 4rpx 12rpx;
+}
+.raw {
+  background: #fff;
   border: 2rpx solid #d7e2ec;
-  border-radius: 16rpx;
-  white-space: nowrap;
-  box-shadow: 0 8rpx 24rpx rgba(31, 45, 61, 0.06);
-}
-.img-stage {
-  position: relative;
-}
-.export-canvas {
-  display: block;
+  border-radius: 14rpx;
+  padding: 20rpx;
+  font-size: 22rpx;
+  line-height: 1.8;
+  color: #3d5266;
+  white-space: pre-wrap;
+  word-break: break-all;
+  box-shadow: 0 6rpx 18rpx rgba(31, 45, 61, 0.05);
 }
 
 .foot-note {

@@ -1,28 +1,33 @@
 <view class="page">
   <view class="head">
     <view class="title">堡垒要塞开启时间</view>
-    <view class="sub">网站导出图 · {{status}}</view>
-    <view class="sub dim">数据更新 {{updated}} · 只读展示，编辑请前往原网站</view>
+    <view class="sub">与网站「一键复制」同款 · {{status}}</view>
+    <view class="sub dim">{{sourceText}}数据 · 更新 {{updated}} · 下拉可刷新</view>
   </view>
 
   <view class="toolbar">
-    <view class="zoom-group">
-      <text class="zbtn" bindtap="zoomOut">−</text>
-      <text class="zlabel">{{zoomText}}</text>
-      <text class="zbtn" bindtap="zoomIn">＋</text>
-      <text class="zreset" bindtap="zoomReset">复位</text>
-    </view>
-    <button class="save-btn" bindtap="saveImage">保存图片</button>
+    <button class="copy-btn" bindtap="copyPlan">📋 一键复制</button>
+    <button class="refresh-btn" bindtap="reload" loading="{{loading}}">🔄 刷新</button>
   </view>
 
-  <view class="hint">双指缩放图片可查看细节，或点上方 ＋ 放大</view>
+  <view class="notice" wx:if="{{notice}}">{{notice}}</view>
 
-  <scroll-view class="img-scroll" scroll-x="true" scroll-y="true">
-    <view class="img-stage" style="width:{{baseW * zoom}}px;height:{{baseH * zoom}}px">
-      <canvas type="2d" id="fortCanvas" class="export-canvas"
-              style="width:{{baseW * zoom}}px;height:{{baseH * zoom}}px"></canvas>
+  <view class="card">
+    <view class="row thead">
+      <text class="c-al">联盟</text>
+      <text class="c-fort">堡垒要塞</text>
+      <text class="c-time">开启时间</text>
     </view>
-  </scroll-view>
+    <view class="row" wx:for="{{rows}}" wx:key="index">
+      <text class="c-al">{{item.al}}</text>
+      <text class="c-fort">{{item.fort}}</text>
+      <text class="c-time t-time">{{item.time}}</text>
+    </view>
+    <view class="empty" wx:if="{{!loading && rows.length === 0}}">网站当前没有已填时间的堡垒</view>
+  </view>
 
-  <view class="foot-note">此图为网站「导出图片」的只读版本，与网站展示一致。需自行排时间、改人员请前往网站完整版。</view>
+  <view class="raw-title">复制内容预览（与网站完全一致）</view>
+  <view class="raw">{{copyText}}</view>
+
+  <view class="foot-note">点「一键复制」即可粘贴到群里。数据实时取自网站，若需调整时间或人员请前往网站完整版。</view>
 </view>
