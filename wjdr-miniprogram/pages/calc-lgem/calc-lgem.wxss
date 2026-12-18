@@ -1,4 +1,6 @@
 .field { margin-bottom: 20rpx; }
+.field-row { display: flex; gap: 16rpx; }
+.field.col { flex: 1; min-width: 0; margin-bottom: 20rpx; }
 .label { display: block; font-size: 26rpx; color: #64748b; margin-bottom: 10rpx; }
 .picker { padding: 20rpx 24rpx; border: 2rpx solid #dfe8f0; border-radius: 14rpx; background: #f8fbff; font-size: 28rpx; color: #1f2d3d; }
 .result-grid { display: flex; flex-wrap: wrap; margin: 24rpx -8rpx 0; }
@@ -6,4 +8,12 @@
 .rk { display: block; font-size: 22rpx; color: #64748b; }
 .rv { display: block; margin-top: 8rpx; font-size: 30rpx; font-weight: 700; color: #0b6fa8; }
 .note { margin-top: 20rpx; padding: 16rpx 20rpx; border-radius: 12rpx; background: #eef6ff; font-size: 24rpx; color: #36536b; line-height: 1.6; }
+.delta-card { margin-top: 22rpx; padding: 20rpx; border-radius: 14rpx; background: linear-gradient(135deg,#eef6ff,#e6f0fb); border: 1rpx solid #d8e8f8; }
+.delta-head { font-size: 24rpx; color: #36536b; font-weight: 600; padding-bottom: 16rpx; margin-bottom: 16rpx; border-bottom: 1rpx solid #d8e8f8; }
+.delta-grid { display: flex; }
+.delta { flex: 1; min-width: 0; text-align: center; position: relative; }
+.delta + .delta::before { content: ''; position: absolute; left: 0; top: 6rpx; bottom: 6rpx; width: 1rpx; background: #d8e8f8; }
+.dk { display: block; font-size: 22rpx; color: #64748b; }
+.dv { display: block; margin-top: 10rpx; font-size: 32rpx; font-weight: 700; color: #0b6fa8; }
+.delta-foot { margin-top: 16rpx; padding-top: 14rpx; border-top: 1rpx solid #d8e8f8; font-size: 22rpx; color: #64748b; text-align: center; }
 .warn { margin-top: 12rpx; padding: 16rpx 20rpx; border-radius: 12rpx; background: #fff7e8; font-size: 24rpx; color: #b45309; }

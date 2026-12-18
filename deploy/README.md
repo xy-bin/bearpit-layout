@@ -174,11 +174,14 @@ cd /www/wwwroot/wjdr && bash setup-git-proxy.sh
 ### 5.2 自动切换机制
 
 `deploy/git-proxy.sh` 提供镜像探测库，`deploy.sh` 每次部署时：
-1. 先尝试直连/现有代理 fetch；
-2. 失败则清空旧配置，逐个探测镜像（20s 超时），切换到第一个可用的重试；
-3. 全失败才报错退出。
+1. 先用现有配置 `git fetch --depth=1 origin main`（浅拉取，减少数据量）；
+2. 失败则清空旧配置，逐个镜像做 `ls-remote` 探测，**并真实 fetch 实测**，只有 fetch 成功的镜像才保留；某个镜像探测通过但 fetch 失败时，会自动清掉配置继续试下一个；
+3. git 通道全失败时，自动通过镜像下载 `main.tar.gz` 覆盖工作区（不动 `.git`、`node_modules`、数据库密码文件），并跳过 `git reset`；
+4. 以上全失败才报错退出，并打印 fetch 错误前几行便于排查。
 
-**所以镜像失效不用手动处理**——下次部署会自动换。
+> 旧版只看 `ls-remote` 探测通过就切换，结果 fetch 仍失败且不再试下一个镜像，日志会出现"探测可用 → 所有镜像均不可用"，已修复。
+
+**所以镜像失效不用手动处理**——下次部署会自动实测切换并带回退。
 
 ### 5.3 手动配置 / 撤销
 
@@ -197,12 +200,14 @@ git config --unset-all url."https://gh-proxy.com/https://github.com/".insteadOf
 **2026-12 实测可用镜像**（按推荐顺序，失效的已剔除）：
 
 ```
-https://gh-proxy.com        # 首选，clone/raw/release 全支持
+https://gh-proxy.org        # 官方新域名，首选
+https://gh-proxy.com        # 旧域名，仍可用
+https://gh.llkk.cc
+https://hub.gitmirror.com
 https://tvv.tw
 https://fastgit.cc
 https://github.ednovas.xyz
-https://ghproxy.imciel.com
-https://xsadwsd.kdns.fr
+https://gitclone.com         # URL 形态为 /github.com/...，脚本已兼容
 ```
 
 > `ghproxy.net`、`ghfast.top` 已失效，不要用。镜像站会变动，脚本每次探测实际可用性，不需死记。

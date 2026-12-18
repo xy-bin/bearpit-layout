@@ -3,6 +3,9 @@
  * 支持双指 pinch 缩放 + 按钮缩放 + 保存图片。
  */
 var BASE = 'https://wjdr.xybin.top';
+// 双指缩放手感：死区过滤轻微抖动，阻尼让位移只有一部分转化为缩放（避免太"弹"）
+var PINCH_DEADZONE = 4;   // 最小阻力：两指距离变化小于 4px 不响应
+var PINCH_DAMPING = 0.6;  // 阻尼系数：越小越沉稳，0.6 表示位移的 60% 生效
 var CORE = require('../../utils/bear-core.js');
 var DATA = require('../../utils/bear-data.js');
 var RENDER = require('../../utils/bear-render.js');
@@ -86,7 +89,8 @@ Page({
       members: members,
       mines: mines,
       flags: flags,
-      showCoords: payload.showCoords === true,
+      // 名字下方坐标始终显示（线上开关为 false 时也强制开启，与离线快照保持一致）
+      showCoords: true,
       watermark: payload.watermark || ''
     };
     this.upd = formatTime(updatedAt) || (payload.ts ? formatTime(payload.ts) : '');
@@ -174,8 +178,10 @@ Page({
       var baseH = baseW * (g.H / g.W);
       // 容器高度：图片实际高度，但不超过屏高 70%（放大后靠 scroll-view 滚动查看）
       self.maxScrollH = (sys.windowHeight || 667) * 0.7;
-      // 重置缩放（重新载入数据时回到 100%）
+      // 重置缩放（重新载入数据时回到 100%），并清空手势状态
       self.zoom = 1;
+      self.pinchRef = 0;
+      self.pinchAnchor = 0;
       self.setData({
         ready: true, zoom: 1, zoomText: '100%',
         baseW: baseW, baseH: baseH,
@@ -198,26 +204,33 @@ Page({
   zoomOut: function () { this.setZoom(this.zoom - 0.25); },
   zoomReset: function () { this.setZoom(1); },
 
-  /* 双指 pinch：两指距离变化 -> 缩放倍率变化 */
+  /* 双指 pinch：死区阻力 + 阻尼，避免轻微抖动就大幅缩放 */
   onTouchStart: function (e) {
     if (e.touches.length === 2) {
-      this.pinchStart = this.touchDist(e.touches);
-      this.pinchZoom = this.data.zoom;
+      var d = this.touchDist(e.touches);
+      // ref 固定：像素位移换算成比例；anchor 跟随：用于消耗死区，避免回缩时跳变
+      this.pinchRef = d;
+      this.pinchAnchor = d;
     }
   },
 
   onTouchMove: function (e) {
-    if (e.touches.length === 2 && this.pinchStart) {
+    if (e.touches.length === 2 && this.pinchRef) {
       var dist = this.touchDist(e.touches);
-      if (this.pinchStart > 0) {
-        this.setZoom(this.pinchZoom * (dist / this.pinchStart));
-      }
+      var delta = dist - this.pinchAnchor;
+      // 最小阻力：位移不足阈值不响应，过滤手指轻微抖动
+      if (Math.abs(delta) < PINCH_DEADZONE) return;
+      // 扣掉死区后推进锚点，剩余位移按阻尼系数转化为缩放
+      var step = delta - (delta > 0 ? PINCH_DEADZONE : -PINCH_DEADZONE);
+      this.pinchAnchor += step;
+      this.setZoom(this.zoom * (1 + (step * PINCH_DAMPING) / this.pinchRef));
     }
   },
 
   onTouchEnd: function (e) {
     if (e.touches.length < 2) {
-      this.pinchStart = 0;
+      this.pinchRef = 0;
+      this.pinchAnchor = 0;
     }
   },
 

@@ -20,7 +20,11 @@ else
   git fetch origin main || { echo "部署失败：git fetch 不可用"; exit 1; }
 fi
 
-git reset --hard origin/main
+if [ "${WJDR_TARBALL_MODE:-0}" = "1" ]; then
+  echo "源码包模式：工作区已直接覆盖，跳过 git reset"
+else
+  git reset --hard origin/main
+fi
 
 # 后端依赖 mysql2：仅当 node_modules 不存在时安装（避免每次拉取都装）
 if [ ! -d "$SITE_DIR/deploy/node_modules/mysql2" ]; then

@@ -61,6 +61,9 @@ function lgem() {
     return {
       manual: a * pieces, blueprint: b * pieces, codex: c * pieces,
       attrDelta: from && to ? (to.attr - from.attr) * 100 : 0,
+      scoreFrom: from ? from.score : 0,
+      scoreTo: to ? to.score : 0,
+      scoreDelta: from && to ? to.score - from.score : 0,
       from: from, to: to, pieces: pieces, higher: gt > gf
     };
   }
