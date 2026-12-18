@@ -1,7 +1,6 @@
 Page({
   data: {
     title: '永誓盟 · 工具站',
-    subtitle: '原生小程序版，常用工具本机可用。',
     nativeCards: [
       { id: 'players', icon: '🔍', title: '玩家查询', desc: '按 ID、昵称、旧昵称或备注检索 491 位玩家', path: '/pages/players/players' },
       { id: 'kingdom-finder', icon: '🌐', title: '区服信息查询', desc: '输入区服号，查英雄换代、火晶与战争学院开放时间', path: '/pages/kingdom-finder/kingdom-finder' },

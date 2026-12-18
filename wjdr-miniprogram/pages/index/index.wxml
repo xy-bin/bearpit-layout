@@ -2,7 +2,6 @@
   <view class="hero">
     <text class="hero-eyebrow">YONGSHI · NATIVE MINI PROGRAM</text>
     <text class="hero-title">{{title}}</text>
-    <text class="hero-subtitle">{{subtitle}}</text>
   </view>
 
   <text class="section-title">功能</text>
