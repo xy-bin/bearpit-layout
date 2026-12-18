@@ -43,6 +43,7 @@ deploy/.pm2-code-hash
 
 # 自动化编译临时依赖/WorkBuddy 应用卡/验证截图
 .tmp-auto/
+tools/auto-compile/shots/
 *.genie
 chain-verify.png
 fort-verify.png
