@@ -100,25 +100,6 @@
   padding: 48rpx 0;
 }
 
-.raw-title {
-  font-size: 23rpx;
-  font-weight: 800;
-  color: #5b7286;
-  margin: 8rpx 4rpx 12rpx;
-}
-.raw {
-  background: #fff;
-  border: 2rpx solid #d7e2ec;
-  border-radius: 14rpx;
-  padding: 20rpx;
-  font-size: 22rpx;
-  line-height: 1.8;
-  color: #3d5266;
-  white-space: pre-wrap;
-  word-break: break-all;
-  box-shadow: 0 6rpx 18rpx rgba(31, 45, 61, 0.05);
-}
-
 .foot-note {
   font-size: 20rpx;
   color: #8a99a8;

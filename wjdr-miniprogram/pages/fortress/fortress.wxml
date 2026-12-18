@@ -26,8 +26,5 @@
     <view class="empty" wx:if="{{!loading && rows.length === 0}}">网站当前没有已填时间的堡垒</view>
   </view>
 
-  <view class="raw-title">复制内容预览（与网站完全一致）</view>
-  <view class="raw">{{copyText}}</view>
-
   <view class="foot-note">点「一键复制」即可粘贴到群里。数据实时取自网站，若需调整时间或人员请前往网站完整版。</view>
 </view>
