@@ -30,7 +30,7 @@
 | API 服务 | Node.js ≥ 20 + PM2 | 进程名 `wjdr`，监听 `127.0.0.1:8787` |
 | 数据库 | MySQL | 库 `wjdr`，账号 `wjdr`，数据存 `kv` 表 |
 | HTTPS | TrustAsia 证书 | 宝塔申请，强制 HTTPS |
-| 自动部署 | GitHub Actions | push → SSH → `deploy.sh` → git 代理拉取 → pm2 重启 |
+| 自动部署 | 宝塔 WebHook（主）/ GitHub Actions（备用） | push → WebHook/SSH → `deploy.sh` → git 代理拉取 → pm2 重启 |
 | 代码仓库 | `xy-bin/bearpit-layout` | main 分支 |
 
 **关键事实（不要改错）：**
@@ -125,34 +125,42 @@ node import-kv.js
 
 ---
 
-## 四、git push 自动部署
+## 四、git push 自动部署（当前使用宝塔 WebHook）
 
-原理：本机 push → GitHub Actions → SSH 到服务器 → `deploy.sh`（自动探测站点目录 → git 代理拉取 → pm2 重启）。
+当前实际链路：本机 `git push` → GitHub Webhook POST → 宝塔 WebHook 服务（如 `http://服务器IP:24713/hook`）→ 服务器执行 `deploy.sh` → git 代理拉取 → pm2 按需重启。
 
-### 4.1 服务器生成部署密钥
+### 4.1 宝塔配置
+
+宝塔面板 → WebHook（或计划任务里的 Hook）→ 添加：
+
+- 名称：`wjdr-deploy`
+- 脚本内容：
 
 ```bash
-ssh-keygen -t ed25519 -C "wjdr-deploy" -f ~/.ssh/wjdr_deploy -N ""
-cat ~/.ssh/wjdr_deploy.pub      # 复制公钥
+cd /www/wwwroot/wjdr && bash deploy/deploy.sh
 ```
+
+添加后复制宝塔生成的 Hook URL（形如 `http://47.95.178.191:24713/hook`）。
 
 ### 4.2 GitHub 配置
 
-1. 仓库 → Settings → Deploy keys → Add deploy key：粘贴公钥，**勾选 Allow write access**。
-2. 仓库 → Settings → Secrets and variables → Actions → New repository secret，添加 4 个：
+仓库 → Settings → Webhooks → Add webhook：
 
-| Secret | 值 |
-| --- | --- |
-| `SERVER_HOST` | 服务器公网 IP |
-| `SERVER_USER` | `root`（或实际 SSH 用户） |
-| `SERVER_SSH_KEY` | 上面生成的完整私钥（含 BEGIN/END 行） |
-| `SERVER_PORT` | `22`（若改过 SSH 端口填实际值） |
+- Payload URL：粘贴宝塔 Hook URL
+- Content type：`application/json`
+- Secret：留空（宝塔 WebHook 不校验签名）
+- Which events：`Just the push event`
+- SSL verification：HTTP 地址保持默认 `Enable` 即可
 
-### 4.3 测试
+> Webhooks 页面的绿色勾和「Last delivery was successful」只表示 GitHub 的 POST **成功送达**，**不代表服务器脚本执行成功**。是否真的部署成功，要看宝塔 WebHook 的「执行日志」。
 
-本机随便改点东西 push，到 GitHub 仓库 Actions 页看是否绿色成功。成功后服务器自动更新。
+### 4.3 GitHub Actions（可选）
 
-> `deploy.yml` 会依次探测 `/www/wwwroot/wjdr` 和 `/var/www/wjdr`，找到含 `.git` 的目录执行 `deploy.sh`，不必担心路径写死。
+`.github/workflows/deploy.yml` 保留作备用 SSH 部署通道。未配置 `SERVER_HOST / SERVER_USER / SERVER_SSH_KEY` 三个 Secrets 时会自动**跳过**（显示 warning，不再红叉）；配齐后会照常 SSH 执行 `deploy.sh`。当前以宝塔 WebHook 为准，不需要配这些 Secrets。
+
+### 4.4 测试
+
+本机 push 后，看宝塔 WebHook 执行日志，正常应出现 `实测 fetch ... 成功` 或 `源码包更新成功`，最后 `部署完成`。
 
 ---
 
@@ -355,7 +363,7 @@ bash deploy/pm2-ensure.sh --status  # 只看状态，不改任何东西
 | 日历数据不更新 | 服务端缓存 6 小时；上游 wjgl.store 不可用时回退旧数据。手动清缓存：`mysql -h127.0.0.1 -uwjdr -p wjdr -e "DELETE FROM kv WHERE k LIKE 'cal:%';"` |
 | SSL/TLS 证书问题 | 微信客户端证书链严格，用国内 CA（TrustAsia）。验证：`curl -s -o /dev/null -w "%{ssl_verify_result} %{http_code}" https://wjdr.xybin.top/` 应 `0 200` |
 | 小程序 request 报错 | 合法域名须配 `https://wjdr.xybin.top`（已保存并提交）；GET 不能带 content-type + 手写 query（会触发 `request:fail path not allowed`）；POST 参数 act 走 query+body 双传兼容新旧服务器 |
-| 自动部署没生效 | 看 GitHub Actions 日志；服务器 `pm2 logs`；`git config --get-regexp insteadof` 看代理是否还在 |
+| 自动部署没生效 | 看宝塔 WebHook 执行日志（GitHub Webhook 页面只代表送达）；服务器 `pm2 logs`；`git config --get-regexp insteadof` 看代理是否还在 |
 | 后端代码改了但没生效 | 执行 `bash deploy/pm2-ensure.sh`，或确认宝塔「PM2自动重启」定时任务在跑；`pm2 logs wjdr` 看是否报错 |
 | 宝塔面板改配置后 OCR 又 404 | 6.2 的 `runtime` 屏蔽规则被加回，重跑 sed 或做永久改名方案 |
 
