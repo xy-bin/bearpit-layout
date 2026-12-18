@@ -10,7 +10,7 @@ Page({
       { k: 'timeline', n: '时间轴' }, { k: 'week', n: '周视图' }, { k: 'month', n: '月视图' }
     ],
     schedules: [],
-    timeline: { days: 0, groups: [] }, laneH: 60,
+    timeline: { days: 0, groups: [] }, laneH: 60, scrollIntoView: '',
     week: [], grid: [],
     detail: null, detailVisible: false
   },
@@ -25,7 +25,8 @@ Page({
   reload: function () {
     var self = this;
     var range = C.rangeOf(this.data.view, this.data.date, this.data.month);
-    this.setData({ loading: true, rangeFrom: range.from, rangeTo: range.to });
+    // 先清空滚动定位，数据回来后再设为今天，确保每次 reload 都能重新滚到当天
+    this.setData({ loading: true, rangeFrom: range.from, rangeTo: range.to, scrollIntoView: '' });
     wx.request({
       url: API + '?from=' + range.from + '&to=' + range.to,
       method: 'GET',
@@ -53,7 +54,13 @@ Page({
       ? this.data.month.replace('-', '年') + '月'
       : range.from + ' 至 ' + range.to;
     var patch = { schedules: schedules, source: source, loading: false, rangeLabel: label };
-    if (view === 'timeline') patch.timeline = C.timelineGroups(schedules, range.from, range.to);
+    if (view === 'timeline') {
+      patch.timeline = C.timelineGroups(schedules, range.from, range.to);
+      // 滚动定位到当天：当天在当前段内就滚到它，否则滚到段首（当天列在最前）
+      var target = this.data.today;
+      if (target < range.from || target > range.to) target = range.from;
+      patch.scrollIntoView = 'tl-' + target;
+    }
     else if (view === 'week') patch.week = C.weekDays(schedules, range.from);
     else {
       var mm = C.monthMap(schedules, this.data.month);

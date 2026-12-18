@@ -142,7 +142,7 @@ function timelineGroups(schedules, from, to) {
   for (var i = 0; i < days; i++) {
     var date = addDays(from, i);
     var pd = parseDate(date);
-    ticks.push({ num: date.slice(8), week: WEEK_CN[pd.getUTCDay()], isToday: date === today, isWeekStart: pd.getUTCDay() === 1 });
+    ticks.push({ id: 'tl-' + date, num: date.slice(8), week: WEEK_CN[pd.getUTCDay()], isToday: date === today, isWeekStart: pd.getUTCDay() === 1 });
   }
   return { days: days, groups: groups, ticks: ticks, dayWidth: DAY_W, laneHeight: LANE_H, totalWidth: days * DAY_W };
 }

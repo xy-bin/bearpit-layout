@@ -28,11 +28,11 @@
         <view wx:for="{{timeline.groups}}" wx:for-item="g" wx:key="name" class="tl-cat" style="border-left:6rpx solid {{g.color}};height:{{g.lanes.length * laneH}}rpx">{{g.name}}</view>
       </view>
       <!-- 可横向滑动的时间轴 -->
-      <scroll-view class="tl-scroll" scroll-x="true" enhanced="true" show-scrollbar="false">
+      <scroll-view class="tl-scroll" scroll-x="true" enhanced="true" show-scrollbar="false" scroll-into-view="{{scrollIntoView}}">
         <view class="tl-inner" style="width:{{timeline.totalWidth}}rpx">
           <!-- 日期刻度 -->
           <view class="tl-scale">
-            <view wx:for="{{timeline.ticks}}" wx:for-item="t" wx:key="num" class="tick {{t.isToday ? 'today' : ''}}">
+            <view wx:for="{{timeline.ticks}}" wx:for-item="t" wx:key="id" id="{{t.id}}" class="tick {{t.isToday ? 'today' : ''}}">
               <text class="tick-num">{{t.num}}</text>
               <text class="tick-week">{{t.week}}</text>
             </view>
