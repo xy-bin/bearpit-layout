@@ -2,7 +2,7 @@
   <view class="head">
     <view class="title">联盟熊坑布局规划</view>
     <view class="sub">网站导出图 · {{status}}</view>
-    <view class="sub dim">数据更新 {{updated}} · 只读展示，落位编辑请前往原网站</view>
+    <view class="sub dim">数据更新 {{updated}} · {{sourceText}} · 只读展示，落位编辑请前往原网站</view>
   </view>
 
   <view class="toolbar">
@@ -15,14 +15,15 @@
     <button class="save-btn" bindtap="saveImage">保存图片</button>
   </view>
 
-  <view class="hint">双指缩放图片可查看细节，或点上方 ＋ 放大</view>
+  <view class="hint">双指捏合缩放图片，或点上方 ＋ 放大，放大后可拖动查看</view>
 
-  <scroll-view class="img-scroll" scroll-x="true" scroll-y="true">
+  <scroll-view class="img-scroll" style="height:{{scrollH}}px" scroll-x="true" scroll-y="true"
+               bindtouchstart="onTouchStart" bindtouchmove="onTouchMove" bindtouchend="onTouchEnd">
     <view class="img-stage" style="width:{{baseW * zoom}}px;height:{{baseH * zoom}}px">
       <canvas type="2d" id="exportCanvas" class="export-canvas"
               style="width:{{baseW * zoom}}px;height:{{baseH * zoom}}px"></canvas>
     </view>
   </scroll-view>
 
-  <view class="foot-note">此图为内置最新布局的只读导出图，与网站「导出图片」一致。需自行排位请前往网站完整版。</view>
+  <view class="foot-note">此图与网站「导出图片」一致，数据实时取自网站。需自行排位请前往网站完整版。</view>
 </view>

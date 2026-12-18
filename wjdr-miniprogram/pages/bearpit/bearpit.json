@@ -1,3 +1,4 @@
 {
-  "navigationBarTitleText": "熊坑落位"
+  "navigationBarTitleText": "熊坑落位",
+  "enablePullDownRefresh": true
 }
