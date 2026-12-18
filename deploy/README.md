@@ -305,6 +305,40 @@ node -e "console.log(require('crypto').createHash('sha256').update('wbs1:你的�
 
 改了各工具 `default-data.js` 并 push 后，用户需在网页端点「更新最新数据」（界面改数据则自动同步）。
 
+### 7.4 PM2 按需自动重启（后端代码变更自动生效）
+
+`deploy/pm2-ensure.sh` 会计算后端代码指纹（`deploy/*.js`、`package*.json`、`mysql-pass.txt` 的摘要），与上次快照对比后决定动作：
+
+- **后端代码变了** → 自动 `pm2 restart wjdr`
+- **进程没在跑**（崩溃/误停）→ 自动 `pm2 start`
+- **代码没变且进程在线** → 不重启，避免打断正在进行的 API 请求
+
+`deploy.sh` 每次拉取完代码都会调用它；重启后有健康自检，失败会提示查看日志。指纹快照存在 `deploy/.pm2-code-hash`（不入 git），脚本带并发锁，定时任务与部署同时触发不会重复重启。
+
+**宝塔定时兜底（强烈建议配置）**：服务器连不上 GitHub 时 GitHub Actions 不会触发，此时靠定时任务检测本地代码变化：
+
+- 宝塔面板 → 计划任务 → 添加任务
+- 任务类型：`Shell 脚本`
+- 名称：`PM2自动重启`
+- 执行周期：每 5 分钟
+- 脚本内容：
+
+```bash
+bash /www/wwwroot/wjdr/deploy/pm2-ensure.sh
+```
+
+这样无论是 git push 自动部署、手动上传改了 `server.js`，还是进程意外退出，都会在 5 分钟内自动恢复。
+
+手动命令：
+
+```bash
+cd /www/wwwroot/wjdr
+bash deploy/pm2-ensure.sh           # 按需重启
+bash deploy/pm2-ensure.sh --force   # 强制重启一次
+bash deploy/pm2-ensure.sh --status  # 只看状态，不改任何东西
+```
+
+
 ---
 
 ## 八、常见问题排查
@@ -317,6 +351,7 @@ node -e "console.log(require('crypto').createHash('sha256').update('wbs1:你的�
 | SSL/TLS 证书问题 | 微信客户端证书链严格，用国内 CA（TrustAsia）。验证：`curl -s -o /dev/null -w "%{ssl_verify_result} %{http_code}" https://wjdr.xybin.top/` 应 `0 200` |
 | 小程序 request 报错 | 合法域名须配 `https://wjdr.xybin.top`（已保存并提交）；GET 不能带 content-type + 手写 query（会触发 `request:fail path not allowed`）；POST 参数 act 走 query+body 双传兼容新旧服务器 |
 | 自动部署没生效 | 看 GitHub Actions 日志；服务器 `pm2 logs`；`git config --get-regexp insteadof` 看代理是否还在 |
+| 后端代码改了但没生效 | 执行 `bash deploy/pm2-ensure.sh`，或确认宝塔「PM2自动重启」定时任务在跑；`pm2 logs wjdr` 看是否报错 |
 | 宝塔面板改配置后 OCR 又 404 | 6.2 的 `runtime` 屏蔽规则被加回，重跑 sed 或做永久改名方案 |
 
 ---
@@ -334,6 +369,7 @@ node -e "console.log(require('crypto').createHash('sha256').update('wbs1:你的�
 | `deploy/export-kv.js` | 本机导出 Cloudflare KV |
 | `deploy/deploy.sh` | 自动部署脚本（自动探测目录 + git 代理 + pm2 重启） |
 | `deploy/git-proxy.sh` | Git 镜像代理探测库（自动切换核心） |
+| `deploy/pm2-ensure.sh` | PM2 按需自动重启（代码指纹 + 进程自检，支持宝塔定时兜底） |
 | `deploy/mysql-pass.txt` | 数据库密码（服务器本地，不入 git） |
 | `deploy/nginx.conf.example` | Nginx 配置示例 |
 | `deploy/wjdr.service` | systemd 服务文件（PM2 方案不用，留作备选） |
@@ -350,8 +386,13 @@ cd /www/wwwroot/wjdr && bash deploy/deploy.sh
 # 看 API 日志
 pm2 logs wjdr
 
-# 重启 API
+# 重启 API（无条件）
 pm2 restart wjdr
+
+# 按需自动重启（代码变更/进程离线才重启，推荐挂宝塔定时任务）
+bash deploy/pm2-ensure.sh
+bash deploy/pm2-ensure.sh --force
+bash deploy/pm2-ensure.sh --status
 
 # 配 / 查 Git 代理
 bash setup-git-proxy.sh
@@ -369,4 +410,4 @@ curl -s -o /dev/null -w "%{http_code} %{size_download}\n" https://wjdr.xybin.top
 
 ---
 
-*文档版本：2026-12-17 · 基于宝塔面板 + MySQL 生产环境实测整理*
+*文档版本：2026-12-18 · 基于宝塔面板 + MySQL 生产环境实测整理*
