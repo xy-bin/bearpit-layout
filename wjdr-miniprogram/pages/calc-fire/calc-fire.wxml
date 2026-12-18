@@ -2,7 +2,7 @@
   <view class="hero">
     <text class="hero-eyebrow">数值计算器</text>
     <text class="hero-title">🔥 火10建筑计算器</text>
-    <text class="hero-subtitle">设好熔炉目标，自动带出必须同升的前置建筑，火晶一次算全</text>
+    <text class="hero-subtitle">1级～火晶10，全建筑资源/火晶/时间一次算全</text>
   </view>
 
   <view class="toggle-card" bindtap="onTogglePrereq">
@@ -18,7 +18,7 @@
     <view wx:for="{{presets}}" wx:key="t" class="preset" data-idx="{{index}}" bindtap="applyPreset">{{item.t}}</view>
   </view>
 
-  <text class="section-title">各建筑等级</text>
+  <text class="section-title">各建筑等级（当前 → 目标）</text>
   <view class="panel">
     <view wx:for="{{cards}}" wx:key="key" class="bcard">
       <view class="bname">
@@ -46,12 +46,12 @@
   <block wx:if="{{autoPrereq}}">
     <text class="section-title">熔炉 {{furnaceTargetLabel}} 的前置门槛</text>
     <view class="panel">
-      <view class="prereq-summary">熔炉要升到 {{furnaceTargetLabel}}，必须依次满足下列门槛，前置建筑等级已自动计入上方总量：</view>
+      <view class="prereq-summary">熔炉要升到 {{furnaceTargetLabel}}，必须依次满足下列门槛，前置建筑等级已自动计入：</view>
       <view wx:for="{{gateNotes}}" wx:key="label" class="gate-row">
         <text class="gate-label">{{item.label}}</text>
         <text class="gate-need">{{item.need}}</text>
       </view>
-      <view wx:if="{{gateNotes.length === 0}}" class="prereq-empty">熔炉在 30～火一 阶段无火晶前置要求</view>
+      <view wx:if="{{gateNotes.length === 0}}" class="prereq-empty">熔炉在 30级～火晶1 阶段无火晶前置要求</view>
       <view wx:if="{{prereqNotes.length > 0}}" class="prereq-final">
         需同步升：
         <text wx:for="{{prereqNotes}}" wx:key="name" class="final-item">{{item.name}}{{item.level}} </text>
@@ -59,46 +59,71 @@
     </view>
   </block>
 
-  <text class="section-title">精炼策略</text>
+  <text class="section-title">建造加成设置</text>
   <view class="panel">
-    <picker mode="selector" range="{{strategies}}" range-key="label" value="{{strategyIdx}}" bindchange="onStrategy">
-      <view class="picker">{{strategies[strategyIdx].label}} ▾</view>
-    </picker>
-    <view class="strat-note">每周 {{strategies[strategyIdx].times}} 次 · 期望 {{result.weeklyYield}} 精炼 · 消耗 {{result.weeklyCost}} 火晶</view>
+    <view class="brow">
+      <view class="bfield">
+        <text class="label">建造速度%（科技/工程站等）</text>
+        <input class="picker" type="number" value="{{speed}}" data-f="speed" bindinput="onNum" />
+      </view>
+      <view class="bfield">
+        <text class="label">宠物%（鬣狗）</text>
+        <input class="picker" type="number" value="{{pet}}" data-f="pet" bindinput="onNum" />
+      </view>
+    </view>
+    <view class="brow" style="margin-top:16rpx">
+      <view class="bfield">
+        <text class="label">派遣%（津曼等）</text>
+        <input class="picker" type="number" value="{{dispatch}}" data-f="dispatch" bindinput="onNum" />
+      </view>
+      <view class="bfield">
+        <text class="label">官职加成</text>
+        <view class="mini-switch {{official ? 'on' : ''}}" data-f="official" bindtap="onToggle">{{official ? '+10% 已开' : '未激活'}}</view>
+      </view>
+    </view>
+    <view class="brow" style="margin-top:16rpx">
+      <view class="bfield">
+        <text class="label">律令·加速建造</text>
+        <view class="mini-switch {{decree ? 'on' : ''}}" data-f="decree" bindtap="onToggle">{{decree ? '-20% 已开' : '未激活'}}</view>
+      </view>
+      <view class="bfield"></view>
+    </view>
+    <view class="strat-note">实际时间 = 基础时间 ÷ (1 + 建造速度%) × 律令0.8</view>
   </view>
 
-  <text class="section-title">计算结果</text>
+  <text class="section-title">资源消耗合计（全部建筑）</text>
   <view class="panel">
     <view class="result-grid">
-      <view class="result"><text class="rk">火晶总量</text><text class="rv">{{result.totalCrystal}}</text></view>
-      <view class="result"><text class="rk">精炼总量</text><text class="rv">{{result.totalRefine}}</text></view>
-      <view class="result"><text class="rk">所需周数</text><text class="rv">{{result.weeks}}</text></view>
-      <view class="result"><text class="rk">火晶成本</text><text class="rv">{{result.refineCost}}</text></view>
+      <view class="result"><text class="rk">生肉</text><text class="rv">{{result.meat}}</text></view>
+      <view class="result"><text class="rk">木材</text><text class="rv">{{result.wood}}</text></view>
+      <view class="result"><text class="rk">煤矿</text><text class="rv">{{result.coal}}</text></view>
+      <view class="result"><text class="rk">铁矿</text><text class="rv">{{result.iron}}</text></view>
+      <view class="result"><text class="rk">火晶</text><text class="rv">{{result.crystal}}</text></view>
+      <view class="result"><text class="rk">精炼火晶</text><text class="rv">{{result.refine}}</text></view>
+    </view>
+    <view class="time-block">
+      <view class="time-row"><text class="tk">基础时间</text><text class="tv">{{result.secBase}}</text></view>
+      <view class="time-row"><text class="tk">加成后时间</text><text class="tv hl">{{result.sec}}</text></view>
+      <view class="time-note">{{result.bonusLine}}</view>
     </view>
   </view>
 
-  <text class="section-title">大熔炉资源消耗 · {{result.resRange}}</text>
-  <view class="panel">
-    <view class="res-note-src">来源：《大熔炉火晶1~5升级需求表》</view>
-    <view class="result-grid">
-      <view class="result"><text class="rk">生肉</text><text class="rv">{{result.resMeat}}</text></view>
-      <view class="result"><text class="rk">木材</text><text class="rv">{{result.resWood}}</text></view>
-      <view class="result"><text class="rk">煤矿</text><text class="rv">{{result.resCoal}}</text></view>
-      <view class="result"><text class="rk">铁矿</text><text class="rv">{{result.resIron}}</text></view>
-      <view class="result"><text class="rk">升级时间</text><text class="rv">{{result.resDays}}</text></view>
-    </view>
-    <view wx:if="{{result.resNote}}" class="res-unknown">{{result.resNote}}</view>
-  </view>
-
-  <text class="section-title">建筑明细</text>
+  <text class="section-title">各建筑明细</text>
   <view class="panel">
     <view wx:for="{{result.rows}}" wx:key="name" class="drow">
-      <view class="dleft">
-        <text class="dname">{{item.name}}</text>
-        <text wx:if="{{item.prereq}}" class="tag-auto">前置</text>
+      <view class="dhead">
+        <view class="dleft">
+          <text class="dname">{{item.name}}</text>
+          <text wx:if="{{item.prereq}}" class="tag-auto">前置</text>
+        </view>
+        <text class="dlv">{{item.current}}→{{item.target}}</text>
       </view>
-      <text class="dlv">{{item.current}}→{{item.target}}</text>
-      <text class="dval">火晶 {{item.crystal}} · 精炼 {{item.refine}}</text>
+      <view class="dmeta">
+        生肉 {{item.meat}} · 木 {{item.wood}} · 煤 {{item.coal}} · 铁 {{item.iron}}
+      </view>
+      <view class="dmeta">
+        火晶 {{item.crystal}}<text wx:if="{{item.refine !== '0'}}"> · 精炼 {{item.refine}}</text> · 时间 {{item.sec}}
+      </view>
     </view>
   </view>
 </view>

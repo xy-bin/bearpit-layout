@@ -194,6 +194,75 @@ function fire() {
   };
 }
 
+/* ---------- 建筑完整升级（1-30级 + 火晶1~火晶10，全建筑资源/时间） ---------- */
+var BUILD_DATA = require('./build-data.js');
+function build() {
+  var D = BUILD_DATA;
+  var KEYS = Object.keys(D.names);
+  function levelText(v) {
+    v = Number(v) || 1;
+    return v <= 30 ? (v + '级') : ('火晶' + (v - 30));
+  }
+  /** 单建筑从 from 升到 to 的消耗 [生肉,木材,煤矿,铁矿,火晶,精炼,秒]，资源单位=万 */
+  function calcOne(key, from, to) {
+    var out = [0, 0, 0, 0, 0, 0, 0];
+    var c = D.costs[key];
+    if (!c) return out;
+    from = Number(from) || 1; to = Number(to) || from;
+    if (to < from) to = from;
+    // 普通段：from+1 .. min(to,30)
+    if (from < 30) {
+      for (var L = from + 1; L <= 30 && L <= to; L++) {
+        var r = c.normal[L - 1] || [0, 0, 0, 0, 0];
+        for (var i = 0; i < 4; i++) out[i] += r[i] || 0;
+        out[6] += r[4] || 0;
+      }
+    }
+    // 火晶段：N = from-29 .. to-30（from=30 时从火晶1起）
+    if (to > 30) {
+      var startN = Math.max(from - 29, 1);
+      for (var N = startN; N <= to - 30; N++) {
+        var fr = c.fire[N - 1] || [0, 0, 0, 0, 0, 0, 0];
+        for (var j = 0; j < 6; j++) out[j] += fr[j] || 0;
+        out[6] += fr[6] || 0;
+      }
+    }
+    return out;
+  }
+  /** 全建筑合计；bonus={speed,pet,dispatch,official,decree} */
+  function calcAll(states, bonus) {
+    bonus = bonus || {};
+    var speed = (Number(bonus.speed) || 0) + (Number(bonus.pet) || 0) +
+      (Number(bonus.dispatch) || 0) + (bonus.official ? 10 : 0);
+    var decree = !!bonus.decree;
+    var div = 1 + speed / 100;
+    var totals = [0, 0, 0, 0, 0, 0, 0], rows = [];
+    KEYS.forEach(function (key) {
+      var st = states[key] || { current: 30, target: 30 };
+      var v = calcOne(key, st.current, st.target);
+      for (var i = 0; i < 7; i++) totals[i] += v[i];
+      rows.push({
+        key: key, name: D.names[key],
+        current: levelText(st.current), target: levelText(st.target),
+        meat: v[0], wood: v[1], coal: v[2], iron: v[3],
+        crystal: v[4], refine: v[5],
+        secBase: v[6], sec: v[6] / div * (decree ? 0.8 : 1)
+      });
+    });
+    return {
+      rows: rows,
+      meat: totals[0], wood: totals[1], coal: totals[2], iron: totals[3],
+      crystal: totals[4], refine: totals[5],
+      secBase: totals[6], sec: totals[6] / div * (decree ? 0.8 : 1),
+      speed: speed, decree: decree
+    };
+  }
+  return {
+    data: D, keys: KEYS, levels: D.levels, gates: D.gates,
+    levelText: levelText, calcOne: calcOne, calcAll: calcAll
+  };
+}
+
 /* ---------- T11 科技 ---------- */
 function t11() {
   var rowsByName = {};
@@ -301,5 +370,5 @@ function expert() {
 
 module.exports = {
   fmtInt: fmtInt, fmtSmart: fmtSmart, fmtPct: fmtPct,
-  lgem: lgem, fire: fire, t11: t11, expert: expert
+  lgem: lgem, fire: fire, build: build, t11: t11, expert: expert
 };

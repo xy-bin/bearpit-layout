@@ -658,7 +658,7 @@
   <main class="app">
     <section class="hero">
       <h1>火晶建筑计算器</h1>
-      <p class="subtitle">设好熔炉目标，自动带出升火必须同步的前置建筑（使馆 + 轮换兵营），火晶一次算全；精炼周数按所选策略的<strong>数学期望产出</strong>估算，消耗按<strong>每日首次 50% 优惠</strong>后的火晶计。</p>
+      <p class="subtitle">1级～火晶10 全建筑资源/火晶/时间一次算全；熔炉升火自动带出前置建筑，支持建造加速/宠物/律令等加成；精炼周数按所选策略的<strong>数学期望产出</strong>估算。</p>
     </section>
 
     <section class="panel">
@@ -678,16 +678,27 @@
         <button class="btn" id="preset3to5">火三-火五</button>
         <button class="btn" id="preset5to8">火五-火八</button>
         <button class="btn" id="preset8to10">火八-火十</button>
-        <button class="btn" id="preset5to10">火五-火十</button>
+        <button class="btn" id="preset30to10">30-火十</button>
       </div>
       <div id="cards" class="grid" style="margin-top: 12px;"></div>
       <div id="prereqPanel" style="margin-top: 14px;">
-        <div style="font-size:15px;font-weight:700;margin-bottom:8px;color:var(--acc1)">熔炉 <span id="furnaceTargetLabel">火八</span> 的前置门槛</div>
+        <div style="font-size:15px;font-weight:700;margin-bottom:8px;color:var(--acc1)">熔炉 <span id="furnaceTargetLabel">火晶5</span> 的前置门槛</div>
         <p class="note" id="prereqSummary" style="margin-bottom:10px"></p>
         <div class="gate-list" id="gateList"></div>
         <div class="prereq-final" id="prereqFinal"></div>
       </div>
-      <div class="stats" style="margin-top: 12px;">
+
+      <div style="font-size:15px;font-weight:700;margin:18px 0 10px;color:var(--acc2)">建造加成设置</div>
+      <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(180px,1fr))">
+        <div class="field"><label>建造速度%（科技/工程站等）</label><input type="number" id="bonusSpeed" value="0" min="0" step="1" /></div>
+        <div class="field"><label>宠物%（鬣狗）</label><input type="number" id="bonusPet" value="0" min="0" step="1" /></div>
+        <div class="field"><label>派遣%（津曼等）</label><input type="number" id="bonusDispatch" value="0" min="0" step="1" /></div>
+        <div class="field"><label>官职加成</label><button class="btn" id="bonusOfficial" style="width:100%">未激活</button></div>
+        <div class="field"><label>律令·加速建造（-20%）</label><button class="btn" id="bonusDecree" style="width:100%">未激活</button></div>
+      </div>
+      <p class="note" style="margin-top:8px">实际时间 = 基础时间 ÷ (1 + 建造速度%) × 律令0.8</p>
+
+      <div class="stats" style="margin-top: 16px;">
         <div class="stat"><div class="label">总火晶</div><div id="totalCrystal" class="value v1">0</div></div>
         <div class="stat"><div class="label">总精炼</div><div id="totalRefine" class="value v2">0</div></div>
         <div class="stat stat-wide">
@@ -696,48 +707,38 @@
             <select id="refineStrategy"></select>
           </div>
           <div class="stats" style="margin-top:10px;grid-template-columns:repeat(auto-fit,minmax(140px,1fr))">
-            <div class="stat" style="padding:10px">
-              <div class="label">预计周数</div>
-              <div id="weeks" class="value v3" style="font-size:clamp(20px,3vw,26px)">0 周</div>
-            </div>
-            <div class="stat" style="padding:10px">
-              <div class="label">每周期期望产出</div>
-              <div id="weeklyYield" class="value v1" style="font-size:clamp(20px,3vw,26px)">0</div>
-            </div>
-            <div class="stat" style="padding:10px">
-              <div class="label">每周期优惠后消耗</div>
-              <div id="weeklyCost" class="value v2" style="font-size:clamp(20px,3vw,26px)">0</div>
-            </div>
-            <div class="stat" style="padding:10px">
-              <div class="label">估算总消耗火晶</div>
-              <div id="totalRefineCost" class="value" style="font-size:clamp(20px,3vw,26px)">0</div>
-            </div>
+            <div class="stat" style="padding:10px"><div class="label">预计周数</div><div id="weeks" class="value v3" style="font-size:clamp(20px,3vw,26px)">0 周</div></div>
+            <div class="stat" style="padding:10px"><div class="label">每周期期望产出</div><div id="weeklyYield" class="value v1" style="font-size:clamp(20px,3vw,26px)">0</div></div>
+            <div class="stat" style="padding:10px"><div class="label">每周期优惠后消耗</div><div id="weeklyCost" class="value v2" style="font-size:clamp(20px,3vw,26px)">0</div></div>
+            <div class="stat" style="padding:10px"><div class="label">估算总消耗火晶</div><div id="totalRefineCost" class="value" style="font-size:clamp(20px,3vw,26px)">0</div></div>
           </div>
           <p class="note" id="strategyYieldLabel" style="color:var(--muted);font-size:12px;line-height:1.55;margin-top:10px"></p>
         </div>
       </div>
-      <div class="res-block" style="margin-top:14px;border:1px solid var(--line);border-radius:12px;padding:12px;background:var(--surface)">
-        <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px;flex-wrap:wrap">
-          <div style="font-size:15px;font-weight:700;color:var(--acc2)">大熔炉资源消耗 <span id="resFurnaceRange" style="font-weight:400;color:var(--muted);font-size:13px"></span></div>
-          <div class="note" style="font-size:11px">来源：《大熔炉火晶1~5升级需求表》</div>
-        </div>
+
+      <div class="res-block" style="margin-top:14px;border:1px solid var(--line);border-radius:12px;padding:14px;background:var(--surface)">
+        <div style="font-size:15px;font-weight:700;margin-bottom:10px;color:var(--acc2)">资源消耗合计（全部建筑）</div>
         <div class="stats" style="grid-template-columns:repeat(auto-fit,minmax(140px,1fr))">
-          <div class="stat" style="padding:10px"><div class="label">生肉</div><div id="resMeat" class="value v1" style="font-size:clamp(18px,2.6vw,24px)">0 万</div></div>
-          <div class="stat" style="padding:10px"><div class="label">木材</div><div id="resWood" class="value v1" style="font-size:clamp(18px,2.6vw,24px)">0 万</div></div>
-          <div class="stat" style="padding:10px"><div class="label">煤矿</div><div id="resCoal" class="value v2" style="font-size:clamp(18px,2.6vw,24px)">0 万</div></div>
-          <div class="stat" style="padding:10px"><div class="label">铁矿</div><div id="resIron" class="value v2" style="font-size:clamp(18px,2.6vw,24px)">0 万</div></div>
-          <div class="stat" style="padding:10px"><div class="label">升级时间</div><div id="resDays" class="value v3" style="font-size:clamp(18px,2.6vw,24px)">0 天</div></div>
+          <div class="stat" style="padding:10px"><div class="label">生肉</div><div id="resMeat" class="value v1" style="font-size:clamp(18px,2.6vw,24px)">0</div></div>
+          <div class="stat" style="padding:10px"><div class="label">木材</div><div id="resWood" class="value v1" style="font-size:clamp(18px,2.6vw,24px)">0</div></div>
+          <div class="stat" style="padding:10px"><div class="label">煤矿</div><div id="resCoal" class="value v2" style="font-size:clamp(18px,2.6vw,24px)">0</div></div>
+          <div class="stat" style="padding:10px"><div class="label">铁矿</div><div id="resIron" class="value v2" style="font-size:clamp(18px,2.6vw,24px)">0</div></div>
+          <div class="stat" style="padding:10px"><div class="label">火晶</div><div id="resCrystal" class="value v3" style="font-size:clamp(18px,2.6vw,24px)">0</div></div>
+          <div class="stat" style="padding:10px"><div class="label">精炼火晶</div><div id="resRefine" class="value v3" style="font-size:clamp(18px,2.6vw,24px)">0</div></div>
         </div>
-        <p class="note" id="resUnknownNote" style="margin-top:10px;font-size:12px;line-height:1.55;color:var(--acc1)"></p>
+        <div class="stats" style="margin-top:10px;grid-template-columns:repeat(auto-fit,minmax(180px,1fr))">
+          <div class="stat" style="padding:10px"><div class="label">基础时间</div><div id="resSecBase" class="value" style="font-size:clamp(18px,2.6vw,24px)">0</div></div>
+          <div class="stat" style="padding:10px"><div class="label">加成后时间</div><div id="resSec" class="value v3" style="font-size:clamp(18px,2.6vw,24px)">0</div></div>
+        </div>
+        <p class="note" id="resBonusNote" style="margin-top:10px;font-size:12px"></p>
       </div>
       <div class="table-wrap" style="margin-top: 12px;">
         <table>
-          <thead><tr><th>建筑</th><th>当前</th><th>目标</th><th>火晶</th><th>精炼</th></tr></thead>
+          <thead><tr><th>建筑</th><th>当前</th><th>目标</th><th>生肉</th><th>木材</th><th>煤矿</th><th>铁矿</th><th>火晶</th><th>精炼</th><th>时间</th></tr></thead>
           <tbody id="tbody"></tbody>
         </table>
       </div>
     </section>
-
     <section class="panel">
       <h2 style="font-size:16px;margin-bottom:10px">周策略参考（含每日首抽优惠）</h2>
       <div class="table-wrap">
@@ -1105,120 +1106,94 @@
 </script>
   <script>
     "use strict";
-    const fireData = [{"level":31,"furnace":[132.0,0.0],"embassy":[33.0,0.0],"infirmary":[26.0,0.0],"command":[26.0,0.0],"shield":[59.0,0.0],"lancer":[59.0,0.0],"marksman":[59.0,0.0],"academy":[0.0,0.0]},{"level":32,"furnace":[132.0,0.0],"embassy":[33.0,0.0],"infirmary":[26.0,0.0],"command":[26.0,0.0],"shield":[59.0,0.0],"lancer":[59.0,0.0],"marksman":[59.0,0.0],"academy":[0.0,0.0]},{"level":33,"furnace":[132.0,0.0],"embassy":[33.0,0.0],"infirmary":[26.0,0.0],"command":[26.0,0.0],"shield":[59.0,0.0],"lancer":[59.0,0.0],"marksman":[59.0,0.0],"academy":[0.0,0.0]},{"level":34,"furnace":[132.0,0.0],"embassy":[33.0,0.0],"infirmary":[26.0,0.0],"command":[26.0,0.0],"shield":[59.0,0.0],"lancer":[59.0,0.0],"marksman":[59.0,0.0],"academy":[0.0,0.0]},{"level":35,"furnace":[132.0,0.0],"embassy":[33.0,0.0],"infirmary":[26.0,0.0],"command":[26.0,0.0],"shield":[59.0,0.0],"lancer":[59.0,0.0],"marksman":[59.0,0.0],"academy":[0.0,0.0]},{"level":36,"furnace":[158.0,0.0],"embassy":[39.0,0.0],"infirmary":[31.0,0.0],"command":[31.0,0.0],"shield":[71.0,0.0],"lancer":[71.0,0.0],"marksman":[71.0,0.0],"academy":[71.0,0.0]},{"level":37,"furnace":[158.0,0.0],"embassy":[39.0,0.0],"infirmary":[31.0,0.0],"command":[31.0,0.0],"shield":[71.0,0.0],"lancer":[71.0,0.0],"marksman":[71.0,0.0],"academy":[71.0,0.0]},{"level":38,"furnace":[158.0,0.0],"embassy":[39.0,0.0],"infirmary":[31.0,0.0],"command":[31.0,0.0],"shield":[71.0,0.0],"lancer":[71.0,0.0],"marksman":[71.0,0.0],"academy":[71.0,0.0]},{"level":39,"furnace":[158.0,0.0],"embassy":[39.0,0.0],"infirmary":[31.0,0.0],"command":[31.0,0.0],"shield":[71.0,0.0],"lancer":[71.0,0.0],"marksman":[71.0,0.0],"academy":[71.0,0.0]},{"level":40,"furnace":[158.0,0.0],"embassy":[39.0,0.0],"infirmary":[31.0,0.0],"command":[31.0,0.0],"shield":[71.0,0.0],"lancer":[71.0,0.0],"marksman":[71.0,0.0],"academy":[71.0,0.0]},{"level":41,"furnace":[238.0,0.0],"embassy":[59.0,0.0],"infirmary":[47.0,0.0],"command":[47.0,0.0],"shield":[107.0,0.0],"lancer":[107.0,0.0],"marksman":[107.0,0.0],"academy":[107.0,0.0]},{"level":42,"furnace":[238.0,0.0],"embassy":[59.0,0.0],"infirmary":[47.0,0.0],"command":[47.0,0.0],"shield":[107.0,0.0],"lancer":[107.0,0.0],"marksman":[107.0,0.0],"academy":[107.0,0.0]},{"level":43,"furnace":[238.0,0.0],"embassy":[59.0,0.0],"infirmary":[47.0,0.0],"command":[47.0,0.0],"shield":[107.0,0.0],"lancer":[107.0,0.0],"marksman":[107.0,0.0],"academy":[107.0,0.0]},{"level":44,"furnace":[238.0,0.0],"embassy":[59.0,0.0],"infirmary":[47.0,0.0],"command":[47.0,0.0],"shield":[107.0,0.0],"lancer":[107.0,0.0],"marksman":[107.0,0.0],"academy":[107.0,0.0]},{"level":45,"furnace":[238.0,0.0],"embassy":[59.0,0.0],"infirmary":[47.0,0.0],"command":[47.0,0.0],"shield":[107.0,0.0],"lancer":[107.0,0.0],"marksman":[107.0,0.0],"academy":[107.0,0.0]},{"level":46,"furnace":[280.0,0.0],"embassy":[70.0,0.0],"infirmary":[56.0,0.0],"command":[56.0,0.0],"shield":[126.0,0.0],"lancer":[126.0,0.0],"marksman":[126.0,0.0],"academy":[126.0,0.0]},{"level":47,"furnace":[280.0,0.0],"embassy":[70.0,0.0],"infirmary":[56.0,0.0],"command":[56.0,0.0],"shield":[126.0,0.0],"lancer":[126.0,0.0],"marksman":[126.0,0.0],"academy":[126.0,0.0]},{"level":48,"furnace":[280.0,0.0],"embassy":[70.0,0.0],"infirmary":[56.0,0.0],"command":[56.0,0.0],"shield":[126.0,0.0],"lancer":[126.0,0.0],"marksman":[126.0,0.0],"academy":[126.0,0.0]},{"level":49,"furnace":[280.0,0.0],"embassy":[70.0,0.0],"infirmary":[56.0,0.0],"command":[56.0,0.0],"shield":[126.0,0.0],"lancer":[126.0,0.0],"marksman":[126.0,0.0],"academy":[126.0,0.0]},{"level":50,"furnace":[280.0,0.0],"embassy":[70.0,0.0],"infirmary":[56.0,0.0],"command":[56.0,0.0],"shield":[126.0,0.0],"lancer":[126.0,0.0],"marksman":[126.0,0.0],"academy":[126.0,0.0]},{"level":51,"furnace":[335.0,0.0],"embassy":[83.0,0.0],"infirmary":[67.0,0.0],"command":[67.0,0.0],"shield":[150.0,0.0],"lancer":[150.0,0.0],"marksman":[150.0,0.0],"academy":[150.0,0.0]},{"level":52,"furnace":[335.0,0.0],"embassy":[83.0,0.0],"infirmary":[67.0,0.0],"command":[67.0,0.0],"shield":[150.0,0.0],"lancer":[150.0,0.0],"marksman":[150.0,0.0],"academy":[150.0,0.0]},{"level":53,"furnace":[335.0,0.0],"embassy":[83.0,0.0],"infirmary":[67.0,0.0],"command":[67.0,0.0],"shield":[150.0,0.0],"lancer":[150.0,0.0],"marksman":[150.0,0.0],"academy":[150.0,0.0]},{"level":54,"furnace":[335.0,0.0],"embassy":[83.0,0.0],"infirmary":[67.0,0.0],"command":[67.0,0.0],"shield":[150.0,0.0],"lancer":[150.0,0.0],"marksman":[150.0,0.0],"academy":[150.0,0.0]},{"level":55,"furnace":[335.0,0.0],"embassy":[83.0,0.0],"infirmary":[67.0,0.0],"command":[67.0,0.0],"shield":[150.0,0.0],"lancer":[150.0,0.0],"marksman":[150.0,0.0],"academy":[150.0,0.0]},{"level":56,"furnace":[200.0,10.0],"embassy":[50.0,2.0],"infirmary":[40.0,2.0],"command":[40.0,2.0],"shield":[90.0,4.0],"lancer":[90.0,4.0],"marksman":[90.0,4.0],"academy":[90.0,4.0]},{"level":57,"furnace":[200.0,10.0],"embassy":[50.0,2.0],"infirmary":[40.0,2.0],"command":[40.0,2.0],"shield":[90.0,4.0],"lancer":[90.0,4.0],"marksman":[90.0,4.0],"academy":[90.0,4.0]},{"level":58,"furnace":[200.0,10.0],"embassy":[50.0,2.0],"infirmary":[40.0,2.0],"command":[40.0,2.0],"shield":[90.0,4.0],"lancer":[90.0,4.0],"marksman":[90.0,4.0],"academy":[90.0,4.0]},{"level":59,"furnace":[200.0,10.0],"embassy":[50.0,2.0],"infirmary":[40.0,2.0],"command":[40.0,2.0],"shield":[90.0,4.0],"lancer":[90.0,4.0],"marksman":[90.0,4.0],"academy":[90.0,4.0]},{"level":60,"furnace":[100.0,20.0],"embassy":[25.0,5.0],"infirmary":[20.0,5.0],"command":[20.0,5.0],"shield":[45.0,9.0],"lancer":[45.0,9.0],"marksman":[45.0,9.0],"academy":[45.0,9.0]},{"level":61,"furnace":[240.0,15.0],"embassy":[60.0,3.0],"infirmary":[48.0,3.0],"command":[48.0,3.0],"shield":[108.0,6.0],"lancer":[108.0,6.0],"marksman":[108.0,6.0],"academy":[108.0,6.0]},{"level":62,"furnace":[240.0,15.0],"embassy":[60.0,3.0],"infirmary":[48.0,3.0],"command":[48.0,3.0],"shield":[108.0,6.0],"lancer":[108.0,6.0],"marksman":[108.0,6.0],"academy":[108.0,6.0]},{"level":63,"furnace":[240.0,15.0],"embassy":[60.0,3.0],"infirmary":[48.0,3.0],"command":[48.0,3.0],"shield":[108.0,6.0],"lancer":[108.0,6.0],"marksman":[108.0,6.0],"academy":[108.0,6.0]},{"level":64,"furnace":[240.0,15.0],"embassy":[60.0,3.0],"infirmary":[48.0,3.0],"command":[48.0,3.0],"shield":[108.0,6.0],"lancer":[108.0,6.0],"marksman":[108.0,6.0],"academy":[108.0,6.0]},{"level":65,"furnace":[120.0,30.0],"embassy":[30.0,7.0],"infirmary":[24.0,7.0],"command":[24.0,7.0],"shield":[54.0,13.0],"lancer":[54.0,13.0],"marksman":[54.0,13.0],"academy":[54.0,13.0]},{"level":66,"furnace":[240.0,20.0],"embassy":[60.0,5.0],"infirmary":[48.0,4.0],"command":[48.0,4.0],"shield":[108.0,9.0],"lancer":[108.0,9.0],"marksman":[108.0,9.0],"academy":[108.0,9.0]},{"level":67,"furnace":[240.0,20.0],"embassy":[60.0,5.0],"infirmary":[48.0,4.0],"command":[48.0,4.0],"shield":[108.0,9.0],"lancer":[108.0,9.0],"marksman":[108.0,9.0],"academy":[108.0,9.0]},{"level":68,"furnace":[240.0,20.0],"embassy":[60.0,5.0],"infirmary":[48.0,4.0],"command":[48.0,4.0],"shield":[108.0,9.0],"lancer":[108.0,9.0],"marksman":[108.0,9.0],"academy":[108.0,9.0]},{"level":69,"furnace":[240.0,20.0],"embassy":[60.0,5.0],"infirmary":[48.0,4.0],"command":[48.0,4.0],"shield":[108.0,9.0],"lancer":[108.0,9.0],"marksman":[108.0,9.0],"academy":[108.0,9.0]},{"level":70,"furnace":[120.0,40.0],"embassy":[30.0,10.0],"infirmary":[24.0,8.0],"command":[24.0,8.0],"shield":[54.0,18.0],"lancer":[54.0,18.0],"marksman":[54.0,18.0],"academy":[54.0,18.0]},{"level":71,"furnace":[280.0,30.0],"embassy":[70.0,7.0],"infirmary":[56.0,6.0],"command":[56.0,6.0],"shield":[126.0,13.0],"lancer":[126.0,13.0],"marksman":[126.0,13.0],"academy":[126.0,13.0]},{"level":72,"furnace":[280.0,30.0],"embassy":[70.0,7.0],"infirmary":[56.0,6.0],"command":[56.0,6.0],"shield":[126.0,13.0],"lancer":[126.0,13.0],"marksman":[126.0,13.0],"academy":[126.0,13.0]},{"level":73,"furnace":[280.0,30.0],"embassy":[70.0,7.0],"infirmary":[56.0,6.0],"command":[56.0,6.0],"shield":[126.0,13.0],"lancer":[126.0,13.0],"marksman":[126.0,13.0],"academy":[126.0,13.0]},{"level":74,"furnace":[280.0,30.0],"embassy":[70.0,7.0],"infirmary":[56.0,6.0],"command":[56.0,6.0],"shield":[126.0,13.0],"lancer":[126.0,13.0],"marksman":[126.0,13.0],"academy":[126.0,13.0]},{"level":75,"furnace":[140.0,60.0],"embassy":[35.0,15.0],"infirmary":[28.0,12.0],"command":[28.0,12.0],"shield":[63.0,27.0],"lancer":[63.0,27.0],"marksman":[63.0,27.0],"academy":[63.0,27.0]},{"level":76,"furnace":[350.0,70.0],"embassy":[87.0,17.0],"infirmary":[70.0,14.0],"command":[70.0,14.0],"shield":[157.0,31.0],"lancer":[157.0,31.0],"marksman":[157.0,31.0],"academy":[157.0,31.0]},{"level":77,"furnace":[350.0,70.0],"embassy":[87.0,17.0],"infirmary":[70.0,14.0],"command":[70.0,14.0],"shield":[157.0,31.0],"lancer":[157.0,31.0],"marksman":[157.0,31.0],"academy":[157.0,31.0]},{"level":78,"furnace":[350.0,70.0],"embassy":[87.0,17.0],"infirmary":[70.0,14.0],"command":[70.0,14.0],"shield":[157.0,31.0],"lancer":[157.0,31.0],"marksman":[157.0,31.0],"academy":[157.0,31.0]},{"level":79,"furnace":[350.0,70.0],"embassy":[87.0,17.0],"infirmary":[70.0,14.0],"command":[70.0,14.0],"shield":[157.0,31.0],"lancer":[157.0,31.0],"marksman":[157.0,31.0],"academy":[157.0,31.0]},{"level":80,"furnace":[175.0,140.0],"embassy":[43.0,35.0],"infirmary":[35.0,28.0],"command":[35.0,28.0],"shield":[78.0,63.0],"lancer":[78.0,63.0],"marksman":[78.0,63.0],"academy":[78.0,61.0]}];
+    // 建筑完整数据 1-30级 + 火晶1~火晶10；资源单位=万，时间=秒
+    const BUILD = {"names":{"furnace":"熔炉","embassy":"大使馆","infirmary":"军医所","command":"指挥部","shield":"盾兵营","lancer":"矛兵营","marksman":"射手营","academy":"战争学院"},"costs":{"furnace":{"normal":[[0,0,0,0,0],[180,0,0,0,6],[805,0,0,0,60],[0,360,0,0,180],[1,0,0,0,600],[2,0,960,0,1800],[7,1,0,0,3600],[12,2,1,0,9000],[26,5,1,0,16200],[46,9,2,0,21600],[130,130,26,6,27000],[160,160,33,8,32400],[230,230,47,11,39600],[310,310,63,15,50400],[460,460,93,23,64800],[590,590,110,29,109680],[930,930,180,46,131640],[1200,1200,250,62,157980],[1500,1500,310,78,237000],[2100,2100,430,100,296280],[2700,2700,540,130,385140],[3600,3600,720,180,577740],[4400,4400,890,220,808800],[6000,6000,1200,300,1132380],[8100,8100,1600,400,1585320],[10000,10000,2100,520,1823160],[14000,14000,2400,740,2187780],[19000,19000,3900,990,2515920],[24000,24000,4900,1200,2893320],[30000,30000,6000,1500,3472020]],"fire":[[33500,33500,6500,1650,660,0,3024000],[36000,36000,7000,1800,790,0,3888000],[39500,39500,7500,1950,1190,0,4752000],[41000,41000,8000,2050,1400,0,5184000],[42000,42000,8000,2100,1675,0,6048000],[48000,48000,9500,2400,900,60,6480000],[50000,50000,10500,2700,1080,90,7776000],[65000,65000,13000,3300,1080,120,8640000],[70000,70000,14500,3600,1260,180,5616000],[80000,80000,16500,4200,1575,420,8640000]]},"embassy":{"normal":[[60,0,0,0,2],[90,0,0,0,10],[400,0,0,0,60],[900,180,0,0,120],[0,760,0,0,400],[1,0,480,0,800],[3,1,0,0,1500],[6,1,0,0,2700],[13,3,1,0,7200],[23,5,1,0,14250],[26,26,5,1,17820],[33,33,7,2,21360],[47,47,10,2,26130],[63,63,12,3,33240],[93,93,18,5,42750],[110,110,23,6,72420],[180,180,37,9,86880],[250,250,50,12,104280],[310,310,62,15,156420],[430,430,86,21,195540],[540,540,100,27,254160],[720,720,140,36,381300],[890,890,170,44,533820],[1200,1200,240,60,747360],[1600,1600,320,81,1046280],[2100,2100,420,100,1203240],[2900,2900,590,140,1443900],[3900,3900,790,190,1660500],[4900,4900,980,240,1909560],[6000,6000,1200,300,2291520]],"fire":[[6500,6500,1350,336,165,0,1995600],[7000,7000,1450,388,195,0,2565900],[7500,7500,1550,395,295,0,3136200],[8000,8000,1600,410,350,0,3421200],[8000,8000,1650,420,415,0,3991500],[9500,9500,1900,480,225,13,4276800],[10500,10500,2150,500,270,19,5132100],[13000,13000,2650,650,270,30,5702400],[14500,14500,2900,700,315,43,3706500],[16500,16500,3350,800,391,103,5702400]]},"infirmary":{"normal":[[0,0,0,0,2],[100,0,0,0,9],[460,0,0,0,40],[0,205,0,0,125],[0,865,0,0,250],[1,0,545,0,500],[4,1,0,0,990],[7,1,0,0,1500],[14,3,1,0,1650],[26,5,1,0,3000],[32,32,6,2,3780],[42,42,5,2,4530],[59,59,11,3,5520],[78,78,15,4,7050],[110,110,23,6,9060],[140,140,29,7,15360],[230,230,46,11,18420],[310,310,62,15,22110],[390,390,78,19,33180],[530,530,100,26,41460],[680,680,130,34,53910],[900,900,180,45,80880],[1100,1100,220,56,113220],[1500,1500,300,75,158520],[2000,2000,400,100,221940],[2600,2600,520,130,255240],[3700,3700,740,180,306240],[4900,4900,990,240,352200],[6100,6100,1200,300,405060],[7500,7500,1500,370,486060]],"fire":[[8000,8000,1650,420,130,0,423300],[9000,9000,1800,450,155,0,544200],[9500,9500,1950,495,235,0,665100],[10000,10000,2050,500,280,0,725700],[10500,10500,2100,500,335,0,846600],[12000,12000,2400,600,180,12,907200],[13500,13500,2700,650,216,18,1088400],[16500,16500,3300,800,216,24,1209600],[18000,18000,3600,900,252,36,786000],[21000,21000,4200,1050,315,84,1209600]]},"command":{"normal":[[80,0,0,0,2],[125,0,0,0,8],[565,0,0,0,35],[0,250,0,0,105],[1,0,0,0,215],[1,0,670,0,430],[5,1,0,0,840],[9,2,0,0,1260],[18,4,1,0,1920],[32,6,2,0,2580],[39,39,8,2,3240],[50,50,10,2,3870],[71,71,14,4,4740],[94,94,18,5,6030],[130,130,27,7,7770],[170,170,35,9,13140],[270,270,55,13,15780],[370,370,75,18,18960],[470,470,94,23,28440],[640,640,120,32,35550],[810,810,160,40,46200],[1000,1000,210,54,69330],[1300,1300,260,67,97020],[1800,1800,360,90,135840],[2400,2400,490,120,190200],[3100,3100,630,150,218760],[4400,4400,890,220,262500],[5900,5900,1100,290,301860],[7300,7300,1800,450,347160],[9000,9000,1800,450,416640]],"fire":[[10000,10000,2000,500,130,0,362850],[10500,10500,2150,500,155,0,466500],[11500,11500,2350,550,235,0,570000],[12000,12000,2450,600,280,0,621900],[12500,12500,2500,600,335,0,729300],[14500,14500,2900,700,180,12,777600],[16000,16000,3250,750,216,18,933000],[19500,19500,3950,950,216,24,1036800],[21500,21500,4350,1050,252,36,673800],[25000,25000,5000,1250,315,84,1036800]]},"shield":{"normal":[[0,0,0,0,2],[140,0,0,0,9],[645,0,0,0,45],[0,285,0,0,135],[1,0,0,0,270],[2,0,765,0,540],[6,1,0,0,1080],[10,2,0,0,1620],[20,4,1,0,2430],[36,7,2,0,3240],[46,46,9,2,4050],[58,58,11,3,4860],[83,83,16,4,5940],[110,110,22,6,7560],[160,160,32,8,9720],[200,200,41,10,16440],[320,320,65,16,19740],[430,430,87,21,23700],[540,540,100,27,35550],[750,750,150,37,44430],[950,950,190,47,57750],[1200,1200,250,63,86640],[1500,1500,310,78,121320],[2100,2100,420,100,169860],[2800,2800,570,140,237780],[3600,3600,730,180,273420],[5200,5200,1000,260,328140],[6900,6900,1300,340,377340],[8600,8600,1700,430,433980],[10000,10000,2100,520,520800]],"fire":[[11500,11500,2350,550,295,0,453600],[12500,12100,2500,600,355,0,583200],[13500,13500,2750,650,535,0,712800],[14000,14000,2850,700,630,0,777600],[14500,14500,2950,700,750,0,907200],[16500,16500,3350,800,405,25,972000],[19000,19000,3800,950,486,37,1166400],[23000,23000,4650,1150,486,55,1296000],[25000,25000,5000,1250,567,79,842400],[29500,29500,5500,1450,706,187,1296000]]},"lancer":{"normal":[[95,0,0,0,2],[140,0,0,0,9],[645,0,0,0,45],[0,285,0,0,135],[1,0,0,0,270],[2,0,765,0,540],[6,1,0,0,1080],[10,2,0,0,1620],[20,4,1,0,2430],[36,7,2,0,3240],[46,46,9,2,4050],[58,58,11,3,4860],[83,83,16,4,5940],[110,110,22,6,7560],[160,160,32,8,9720],[200,200,41,10,16440],[320,320,65,16,19740],[430,430,87,21,23700],[540,540,100,27,35550],[750,750,150,37,44430],[950,950,190,47,57750],[1200,1200,250,63,86640],[1500,1500,310,78,121320],[2100,2100,420,100,169860],[2800,2800,570,140,237780],[3600,3600,730,180,273420],[5200,5200,1000,260,328140],[6900,6900,1300,340,377340],[8600,8600,1700,430,433980],[10000,10000,2100,520,520800]],"fire":[[11500,11500,2350,550,295,0,453600],[12500,12100,2500,600,355,0,583200],[13500,13500,2750,650,535,0,712800],[14000,14000,2850,700,630,0,777600],[14500,14500,2950,700,750,0,907200],[16500,16500,3350,800,405,25,972000],[19000,19000,3800,950,486,37,1166400],[23000,23000,4650,1150,486,54,1296000],[25000,25000,5000,1250,567,79,842400],[29500,29500,5500,1450,706,187,1296000]]},"marksman":{"normal":[[95,0,0,0,2],[140,0,0,0,9],[645,0,0,0,45],[0,285,0,0,135],[1,0,0,0,270],[2,0,765,0,540],[6,1,0,0,1080],[10,2,0,0,1620],[20,4,1,0,2430],[36,7,2,0,3240],[46,46,9,2,4050],[58,58,11,3,4860],[83,83,16,4,5940],[110,110,22,6,7560],[160,160,32,8,9720],[200,200,41,10,16440],[320,320,65,16,19740],[430,430,87,21,23700],[540,540,100,27,35550],[750,750,150,37,44430],[950,950,190,47,57750],[1200,1200,250,63,86640],[1500,1500,310,78,121320],[2100,2100,420,100,169860],[2800,2800,570,140,237780],[3600,3600,730,180,273420],[5200,5200,1000,260,328140],[6900,6900,1300,340,377340],[8600,8600,1700,430,433980],[10000,10000,2100,520,520800]],"fire":[[11500,11500,2350,550,295,0,453600],[12500,12100,2500,600,355,0,583200],[13500,13500,2750,650,535,0,712800],[14000,14000,2850,700,630,0,777600],[14500,14500,2950,700,750,0,907200],[16500,16500,3350,800,405,25,972000],[19000,19000,3800,950,486,37,1166400],[23000,23000,4650,1150,486,55,1296000],[25000,25000,5000,1250,567,79,842400],[29500,29500,5500,1450,706,187,1296000]]},"academy":{"normal":[[0,0,0,0,0],[0,0,0,0,0],[0,0,0,0,0],[0,0,0,0,0],[0,0,0,0,0],[0,0,0,0,0],[0,0,0,0,0],[0,0,0,0,0],[0,0,0,0,0],[0,0,0,0,0],[0,0,0,0,0],[0,0,0,0,0],[0,0,0,0,0],[0,0,0,0,0],[0,0,0,0,0],[0,0,0,0,0],[0,0,0,0,0],[0,0,0,0,0],[0,0,0,0,0],[0,0,0,0,0],[0,0,0,0,0],[0,0,0,0,0],[0,0,0,0,0],[0,0,0,0,0],[0,0,0,0,0],[0,0,0,0,0],[0,0,0,0,0],[0,0,0,0,0],[0,0,0,0,0],[0,0,0,0,0]],"fire":[[0,0,0,0,0,0,2],[18000,18000,3600,900,355,0,777600],[19500,19500,3950,950,535,0,950400],[20500,20500,4100,1000,630,0,1036800],[21000,21000,4100,1050,750,0,1209600],[24000,24000,4800,1200,405,25,1296000],[27000,27000,5000,1350,486,37,1555200],[33000,33000,6500,1650,540,45,1728000],[36000,36000,7000,1800,567,79,1123200],[42000,42000,8000,3600,706,187,1728000]]}},"gates":[{"target":32,"label":"火晶2","embassy":31,"barrack":"lancer","barrackLevel":31},{"target":33,"label":"火晶3","embassy":32,"barrack":"shield","barrackLevel":32},{"target":34,"label":"火晶4","embassy":33,"barrack":"marksman","barrackLevel":33},{"target":35,"label":"火晶5","embassy":34,"barrack":"lancer","barrackLevel":34},{"target":36,"label":"火晶6","embassy":35,"barrack":"shield","barrackLevel":35},{"target":37,"label":"火晶7","embassy":36,"barrack":"marksman","barrackLevel":36},{"target":38,"label":"火晶8","embassy":37,"barrack":"lancer","barrackLevel":37},{"target":39,"label":"火晶9","embassy":38,"barrack":"shield","barrackLevel":38},{"target":40,"label":"火晶10","embassy":39,"barrack":"marksman","barrackLevel":39}],"levels":[{"v":1,"l":"1级"},{"v":2,"l":"2级"},{"v":3,"l":"3级"},{"v":4,"l":"4级"},{"v":5,"l":"5级"},{"v":6,"l":"6级"},{"v":7,"l":"7级"},{"v":8,"l":"8级"},{"v":9,"l":"9级"},{"v":10,"l":"10级"},{"v":11,"l":"11级"},{"v":12,"l":"12级"},{"v":13,"l":"13级"},{"v":14,"l":"14级"},{"v":15,"l":"15级"},{"v":16,"l":"16级"},{"v":17,"l":"17级"},{"v":18,"l":"18级"},{"v":19,"l":"19级"},{"v":20,"l":"20级"},{"v":21,"l":"21级"},{"v":22,"l":"22级"},{"v":23,"l":"23级"},{"v":24,"l":"24级"},{"v":25,"l":"25级"},{"v":26,"l":"26级"},{"v":27,"l":"27级"},{"v":28,"l":"28级"},{"v":29,"l":"29级"},{"v":30,"l":"30级"},{"v":31,"l":"火晶1"},{"v":32,"l":"火晶2"},{"v":33,"l":"火晶3"},{"v":34,"l":"火晶4"},{"v":35,"l":"火晶5"},{"v":36,"l":"火晶6"},{"v":37,"l":"火晶7"},{"v":38,"l":"火晶8"},{"v":39,"l":"火晶9"},{"v":40,"l":"火晶10"}]};
 
-    const levelStages = [
-      { start: 30, name: "30" },
-      { start: 35, name: "火一" },
-      { start: 40, name: "火二" },
-      { start: 45, name: "火三" },
-      { start: 50, name: "火四" },
-      { start: 55, name: "火五" },
-      { start: 60, name: "火六" },
-      { start: 65, name: "火七" },
-      { start: 70, name: "火八" },
-      { start: 75, name: "火九" },
-      { start: 80, name: "火十" }
-    ];
-
-    const structures = [
-      { key: "furnace", name: "熔炉" },
-      { key: "embassy", name: "大使馆" },
-      { key: "infirmary", name: "军医所" },
-      { key: "command", name: "指挥部" },
-      { key: "shield", name: "盾兵营" },
-      { key: "lancer", name: "矛兵营" },
-      { key: "marksman", name: "射手营" },
-      { key: "academy", name: "战争学院" }
-    ];
-
-    /* 熔炉火晶升级前置门槛（官方百科 / H5Joy / wjdrapp 三源核对一致）
-       门槛卡在每级第一个小阶段 x-1；熔炉要升到目标级，必须通过此前全部门槛。
-       gate=熔炉等级，embassy/barrackLevel=对应前置建筑须达到的等级。
-       兵营轮换：矛 → 盾 → 射 → 矛 → 盾 → 射 → 矛 → 盾 → 射 */
-    const FIRE_GATES = [
-      { gate: 36, label: "火一-1", embassy: 35, barrack: "lancer", barrackLevel: 35 },
-      { gate: 41, label: "火二-1", embassy: 40, barrack: "shield", barrackLevel: 40 },
-      { gate: 46, label: "火三-1", embassy: 45, barrack: "marksman", barrackLevel: 45 },
-      { gate: 51, label: "火四-1", embassy: 50, barrack: "lancer", barrackLevel: 50 },
-      { gate: 56, label: "火五-1", embassy: 55, barrack: "shield", barrackLevel: 55 },
-      { gate: 61, label: "火六-1", embassy: 60, barrack: "marksman", barrackLevel: 60 },
-      { gate: 66, label: "火七-1", embassy: 65, barrack: "lancer", barrackLevel: 65 },
-      { gate: 71, label: "火八-1", embassy: 70, barrack: "shield", barrackLevel: 70 },
-      { gate: 76, label: "火九-1", embassy: 75, barrack: "marksman", barrackLevel: 75 }
-    ];
-    const PREREQ_KEYS = ["embassy", "lancer", "shield", "marksman"];
-    const NAME_OF = Object.fromEntries(structures.map(s => [s.key, s.name]));
-
-    /* 大熔炉每级资源消耗（来源：无尽冬日数据攻略1.0《大熔炉火晶1~5升级需求表》，编辑：甜甜）
-       仅火一~火五（等级 31~55）有数据；火六~火十（56~80）源表未提供，标记暂无、不推算。
-       数值单位：生肉/木材/煤矿/铁矿 = 万，升级时间 = 天，均为每级消耗。 */
-    const FURNACE_RESOURCE = [
-      { from: 31, to: 35, stage: "火一", meat: 6700, wood: 6700, coal: 1300, iron: 330, days: 7 },
-      { from: 36, to: 40, stage: "火二", meat: 7200, wood: 7200, coal: 1400, iron: 360, days: 9 },
-      { from: 41, to: 45, stage: "火三", meat: 7900, wood: 7900, coal: 1500, iron: 390, days: 11 },
-      { from: 46, to: 50, stage: "火四", meat: 8200, wood: 8200, coal: 1600, iron: 410, days: 12 },
-      { from: 51, to: 55, stage: "火五", meat: 8400, wood: 8400, coal: 1600, iron: 420, days: 14 }
-    ];
-    const FURNACE_RESOURCE_MAX = 55;
-    /** 计算大熔炉从 current+1 到 target 的资源消耗；56+ 记为无数据 */
-    function calcFurnaceResource(current, target) {
-      const from = Number(current) + 1, to = Number(target);
-      const sum = { meat: 0, wood: 0, coal: 0, iron: 0, days: 0, crystal: 0 };
-      let unknownLevels = 0, knownLevels = 0;
-      for (let lv = from; lv <= to; lv += 1) {
-        if (lv > FURNACE_RESOURCE_MAX) { unknownLevels += 1; continue; }
-        const row = FURNACE_RESOURCE.find(r => lv >= r.from && lv <= r.to);
-        if (!row) { unknownLevels += 1; continue; }
-        sum.meat += row.meat; sum.wood += row.wood; sum.coal += row.coal;
-        sum.iron += row.iron; sum.days += row.days;
-        const f = fireByLevel.get(lv);
-        if (f && f.furnace) sum.crystal += f.furnace[0];
-        knownLevels += 1;
-      }
-      return { sum, unknownLevels, knownLevels };
+    function levelText(v) {
+      v = Number(v);
+      return v <= 30 ? (v + "级") : ("火晶" + (v - 30));
     }
-    /** 万 -> 亿/万 自适应显示 */
-    function fmtResourceWan(wan) {
-      if (wan >= 10000) return `${(wan / 10000).toFixed(2)} 亿`;
-      return `${fmtInt(wan)} 万`;
+    const LEVELS = BUILD.levels;
+    const structures = Object.keys(BUILD.names).map(k => ({ key: k, name: BUILD.names[k] }));
+    const NAME_OF = BUILD.names;
+    const GATES = BUILD.gates;
+
+    function optionHtml(selected) {
+      return LEVELS.map(l => `<option value="${l.v}" ${l.v === selected ? "selected" : ""}>${l.l}</option>`).join("");
     }
-    /** 推导熔炉达到 furnaceTarget 时，各前置建筑必须达到的最低等级 */
-    function deriveFirePrereqs(furnaceTarget) {
-      const t = Number(furnaceTarget) || 30;
-      const need = { embassy: 30, lancer: 30, shield: 30, marksman: 30 };
-      const reason = {};
-      FIRE_GATES.forEach(g => {
-        if (g.gate > t) return;
-        if (g.embassy > need.embassy) { need.embassy = g.embassy; reason.embassy = g; }
-        if (g.barrackLevel > need[g.barrack]) {
-          need[g.barrack] = g.barrackLevel;
-          reason[g.barrack] = g;
+    function fmt(n, d = 0) { return Number(n).toLocaleString("zh-CN", { minimumFractionDigits: d, maximumFractionDigits: d }); }
+    function fmtSmart(n) { return Number(n).toLocaleString("zh-CN", { minimumFractionDigits: 0, maximumFractionDigits: 2 }); }
+    function fmtInt(n) { return Number(n).toLocaleString("zh-CN", { maximumFractionDigits: 0 }); }
+    function fmtWan(wan) { return wan >= 10000 ? `${(wan / 10000).toFixed(2)} 亿` : `${fmtInt(Math.round(wan))} 万`; }
+    function fmtDur(sec) {
+      sec = Math.round(sec);
+      if (sec <= 0) return "0";
+      let d = Math.floor(sec / 86400); sec -= d * 86400;
+      let h = Math.floor(sec / 3600); sec -= h * 3600;
+      let m = Math.floor(sec / 60); let ss = sec - m * 60;
+      let out = "";
+      if (d) out += d + "天";
+      if (h) out += (out ? " " : "") + h + "小时";
+      if (m) out += (out ? " " : "") + m + "分";
+      if (ss && !d) out += (out ? " " : "") + ss + "秒";
+      return out || "0";
+    }
+
+    // 单建筑 from->to 消耗 [生肉,木材,煤矿,铁矿,火晶,精炼,秒]，资源单位=万
+    function calcOne(key, from, to) {
+      const out = [0, 0, 0, 0, 0, 0, 0];
+      const c = BUILD.costs[key];
+      if (!c) return out;
+      from = Number(from) || 1; to = Number(to) || from;
+      if (to < from) to = from;
+      if (from < 30) {
+        for (let L = from + 1; L <= 30 && L <= to; L++) {
+          const r = c.normal[L - 1] || [0, 0, 0, 0, 0];
+          for (let i = 0; i < 4; i++) out[i] += r[i] || 0;
+          out[6] += r[4] || 0;
         }
-      });
-      return { need, reason };
+      }
+      if (to > 30) {
+        const startN = Math.max(from - 29, 1);
+        for (let N = startN; N <= to - 30; N++) {
+          const fr = c.fire[N - 1] || [0, 0, 0, 0, 0, 0, 0];
+          for (let j = 0; j < 6; j++) out[j] += fr[j] || 0;
+          out[6] += fr[6] || 0;
+        }
+      }
+      return out;
     }
-
-    const fireByLevel = new Map(fireData.map(x => [x.level, x]));
-    const state = {};
-    let autoPrereq = true;
+    function calcAll(states, bonus) {
+      bonus = bonus || {};
+      const speed = (Number(bonus.speed) || 0) + (Number(bonus.pet) || 0) + (Number(bonus.dispatch) || 0) + (bonus.official ? 10 : 0);
+      const decree = !!bonus.decree;
+      const div = 1 + speed / 100;
+      const totals = [0, 0, 0, 0, 0, 0, 0];
+      const rows = [];
+      structures.forEach(s => {
+        const st = states[s.key] || { current: 30, target: 30 };
+        const v = calcOne(s.key, st.current, st.target);
+        for (let i = 0; i < 7; i++) totals[i] += v[i];
+        rows.push({
+          key: s.key, name: s.name, current: st.current, target: st.target,
+          meat: v[0], wood: v[1], coal: v[2], iron: v[3], crystal: v[4], refine: v[5],
+          sec: v[6] / div * (decree ? 0.8 : 1)
+        });
+      });
+      return {
+        rows, meat: totals[0], wood: totals[1], coal: totals[2], iron: totals[3],
+        crystal: totals[4], refine: totals[5],
+        secBase: totals[6], sec: totals[6] / div * (decree ? 0.8 : 1), speed, decree
+      };
+    }
 
     const RC = window.RefineCrystal;
     const REFINE_STRATEGIES = RC.STRATEGIES_ENRICHED.filter(s => /^d\d+_6$/.test(s.id)).map(s => ({
-      id: s.id,
-      label: s.label,
-      daily: s.daily,
-      weeklyYield: s.expectedCrystals,
-      weeklyCount: s.times,
-      weeklyCost: s.totalCost
+      id: s.id, label: s.label, daily: s.daily,
+      weeklyYield: s.expectedCrystals, weeklyCount: s.times, weeklyCost: s.totalCost
     }));
-
     let refineStrategyId = "d80_6";
-
-    function getRefineStrategy() {
-      return REFINE_STRATEGIES.find(s => s.id === refineStrategyId) || REFINE_STRATEGIES[0];
-    }
-
+    function getRefineStrategy() { return REFINE_STRATEGIES.find(s => s.id === refineStrategyId) || REFINE_STRATEGIES[0]; }
     function renderRefineStrategyOptions() {
       const sel = document.getElementById("refineStrategy");
       if (!sel) return;
@@ -1227,58 +1202,22 @@
       ).join("");
       sel.value = refineStrategyId;
     }
-
     function updateStrategyLabel() {
       const s = getRefineStrategy();
       const el = document.getElementById("strategyYieldLabel");
-      if (el) {
-        el.textContent = `${s.label}：每周 ${s.weeklyCount} 次 · 期望 ${fmtSmart(s.weeklyYield)} 精炼火晶 · 优惠后消耗 ${fmtSmart(s.weeklyCost)} 火晶`;
-      }
+      if (el) el.textContent = `${s.label}：每周 ${s.weeklyCount} 次 · 期望 ${fmtSmart(s.weeklyYield)} 精炼火晶 · 优惠后消耗 ${fmtSmart(s.weeklyCost)} 火晶`;
     }
-
-    function fmt(n, d = 0) {
-      return Number(n).toLocaleString("zh-CN", { minimumFractionDigits: d, maximumFractionDigits: d });
-    }
-
-    function fmtSmart(n) {
-      return Number(n).toLocaleString("zh-CN", { minimumFractionDigits: 0, maximumFractionDigits: 2 });
-    }
-
-    function fmtInt(n) {
-      return Number(n).toLocaleString("zh-CN", { maximumFractionDigits: 0 });
-    }
-
     function renderStrategyRef() {
       const body = document.getElementById("strategyRefBody");
       if (!body) return;
       body.innerHTML = REFINE_STRATEGIES.map(s => `
-        <tr>
-          <td>${s.label}</td>
-          <td>${fmtInt(s.weeklyCount)}</td>
-          <td>${fmtInt(s.weeklyCost)} 颗</td>
-          <td>${fmtSmart(s.weeklyYield)}</td>
-        </tr>
+        <tr><td>${s.label}</td><td>${fmtInt(s.weeklyCount)}</td><td>${fmtInt(s.weeklyCost)} 颗</td><td>${fmtSmart(s.weeklyYield)}</td></tr>
       `).join("");
     }
 
-    function levelLabel(level) {
-      const lv = Number(level);
-      let current = levelStages[0];
-      for (const stage of levelStages) {
-        if (lv >= stage.start) current = stage;
-        else break;
-      }
-      const diff = lv - current.start;
-      return diff > 0 ? `${current.name}-${diff}` : current.name;
-    }
-
-    function optionHtml(start, end, selected) {
-      let html = "";
-      for (let i = start; i <= end; i += 1) {
-        html += `<option value="${i}" ${i === selected ? "selected" : ""}>${levelLabel(i)}</option>`;
-      }
-      return html;
-    }
+    const state = {};
+    let autoPrereq = true;
+    const bonus = { speed: 0, pet: 0, dispatch: 0, official: false, decree: false };
 
     function renderCards() {
       const container = document.getElementById("cards");
@@ -1289,18 +1228,11 @@
         card.innerHTML = `
           <h3><span>${s.name}</span><span id="badge-${s.key}"></span></h3>
           <div class="row">
-            <div class="field">
-              <label>当前等级</label>
-              <select id="current-${s.key}">${optionHtml(30, 80, state[s.key].current)}</select>
-            </div>
-            <div class="field">
-              <label>目标等级</label>
-              <select id="target-${s.key}">${optionHtml(30, 80, state[s.key].target)}</select>
-            </div>
+            <div class="field"><label>当前等级</label><select id="current-${s.key}">${optionHtml(30)}</select></div>
+            <div class="field"><label>目标等级</label><select id="target-${s.key}">${optionHtml(30)}</select></div>
           </div>
         `;
         container.appendChild(card);
-
         document.getElementById(`current-${s.key}`).addEventListener("change", e => {
           const v = Number(e.target.value);
           state[s.key].current = v;
@@ -1322,128 +1254,91 @@
       if (!panel) return;
       if (!autoPrereq) { panel.style.display = "none"; return; }
       panel.style.display = "";
-
-      document.getElementById("furnaceTargetLabel").textContent = levelLabel(furnaceTarget);
-      const p = deriveFirePrereqs(furnaceTarget);
-      const gates = FIRE_GATES.filter(g => g.gate <= furnaceTarget);
+      document.getElementById("furnaceTargetLabel").textContent = levelText(furnaceTarget);
+      const reqBy = {};
+      GATES.forEach(g => {
+        if (g.target > furnaceTarget) return;
+        if (!reqBy.embassy || g.embassy > reqBy.embassy) reqBy.embassy = g.embassy;
+        if (!reqBy[g.barrack] || g.barrackLevel > reqBy[g.barrack]) reqBy[g.barrack] = g.barrackLevel;
+      });
       document.getElementById("prereqSummary").textContent =
-        `熔炉要升到 ${levelLabel(furnaceTarget)}，必须依次满足下列门槛；前置建筑等级已自动计入上方总量。`;
+        `熔炉要升到 ${levelText(furnaceTarget)}，必须依次满足下列门槛；前置建筑等级已自动计入总量。`;
       const gateList = document.getElementById("gateList");
+      const gates = GATES.filter(g => g.target <= furnaceTarget);
       gateList.innerHTML = gates.length
-        ? gates.map(g => `<div class="gate-row"><span class="gate-label">${g.label}</span><span class="gate-need">使馆${levelLabel(g.embassy)} + ${NAME_OF[g.barrack]}${levelLabel(g.barrackLevel)}</span></div>`).join("")
-        : `<div class="gate-empty">熔炉在 30～火一 阶段无火晶前置要求</div>`;
-      const finalParts = PREREQ_KEYS.filter(k => p.need[k] > 30)
-        .map(k => `${NAME_OF[k]}${levelLabel(p.need[k])}`);
-      document.getElementById("prereqFinal").textContent = finalParts.length
-        ? `需同步升：${finalParts.join("、")}`
-        : "";
+        ? gates.map(g => `<div class="gate-row"><span class="gate-label">${g.label}</span><span class="gate-need">使馆${levelText(g.embassy)} + ${NAME_OF[g.barrack]}${levelText(g.barrackLevel)}</span></div>`).join("")
+        : `<div class="gate-empty">熔炉在 30级～火晶1 阶段无火晶前置要求</div>`;
+      const finalParts = Object.keys(reqBy).filter(k => reqBy[k] > 30).map(k => `${NAME_OF[k]}${levelText(reqBy[k])}`);
+      document.getElementById("prereqFinal").textContent = finalParts.length ? `需同步升：${finalParts.join("、")}` : "";
     }
 
     function calc() {
-      let totalCrystal = 0;
-      let totalRefine = 0;
-      const tbody = document.getElementById("tbody");
-      tbody.innerHTML = "";
-
-      // 先把各建筑目标还原为手动值
+      // 还原为手动目标
       structures.forEach(s => {
         const st = state[s.key];
         st.target = Math.max(st.manualTarget, st.current);
-        st.auto = false;
-        st.reqLabel = "";
+        st.auto = false; st.reqLabel = "";
       });
-
-      // 自动前置：按熔炉目标推导前置建筑最低等级，只上调、不覆盖更高的手动设置
       const furnaceTarget = state.furnace.target;
-      const p = autoPrereq ? deriveFirePrereqs(furnaceTarget) : null;
-      if (p) {
-        PREREQ_KEYS.forEach(k => {
+      if (autoPrereq) {
+        const reqBy = {};
+        GATES.forEach(g => {
+          if (g.target > furnaceTarget) return;
+          if (!reqBy.embassy || g.embassy > reqBy.embassy) reqBy.embassy = g.embassy;
+          if (!reqBy[g.barrack] || g.barrackLevel > reqBy[g.barrack]) reqBy[g.barrack] = g.barrackLevel;
+        });
+        Object.keys(reqBy).forEach(k => {
+          const need = reqBy[k];
           const st = state[k];
-          const need = p.need[k];
+          if (!st) return;
           if (st.target < need) st.target = need;
           if (st.manualTarget < need) st.auto = true;
-          if (need > 30) st.reqLabel = levelLabel(need);
+          if (need > 30) st.reqLabel = levelText(need);
         });
       }
-
-      // 同步下拉框显示与角标
       structures.forEach(s => {
         const st = state[s.key];
         const sel = document.getElementById(`target-${s.key}`);
         if (sel && Number(sel.value) !== st.target) sel.value = st.target;
         const badge = document.getElementById(`badge-${s.key}`);
-        if (badge) {
-          badge.innerHTML =
-            (autoPrereq && st.auto ? `<span class="tag-auto">前置·自动</span>` : "") +
-            (autoPrereq && st.reqLabel ? `<span class="tag-req">需${st.reqLabel}</span>` : "");
-        }
+        if (badge) badge.innerHTML =
+          (autoPrereq && st.auto ? `<span class="tag-auto">前置·自动</span>` : "") +
+          (autoPrereq && st.reqLabel ? `<span class="tag-req">需${st.reqLabel}</span>` : "");
       });
-
       renderPrereqPanel(furnaceTarget);
 
-      structures.forEach(s => {
-        const st = state[s.key];
-        let crystal = 0;
-        let refine = 0;
-        for (let lv = st.current + 1; lv <= st.target; lv += 1) {
-          const row = fireByLevel.get(lv);
-          if (!row || !row[s.key]) continue;
-          crystal += row[s.key][0];
-          refine += row[s.key][1];
-        }
-        totalCrystal += crystal;
-        totalRefine += refine;
+      const r = calcAll(state, bonus);
+      const tbody = document.getElementById("tbody");
+      tbody.innerHTML = r.rows.map(row => `
+        <tr${autoPrereq && state[row.key].auto ? ' class="prereq-row"' : ""}>
+          <td>${row.name}${autoPrereq && state[row.key].auto ? ' <span class="tag-auto">前置</span>' : ""}</td>
+          <td>${levelText(row.current)}</td><td>${levelText(row.target)}</td>
+          <td>${fmtWan(row.meat)}</td><td>${fmtWan(row.wood)}</td><td>${fmtWan(row.coal)}</td><td>${fmtWan(row.iron)}</td>
+          <td>${fmtInt(row.crystal)}</td><td>${fmtInt(row.refine)}</td><td>${fmtDur(row.sec)}</td>
+        </tr>
+      `).join("");
 
-        const tr = document.createElement("tr");
-        if (autoPrereq && st.auto) tr.className = "prereq-row";
-        tr.innerHTML = `
-          <td>${s.name}${autoPrereq && st.auto ? ' <span class="tag-auto">前置</span>' : ""}</td>
-          <td>${levelLabel(st.current)}</td>
-          <td>${levelLabel(st.target)}</td>
-          <td>${fmt(crystal)}</td>
-          <td>${fmt(refine)}</td>
-        `;
-        tbody.appendChild(tr);
-      });
-
-      document.getElementById("totalCrystal").textContent = fmt(totalCrystal);
-      document.getElementById("totalRefine").textContent = fmt(totalRefine);
-
-      // 大熔炉资源消耗（仅火一~火五有数据；火六~火十标记无数据）
-      const fState = state.furnace;
-      const res = calcFurnaceResource(fState.current, fState.target);
-      document.getElementById("resFurnaceRange").textContent =
-        `${levelLabel(fState.current)} → ${levelLabel(fState.target)}`;
-      document.getElementById("resMeat").textContent = fmtResourceWan(res.sum.meat);
-      document.getElementById("resWood").textContent = fmtResourceWan(res.sum.wood);
-      document.getElementById("resCoal").textContent = fmtResourceWan(res.sum.coal);
-      document.getElementById("resIron").textContent = fmtResourceWan(res.sum.iron);
-      document.getElementById("resDays").textContent = `${fmtInt(res.sum.days)} 天`;
-      const unkNote = document.getElementById("resUnknownNote");
-      if (res.unknownLevels > 0) {
-        unkNote.textContent = `⚠ 火六~火十（56 级起）共 ${res.unknownLevels} 级无资源/时间数据，未计入上方统计；源表仅提供火一~火五。`;
-      } else if (res.knownLevels > 0) {
-        unkNote.textContent = "已覆盖熔炉当前到目标的全部等级（火一~火五范围）。";
-      } else {
-        unkNote.textContent = "";
-      }
+      document.getElementById("totalCrystal").textContent = fmtInt(r.crystal);
+      document.getElementById("totalRefine").textContent = fmtInt(r.refine);
+      document.getElementById("resMeat").textContent = fmtWan(r.meat);
+      document.getElementById("resWood").textContent = fmtWan(r.wood);
+      document.getElementById("resCoal").textContent = fmtWan(r.coal);
+      document.getElementById("resIron").textContent = fmtWan(r.iron);
+      document.getElementById("resCrystal").textContent = fmtInt(r.crystal);
+      document.getElementById("resRefine").textContent = fmtInt(r.refine);
+      document.getElementById("resSecBase").textContent = fmtDur(r.secBase);
+      document.getElementById("resSec").textContent = fmtDur(r.sec);
+      document.getElementById("resBonusNote").textContent =
+        `建造速度 +${r.speed}%${r.decree ? " · 律令 ×0.8" : ""}`;
 
       const strategy = getRefineStrategy();
       const weeklyYield = strategy.weeklyYield || 0;
       const weeklyCost = strategy.weeklyCost || 0;
-      const weeks = weeklyYield > 0 ? totalRefine / weeklyYield : 0;
-      document.getElementById("weeks").textContent = weeklyYield > 0
-        ? `${fmtSmart(weeks)} 周`
-        : "—";
-      document.getElementById("weeklyYield").textContent = weeklyYield > 0
-        ? `${fmtSmart(weeklyYield)} 精炼`
-        : "—";
-      document.getElementById("weeklyCost").textContent = weeklyCost > 0
-        ? `${fmtSmart(weeklyCost)} 火晶`
-        : "—";
-      document.getElementById("totalRefineCost").textContent = weeklyYield > 0 && weeklyCost > 0
-        ? `${fmtSmart(weeks * weeklyCost)} 火晶`
-        : "—";
+      const weeks = weeklyYield > 0 ? r.refine / weeklyYield : 0;
+      document.getElementById("weeks").textContent = weeklyYield > 0 ? `${fmtSmart(weeks)} 周` : "—";
+      document.getElementById("weeklyYield").textContent = weeklyYield > 0 ? `${fmtSmart(weeklyYield)} 精炼` : "—";
+      document.getElementById("weeklyCost").textContent = weeklyCost > 0 ? `${fmtSmart(weeklyCost)} 火晶` : "—";
+      document.getElementById("totalRefineCost").textContent = weeklyYield > 0 && weeklyCost > 0 ? `${fmtSmart(weeks * weeklyCost)} 火晶` : "—";
       updateStrategyLabel();
     }
 
@@ -1453,10 +1348,10 @@
         state[s.key].manualTarget = target;
         state[s.key].target = target;
         document.getElementById(`current-${s.key}`).value = current;
+        document.getElementById(`target-${s.key}`).value = target;
       });
       calc();
     }
-
     function setAutoPrereq(on) {
       autoPrereq = !!on;
       const sw = document.getElementById("prereqSwitch");
@@ -1465,37 +1360,53 @@
       if (toggle) toggle.setAttribute("aria-checked", autoPrereq ? "true" : "false");
       calc();
     }
-
+    function bindToggle(id, field, onText, offText) {
+      const el = document.getElementById(id);
+      if (!el) return;
+      el.addEventListener("click", () => {
+        bonus[field] = !bonus[field];
+        el.textContent = bonus[field] ? onText : offText;
+        el.style.borderColor = bonus[field] ? "var(--good)" : "";
+        calc();
+      });
+    }
     function init() {
       renderCards();
       renderRefineStrategyOptions();
       renderStrategyRef();
       updateStrategyLabel();
+      // 默认熔炉目标火晶5
+      state.furnace.manualTarget = 35; state.furnace.target = 35;
+      document.getElementById("target-furnace").value = 35;
+
       const prereqToggle = document.getElementById("prereqToggle");
       if (prereqToggle) {
         prereqToggle.addEventListener("click", () => setAutoPrereq(!autoPrereq));
-        prereqToggle.addEventListener("keydown", e => {
-          if (e.key === "Enter" || e.key === " ") { e.preventDefault(); setAutoPrereq(!autoPrereq); }
-        });
+        prereqToggle.addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); setAutoPrereq(!autoPrereq); } });
       }
-      document.getElementById("refineStrategy").addEventListener("change", e => {
-        refineStrategyId = e.target.value;
-        calc();
+      document.getElementById("refineStrategy").addEventListener("change", e => { refineStrategyId = e.target.value; calc(); });
+      ["bonusSpeed", "bonusPet", "bonusDispatch"].forEach((id, i) => {
+        const f = ["speed", "pet", "dispatch"][i];
+        const el = document.getElementById(id);
+        if (el) el.addEventListener("input", e => { bonus[f] = Number(e.target.value) || 0; calc(); });
       });
+      bindToggle("bonusOfficial", "official", "+10% 已开", "未激活");
+      bindToggle("bonusDecree", "decree", "-20% 已开", "未激活");
+
       document.getElementById("reset").addEventListener("click", () => setAll(30, 30));
-      document.getElementById("presetAll3").addEventListener("click", () => setAll(45, 45));
-      document.getElementById("presetAll5").addEventListener("click", () => setAll(55, 55));
-      document.getElementById("presetAll8").addEventListener("click", () => setAll(70, 70));
-      document.getElementById("preset30to3").addEventListener("click", () => setAll(30, 45));
-      document.getElementById("preset3to5").addEventListener("click", () => setAll(45, 55));
-      document.getElementById("preset5to8").addEventListener("click", () => setAll(55, 70));
-      document.getElementById("preset8to10").addEventListener("click", () => setAll(70, 80));
-      document.getElementById("preset5to10").addEventListener("click", () => setAll(55, 80));
+      document.getElementById("presetAll3").addEventListener("click", () => setAll(33, 33));
+      document.getElementById("presetAll5").addEventListener("click", () => setAll(35, 35));
+      document.getElementById("presetAll8").addEventListener("click", () => setAll(38, 38));
+      document.getElementById("preset30to3").addEventListener("click", () => setAll(30, 33));
+      document.getElementById("preset3to5").addEventListener("click", () => setAll(33, 35));
+      document.getElementById("preset5to8").addEventListener("click", () => setAll(35, 38));
+      document.getElementById("preset8to10").addEventListener("click", () => setAll(38, 40));
+      document.getElementById("preset30to10").addEventListener("click", () => setAll(30, 40));
       calc();
     }
-
     init();
   </script>
+</script>
   
 
 </body>
