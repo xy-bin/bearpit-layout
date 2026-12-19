@@ -1,7 +1,7 @@
 <view class="page">
   <view class="hero">
     <text class="hero-eyebrow">无尽冬日 · 兵比推演</text>
-    <text class="hero-title">选关卡或传战报，<br/>找到过关提升方向。</text>
+    <text class="hero-title">{{'选关卡或传战报，\n找到过关提升方向。'}}</text>
     <text class="hero-subtitle">读取双方兵数、兵种等级与属性加成，遍历盾、矛、射全部 5,151 种整数比例。</text>
     <view class="hero-badge">🜨 地心推演　T10 / T11 · 零火晶 · 无英雄</view>
   </view>
