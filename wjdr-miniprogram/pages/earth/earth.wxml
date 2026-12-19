@@ -36,7 +36,6 @@
   <view wx:if="{{source==='ocr'}}" class="panel">
     <view class="ocr-btn {{ocrBusy?'disabled':''}}" bindtap="chooseImage">{{ocrBusy?'识别中…':'📷 选择战报截图'}}</view>
     <view class="note">{{ocrStatus || '上传战斗详情截图，自动识别双方兵数与加成，结果可手动修正'}}</view>
-    <view class="note">识别在自有服务器完成，图片不会被保留</view>
   </view>
 
   <!-- 参数 -->
@@ -95,30 +94,36 @@
   <view class="panel">
     <view class="army-head">
       <text class="army-label">录入模式</text>
-      <view class="mini-seg">
-        <view class="mini-item {{enemy.mode==='counts'?'on':''}}" data-side="enemy" bindtap="onToggleMode">按兵种</view>
-        <view class="mini-item {{enemy.mode==='total'?'on':''}}" data-side="enemy" bindtap="onToggleMode">按总量</view>
-      </view>
+      <block wx:if="{{enemyLocked}}">
+        <view class="unlock-btn" bindtap="unlockEnemy">解锁编辑</view>
+      </block>
+      <block wx:else>
+        <view class="mini-seg">
+          <view class="mini-item {{enemy.mode==='counts'?'on':''}}" data-side="enemy" bindtap="onToggleMode">按兵种</view>
+          <view class="mini-item {{enemy.mode==='total'?'on':''}}" data-side="enemy" bindtap="onToggleMode">按总量</view>
+        </view>
+      </block>
     </view>
     <view wx:if="{{enemy.mode==='total'}}" class="field-row">
       <text class="fl">总兵量</text>
-      <input class="inp" type="number" value="{{enemy.total}}" data-f="enemy.total" bindinput="onInput" placeholder="总兵量" />
+      <input class="inp" type="number" value="{{enemy.total}}" data-f="enemy.total" bindinput="onInput" placeholder="总兵量" disabled="{{enemyLocked}}" />
     </view>
     <block wx:for="{{troopNames}}" wx:key="*this" wx:for-index="k">
       <view class="troop-card">
         <view class="troop-title">{{item}}</view>
         <view wx:if="{{enemy.mode==='counts'}}" class="field-row">
           <text class="fl">兵数</text>
-          <input class="inp" type="number" value="{{enemy.counts[k]}}" data-f="enemy.counts.{{k}}" bindinput="onInput" placeholder="未出征填0" />
+          <input class="inp" type="number" value="{{enemy.counts[k]}}" data-f="enemy.counts.{{k}}" bindinput="onInput" placeholder="未出征填0" disabled="{{enemyLocked}}" />
         </view>
         <view class="field-row">
           <text class="fl">等级</text>
-          <view class="picker gsheet-pick" data-field="tier" data-side="enemy" data-k="{{k}}" bindtap="openSheet">T{{enemy.tiers[k]}} ▾</view>
+          <view wx:if="{{enemyLocked}}" class="picker disabled">T{{enemy.tiers[k]}}</view>
+          <view wx:else class="picker gsheet-pick" data-field="tier" data-side="enemy" data-k="{{k}}" bindtap="openSheet">T{{enemy.tiers[k]}} ▾</view>
         </view>
         <view class="bonus-grid">
           <view wx:for="{{metricNames}}" wx:key="*this" wx:for-index="j" class="bonus-cell">
             <text class="bl">{{item}}%</text>
-            <input class="inp-sm" type="digit" value="{{enemy.bonus[k][j]}}" data-f="enemy.bonus.{{k}}.{{j}}" bindinput="onInput" placeholder="0" />
+            <input class="inp-sm" type="digit" value="{{enemy.bonus[k][j]}}" data-f="enemy.bonus.{{k}}.{{j}}" bindinput="onInput" placeholder="0" disabled="{{enemyLocked}}" />
           </view>
         </view>
       </view>

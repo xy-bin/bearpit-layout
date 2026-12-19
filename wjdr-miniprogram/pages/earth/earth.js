@@ -72,7 +72,8 @@ Page({
     hasPri: false,
 
     ocrBusy: false,
-    ocrStatus: ''
+    ocrStatus: '',
+    enemyLocked: false
   },
 
   onLoad: function () {
@@ -86,11 +87,18 @@ Page({
   /* ---------- 输入编辑 ---------- */
   onSourceChange: function (e) {
     var src = e.currentTarget.dataset.src;
-    this.setData({ source: src, hasResult: false, result: emptyResult() });
+    this.setData({ source: src, hasResult: false, result: emptyResult(), enemyLocked: false });
     if (src === 'stage') this.matchStage();
+  },
+  unlockEnemy: function () {
+    this.setData({ enemyLocked: false });
   },
   onToggleMode: function (e) {
     var side = e.currentTarget.dataset.side; // own / enemy
+    if (side === 'enemy' && this.data.enemyLocked) {
+      wx.showToast({ title: '敌方数据已锁定，请先解锁', icon: 'none' });
+      return;
+    }
     var key = side + '.mode';
     var next = this.data[side].mode === 'counts' ? 'total' : 'counts';
     var patch = {};
@@ -99,8 +107,8 @@ Page({
   },
   onInput: function (e) {
     var f = e.currentTarget.dataset.f; // 如 own.counts.0 / enemy.bonus.1.2 / runs / stageNumber / priStep
+    if (this.data.enemyLocked && f.indexOf('enemy.') === 0) return;
     var v = e.detail.value;
-    var parts = f.split('.');
     var patch = {};
     patch[f] = v;
     this.setData(patch);
@@ -122,6 +130,7 @@ Page({
       title = '宠物攻防联动'; value = this.data.petLink;
     } else if (field === 'tier') {
       var side = e.currentTarget.dataset.side, k = Number(e.currentTarget.dataset.k);
+      if (side === 'enemy' && this.data.enemyLocked) return;
       opts = [{ v: 10, l: 'T10' }, { v: 11, l: 'T11' }];
       title = (side === 'own' ? '我方' : '对方') + troopNames[k] + '兵种等级';
       value = this.data[side].tiers[k];
@@ -143,6 +152,7 @@ Page({
     else if (field === 'petLink') patch.petLink = v;
     else if (field === 'tier') {
       var side = this.data.sheetSide, k = Number(this.data.sheetK);
+      if (side === 'enemy' && this.data.enemyLocked) return;
       patch[side + '.tiers[' + k + ']'] = Number(v);
     }
     this.setData(patch, function () {
@@ -202,7 +212,8 @@ Page({
       'enemy.tiers': s.tiers.slice(),
       'enemy.bonus': bonus,
       'enemy.mode': 'counts',
-      stageMatchInfo: '已载入：' + cand.label + '（敌方数据可手动修正）',
+      enemyLocked: true,
+      stageMatchInfo: '已载入：' + cand.label + '（敌方数据已锁定为关卡原值）',
       hasResult: false, result: emptyResult()
     });
   },
@@ -477,7 +488,7 @@ Page({
     this.setData({
       source: 'manual', own: sideTemplate(), enemy: sideTemplate(),
       hasResult: false, result: emptyResult(), hasPri: false, priRows: [],
-      ocrStatus: '', stageMatchInfo: ''
+      ocrStatus: '', stageMatchInfo: '', enemyLocked: false
     });
   }
 });

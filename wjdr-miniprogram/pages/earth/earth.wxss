@@ -32,6 +32,8 @@
 .mini-seg { display: flex; border: 2rpx solid #e5d8ec; border-radius: 999rpx; overflow: hidden; }
 .mini-item { padding: 10rpx 22rpx; font-size: 22rpx; color: #7b3f8c; }
 .mini-item.on { background: #7b3f8c; color: #fff; font-weight: 700; }
+.unlock-btn { padding: 8rpx 20rpx; border-radius: 999rpx; background: #f4ebf8; color: #7b3f8c; font-size: 22rpx; }
+.picker.disabled { color: #8b7796; background: #f4f1f6; }
 .field-row { display: flex; align-items: center; gap: 16rpx; margin: 10rpx 0; }
 .fl { flex: 0 0 90rpx; font-size: 23rpx; color: #8b7796; }
 .troop-card { margin-top: 16rpx; padding: 16rpx; border: 2rpx solid #f0e8f4; border-radius: 12rpx; background: #fdfbfe; }
