@@ -1,15 +1,13 @@
 <view class="page">
   <view class="hero">
     <text class="hero-eyebrow">数值计算器</text>
-    <text class="hero-title">🧠 专家技能升级</text>
+    <text class="hero-title">🧠 专家升级消耗计算</text>
     <text class="hero-subtitle">选专家、设等级区间，计算好感度、印记、技能经验与学识之书</text>
   </view>
 
   <text class="section-title">选择专家</text>
   <view class="panel">
-    <picker mode="selector" range="{{experts}}" range-key="name" value="{{expertIdx}}" bindchange="onExpert">
-      <view class="picker">{{experts[expertIdx].name}} ▾</view>
-    </picker>
+    <view class="picker gsheet-pick" data-field="expert" bindtap="openSheet">{{experts[expertIdx].name}} ▾</view>
   </view>
 
   <text class="section-title">专家等级</text>
@@ -17,15 +15,11 @@
     <view class="brow">
       <view class="bfield">
         <text class="label">当前 Lv.</text>
-        <picker mode="selector" range="{{levels}}" value="{{fromIdx}}" bindchange="onFrom">
-          <view class="picker">{{from}} ▾</view>
-        </picker>
+        <view class="picker gsheet-pick" data-field="from" bindtap="openSheet">{{from}} ▾</view>
       </view>
       <view class="bfield">
         <text class="label">目标 Lv.</text>
-        <picker mode="selector" range="{{levels}}" value="{{toIdx}}" bindchange="onTo">
-          <view class="picker">{{to}} ▾</view>
-        </picker>
+        <view class="picker gsheet-pick" data-field="to" bindtap="openSheet">{{to}} ▾</view>
       </view>
     </view>
     <view class="result-grid">
@@ -43,15 +37,11 @@
       <view class="brow">
         <view class="bfield">
           <text class="label">当前</text>
-          <picker mode="selector" range="{{item.levelOpts}}" value="{{item.fromIdx}}" data-idx="{{index}}" bindchange="onSkillFrom">
-            <view class="picker">Lv.{{item.from}} ▾</view>
-          </picker>
+          <view class="picker gsheet-pick" data-field="skillFrom" data-idx="{{index}}" bindtap="openSheet">Lv.{{item.from}} ▾</view>
         </view>
         <view class="bfield">
           <text class="label">目标（max {{item.max}}）</text>
-          <picker mode="selector" range="{{item.levelOpts}}" value="{{item.toIdx}}" data-idx="{{index}}" bindchange="onSkillTo">
-            <view class="picker">Lv.{{item.to}} ▾</view>
-          </picker>
+          <view class="picker gsheet-pick" data-field="skillTo" data-idx="{{index}}" bindtap="openSheet">Lv.{{item.to}} ▾</view>
         </view>
       </view>
       <view class="sresult">
@@ -72,4 +62,17 @@
   </view>
 
   <view class="reset-btn" bindtap="reset">重置当前专家</view>
+
+  <!-- 通用选择弹层 -->
+  <view wx:if="{{sheetShow}}" class="gsheet-mask" bindtap="closeSheet">
+    <view class="gsheet" catchtap="noop">
+      <view class="gsheet-title">{{sheetTitle}}</view>
+      <scroll-view scroll-y class="gsheet-scroll">
+        <view class="gsheet-grid">
+          <view wx:for="{{sheetOptions}}" wx:key="v" class="gsheet-item {{sheetValue === item.v ? 'gsheet-active' : ''}}"
+                data-v="{{item.v}}" bindtap="onSheetPick">{{item.l}}</view>
+        </view>
+      </scroll-view>
+    </view>
+  </view>
 </view>

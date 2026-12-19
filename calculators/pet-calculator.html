@@ -1,0 +1,223 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>宠物消耗计算器-冬日工具箱</title>
+<style>
+  :root {
+    --bg0:#07111f;--bg1:#0d1830;--line:rgba(148,163,184,.24);--txt:#e2e8f0;--muted:#94a3b8;
+    --panel:rgba(9,17,32,.78);--surface:rgba(15,23,42,.8);--surface-soft:rgba(15,23,42,.56);
+    --acc1:#f59e0b;--acc2:#22d3ee;--hi:#fb923c;--sel:#2563eb;--sel-bg:rgba(37,99,235,.18);
+    --shadow:0 24px 56px rgba(2,6,23,.34);
+  }
+  body.theme-day {
+    --bg0:#eef5ff;--bg1:#f8fbff;--line:rgba(15,23,42,.12);--txt:#0f172a;--muted:#475569;
+    --panel:rgba(255,255,255,.92);--surface:rgba(255,255,255,.96);--surface-soft:rgba(241,245,249,.94);
+    --acc1:#d97706;--acc2:#0284c7;--hi:#ea580c;--sel:#2563eb;--sel-bg:#eff6ff;
+    --shadow:0 18px 42px rgba(15,23,42,.14);
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:"Source Han Sans SC","Microsoft YaHei",sans-serif;color:var(--txt);min-height:100vh;
+    background:radial-gradient(960px 520px at -10% -10%,rgba(245,158,11,.20),transparent 62%),
+    radial-gradient(820px 460px at 110% 0%,rgba(34,211,238,.16),transparent 64%),
+    linear-gradient(145deg,var(--bg0),var(--bg1));padding:16px;transition:background .2s,color .2s}
+  .home-btn,.theme-toggle{position:fixed;top:12px;z-index:20;border:1px solid var(--line);background:var(--surface);
+    color:var(--txt);border-radius:999px;padding:9px 14px;font-size:12px;font-weight:700;box-shadow:var(--shadow);text-decoration:none}
+  .home-btn{left:12px}.theme-toggle{right:12px;cursor:pointer}
+  .wrap{width:min(920px,calc(100vw - 32px));margin:64px auto 28px;display:grid;gap:16px}
+  .card{border:1px solid var(--line);border-radius:22px;background:var(--panel);box-shadow:var(--shadow);padding:clamp(18px,2.5vw,28px)}
+  .eyebrow{display:inline-block;padding:6px 11px;border-radius:999px;background:rgba(34,211,238,.12);color:var(--acc2);
+    font-size:12px;font-weight:700;margin-bottom:12px}
+  h1{font-size:clamp(22px,4vw,32px);margin-bottom:8px;background:linear-gradient(90deg,var(--acc1),var(--acc2));
+    -webkit-background-clip:text;background-clip:text;color:transparent}
+  .sub{color:var(--muted);font-size:13px;line-height:1.6}
+  h2{font-size:17px;margin:4px 0 14px;color:var(--acc2)}
+  .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px}
+  .field label{display:block;font-size:12px;color:var(--muted);margin-bottom:6px}
+  .pick{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:12px 14px;border:1px solid var(--line);
+    border-radius:12px;background:var(--surface-soft);font-size:15px;font-weight:600;cursor:pointer;user-select:none}
+  .pick:hover{border-color:var(--acc2)}
+  .pick .car{color:var(--muted)}
+  .kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:12px;margin-top:14px}
+  .kpi{padding:14px;border:1px solid var(--line);border-radius:14px;background:var(--surface-soft);text-align:center}
+  .kpi .k{display:block;font-size:12px;color:var(--muted)}
+  .kpi .v{display:block;margin-top:6px;font-size:clamp(20px,3vw,26px);font-weight:800;color:var(--acc2)}
+  .kpi .v.hi{color:var(--hi)}
+  .note{color:var(--muted);font-size:12px;line-height:1.6;margin-top:12px}
+  .reset{margin-top:4px;padding:12px;border:1px solid var(--line);border-radius:12px;background:var(--surface-soft);
+    color:var(--acc2);font-size:14px;font-weight:700;cursor:pointer;text-align:center}
+  .mask{position:fixed;inset:0;background:rgba(2,6,23,.5);z-index:100;display:none;align-items:flex-end;justify-content:center}
+  .mask.show{display:flex}
+  .sheet{width:min(560px,100%);background:var(--surface);border-radius:22px 22px 0 0;padding:22px 18px calc(22px + env(safe-area-inset-bottom));
+    box-shadow:0 -12px 40px rgba(0,0,0,.3)}
+  .sheet h3{text-align:center;font-size:16px;margin-bottom:16px}
+  .sheet-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;max-height:56vh;overflow:auto;padding:2px}
+  .opt{padding:12px 6px;text-align:center;border:1px solid var(--line);border-radius:11px;background:var(--surface-soft);
+    font-size:14px;cursor:pointer;user-select:none}
+  .opt.active{border-color:var(--sel);background:var(--sel-bg);color:var(--sel);font-weight:800}
+  .foot{text-align:center;color:var(--muted);font-size:12px;margin-top:10px}
+</style>
+</head>
+<body>
+<a class="home-btn" href="../index.html">← 返回工具站</a>
+<button class="theme-toggle" id="themeBtn">🌙 夜间</button>
+<div class="wrap">
+  <div class="card">
+    <span class="eyebrow">数值计算器</span>
+    <h1>🐾 宠物消耗计算器</h1>
+    <div class="sub">选宠物、设等级与品质区间，一次算全宠物食物、进阶材料（技能）与精炼印记。14 只宠物按稀有度共享消耗表，数据来自 Whiteout Survival Wiki 多源交叉校验。</div>
+  </div>
+
+  <div class="card">
+    <h2>选择宠物</h2>
+    <div class="grid">
+      <div class="field"><label>宠物</label>
+        <div class="pick" data-field="pet" id="pickPet"><span id="petLabel"></span><span class="car">▾</span></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>① 等级升级</h2>
+    <div class="grid">
+      <div class="field"><label>当前等级</label>
+        <div class="pick" data-field="from" id="pickFrom"><span id="fromLabel"></span><span class="car">▾</span></div>
+      </div>
+      <div class="field"><label>目标等级</label>
+        <div class="pick" data-field="to" id="pickTo"><span id="toLabel"></span><span class="car">▾</span></div>
+      </div>
+    </div>
+    <div class="kpis"><div class="kpi"><span class="k">宠物食物</span><span class="v hi" id="rFood">0</span></div></div>
+    <div class="note" id="foodNote"></div>
+  </div>
+
+  <div class="card">
+    <h2>② 进阶材料（技能）</h2>
+    <div class="kpis">
+      <div class="kpi"><span class="k">驯兽手册</span><span class="v" id="rManual">0</span></div>
+      <div class="kpi"><span class="k">活力药水</span><span class="v" id="rPotion">0</span></div>
+      <div class="kpi"><span class="k">强化血清</span><span class="v" id="rSerum">0</span></div>
+    </div>
+    <div class="note" id="advNote"></div>
+    <div class="note">每 10 级进阶一次，同时提升技能档位</div>
+  </div>
+
+  <div class="card">
+    <h2>③ 品质精炼</h2>
+    <div class="grid">
+      <div class="field"><label>当前品质</label>
+        <div class="pick" data-field="fromTier" id="pickFromTier"><span id="fromTierLabel"></span><span class="car">▾</span></div>
+      </div>
+      <div class="field"><label>目标品质</label>
+        <div class="pick" data-field="toTier" id="pickToTier"><span id="toTierLabel"></span><span class="car">▾</span></div>
+      </div>
+    </div>
+    <div class="kpis">
+      <div class="kpi"><span class="k">普通野性印记</span><span class="v" id="rMarkC">0</span></div>
+      <div class="kpi"><span class="k">高级野性印记</span><span class="v" id="rMarkA">0</span></div>
+    </div>
+    <div class="note" id="refineNote"></div>
+    <div class="reset" id="resetBtn">重置当前宠物</div>
+  </div>
+  <div class="foot">永誓盟 · 工具站 · 数据本地计算</div>
+</div>
+
+<div class="mask" id="mask">
+  <div class="sheet" id="sheet">
+    <h3 id="sheetTitle">选择</h3>
+    <div class="sheet-grid" id="sheetGrid"></div>
+  </div>
+</div>
+
+<script>
+const D = {"tiers":["Common","Uncommon","Rare","Epic","Legendary"],"tierNames":{"Common":"普通","Uncommon":"稀有","Rare":"精良","Epic":"史诗","Legendary":"传说"},"pets":[{"id":"cave_hyena","name":"洞穴鬣狗","rarity":"Common","maxLv":50},{"id":"arctic_wolf","name":"北极狼","rarity":"Uncommon","maxLv":60},{"id":"musk_ox","name":"麝牛","rarity":"Uncommon","maxLv":60},{"id":"giant_tapir","name":"巨貘","rarity":"Rare","maxLv":70},{"id":"titan_roc","name":"泰坦巨鹰","rarity":"Rare","maxLv":70},{"id":"giant_elk","name":"大角鹿","rarity":"Epic","maxLv":80},{"id":"snow_leopard","name":"雪豹","rarity":"Epic","maxLv":80},{"id":"cave_lion","name":"洞穴狮","rarity":"Legendary","maxLv":100},{"id":"snow_ape","name":"雪猿","rarity":"Legendary","maxLv":100},{"id":"iron_rhino","name":"铁犀","rarity":"Legendary","maxLv":100},{"id":"saber_tiger","name":"剑齿虎","rarity":"Legendary","maxLv":100},{"id":"mammoth","name":"猛犸象","rarity":"Legendary","maxLv":100},{"id":"frost_gorilla","name":"冰霜巨猿","rarity":"Legendary","maxLv":100},{"id":"frostscale_chameleon","name":"霜鳞变色龙","rarity":"Legendary","maxLv":100}],"food":{"Common":{"food":[0,150,160,170,180,190,200,210,220,235,250,265,280,295,310,325,340,355,370,390,410,430,450,470,490,510,530,550,570,600,630,660,690,720,750,780,810,840,870,910,950,990,1030,1070,1110,1150,1190,1230,1270,1320],"cum":[0,0,150,310,480,660,850,1050,1260,1480,1715,1965,2230,2510,2805,3115,3440,3780,4135,4505,4895,5305,5735,6185,6655,7145,7655,8185,8735,9305,9905,10535,11195,11885,12605,13355,14135,14945,15785,16655,17565,18515,19505,20535,21605,22715,23865,25055,26285,27555,28875],"maxLv":50},"Uncommon":{"food":[0,200,220,240,260,280,300,320,340,370,400,430,460,490,520,550,580,610,640,680,720,760,800,840,880,920,960,1000,1040,1100,1160,1220,1280,1340,1400,1460,1520,1580,1640,1720,1800,1880,1960,2040,2120,2200,2280,2360,2440,2540,2640,2740,2840,2940,3040,3140,3240,3340,3440,3560],"cum":[0,0,200,420,660,920,1200,1500,1820,2160,2530,2930,3360,3820,4310,4830,5380,5960,6570,7210,7890,8610,9370,10170,11010,11890,12810,13770,14770,15810,16910,18070,19290,20570,21910,23310,24770,26290,27870,29510,31230,33030,34910,36870,38910,41030,43230,45510,47870,50310,52850,55490,58230,61070,64010,67050,70190,73430,76770,80210,83770],"maxLv":60},"Rare":{"food":[0,300,330,360,390,420,450,480,510,555,600,645,690,735,780,825,870,915,960,1020,1080,1140,1200,1260,1320,1380,1440,1500,1560,1650,1740,1830,1920,2010,2100,2190,2280,2370,2460,2580,2700,2820,2940,3060,3180,3300,3420,3540,3660,3810,3960,4110,4260,4410,4560,4710,4860,5010,5160,5340,5520,5700,5880,6060,6240,6420,6600,6780,6960,7140],"cum":[0,0,300,630,990,1380,1800,2250,2730,3240,3795,4395,5040,5730,6465,7245,8070,8940,9855,10815,11835,12915,14055,15255,16515,17835,19215,20655,22155,23715,25365,27105,28935,30855,32865,34965,37155,39435,41805,44265,46845,49545,52365,55305,58365,61545,64845,68265,71805,75465,79275,83235,87345,91605,96015,100575,105285,110145,115155,120315,125655,131175,136875,142755,148815,155055,161475,168075,174855,181815,188955],"maxLv":70},"Epic":{"food":[0,400,440,480,520,560,600,640,680,740,800,860,920,980,1040,1100,1160,1220,1280,1360,1440,1520,1600,1680,1760,1840,1920,2000,2080,2200,2320,2440,2560,2680,2800,2920,3040,3160,3280,3440,3600,3760,3920,4080,4240,4400,4560,4720,4880,5080,5280,5480,5680,5880,6080,6280,6480,6680,6880,7120,7360,7600,7840,8080,8320,8560,8800,9040,9280,9520,9760,10000,10240,10480,10720,10960,11200,11440,11680,12000],"cum":[0,0,400,840,1320,1840,2400,3000,3640,4320,5060,5860,6720,7640,8620,9660,10760,11920,13140,14420,15780,17220,18740,20340,22020,23780,25620,27540,29540,31620,33820,36140,38580,41140,43820,46620,49540,52580,55740,59020,62460,66060,69820,73740,77820,82060,86460,91020,95740,100620,105700,110980,116460,122140,128020,134100,140380,146860,153540,160420,167540,174900,182500,190340,198420,206740,215300,224100,233140,242420,251940,261700,271700,281940,292420,303140,314100,325300,336740,348420,360420],"maxLv":80},"Legendary":{"food":[0,500,550,600,650,700,750,800,850,925,1000,1075,1150,1225,1300,1375,1450,1525,1600,1700,1800,1900,2000,2100,2200,2300,2400,2500,2600,2750,2900,3050,3200,3350,3500,3650,3800,3950,4100,4300,4500,4700,4900,5100,5300,5500,5700,5900,6100,6350,6600,6850,7100,7350,7600,7850,8100,8350,8600,8900,9200,9500,9800,10100,10400,10700,11000,11300,11600,11900,12200,12500,12800,13100,13400,13700,14000,14300,14600,15000,15400,15800,16200,16600,17000,17400,17800,18200,18600,19000,19400,19800,20200,20600,21000,21400,21800,22200,22600,23100],"cum":[0,0,500,1050,1650,2300,3000,3750,4550,5400,6325,7325,8400,9550,10775,12075,13450,14900,16425,18025,19725,21525,23425,25425,27525,29725,32025,34425,36925,39525,42275,45175,48225,51425,54775,58275,61925,65725,69675,73775,78075,82575,87275,92175,97275,102575,108075,113775,119675,125775,132125,138725,145575,152675,160025,167625,175475,183575,191925,200525,209425,218625,228125,237925,248025,258425,269125,280125,291425,303025,314925,327125,339625,352425,365525,378925,392625,406625,420925,435525,450525,465925,481725,497925,514525,531525,548925,566725,584925,603525,622525,641925,661725,681925,702525,723525,744925,766725,788925,811525,834625],"maxLv":100}},"adv":{"Common":{"10":{"manual":15,"potion":0,"serum":0},"20":{"manual":30,"potion":0,"serum":0},"30":{"manual":45,"potion":10,"serum":0},"40":{"manual":60,"potion":20,"serum":0},"50":{"manual":90,"potion":30,"serum":10}},"Uncommon":{"10":{"manual":20,"potion":0,"serum":0},"20":{"manual":40,"potion":0,"serum":0},"30":{"manual":60,"potion":10,"serum":0},"40":{"manual":90,"potion":20,"serum":0},"50":{"manual":130,"potion":30,"serum":10},"60":{"manual":175,"potion":50,"serum":20}},"Rare":{"10":{"manual":25,"potion":0,"serum":0},"20":{"manual":50,"potion":0,"serum":0},"30":{"manual":75,"potion":10,"serum":0},"40":{"manual":100,"potion":20,"serum":0},"50":{"manual":155,"potion":30,"serum":10},"60":{"manual":200,"potion":50,"serum":20},"70":{"manual":255,"potion":80,"serum":40}},"Epic":{"10":{"manual":30,"potion":0,"serum":0},"20":{"manual":60,"potion":0,"serum":0},"30":{"manual":95,"potion":10,"serum":0},"40":{"manual":125,"potion":20,"serum":0},"50":{"manual":190,"potion":30,"serum":10},"60":{"manual":250,"potion":50,"serum":20},"70":{"manual":310,"potion":80,"serum":40},"80":{"manual":380,"potion":100,"serum":60}},"Legendary":{"10":{"manual":35,"potion":0,"serum":0},"20":{"manual":70,"potion":0,"serum":0},"30":{"manual":110,"potion":15,"serum":0},"40":{"manual":145,"potion":35,"serum":0},"50":{"manual":220,"potion":50,"serum":10},"60":{"manual":290,"potion":65,"serum":20},"70":{"manual":365,"potion":85,"serum":40},"80":{"manual":440,"potion":100,"serum":60},"90":{"manual":585,"potion":115,"serum":80},"100":{"manual":730,"potion":135,"serum":100}}},"refine":{"Common":{"green":[1,0],"blue":[5,0],"purple":[20,0],"gold":[0,4]},"Uncommon":{"green":[2,0],"blue":[8,0],"purple":[30,0],"gold":[0,5]},"Rare":{"green":[3,0],"blue":[12,0],"purple":[40,0],"gold":[0,7]},"Epic":{"green":[4,0],"blue":[15,0],"purple":[50,0],"gold":[0,8]},"Legendary":{"green":[5,0],"blue":[20,0],"purple":[60,0],"gold":[0,10]}},"refineOrder":["green","blue","purple","gold"],"refineNames":{"green":"绿色","blue":"蓝色","purple":"紫色","gold":"金色"}};
+function fmt(n){ return String(Math.round(n||0)).replace(/\B(?=(\d{3})+(?!\d))/g, ','); }
+const pets = D.pets;
+let state = { petIdx:0, petId:pets[0].id, from:1, to:10, fromTier:'green', toTier:'gold' };
+let sheetField = '';
+
+function petById(id){ return pets.find(x=>x.id===id) || pets[0]; }
+function levelOpts(id){ const p=petById(id); const a=[]; for(let l=1;l<=p.maxLv;l++) a.push({v:l,l:'Lv.'+l}); return a; }
+function tierOpt(){ return D.refineOrder.map(k=>({v:k,l:D.refineNames[k]})); }
+
+function calc(){
+  const s = state, p = petById(s.petId);
+  const cum = D.food[p.rarity].cum;
+  s.from = Math.max(1, Math.min(p.maxLv, s.from|0));
+  s.to = Math.max(s.from, Math.min(p.maxLv, s.to|0));
+  const food = cum[s.to] - cum[s.from];
+  // 进阶
+  const adv = D.adv[p.rarity]; let manual=0,potion=0,serum=0; const nodes=[];
+  for(let lv=10; lv<=p.maxLv; lv+=10){ if(s.from<lv && s.to>=lv){ const a=adv[lv]||{manual:0,potion:0,serum:0}; manual+=a.manual; potion+=a.potion; serum+=a.serum; nodes.push(lv); } }
+  // 精炼
+  const rf=D.refine[p.rarity], ord=D.refineOrder;
+  let fi=ord.indexOf(s.fromTier), ti=ord.indexOf(s.toTier); if(fi<0)fi=0; if(ti<fi)ti=fi;
+  let mc=0,ma=0; const steps=[];
+  for(let i=fi+1;i<=ti;i++){ const c=rf[ord[i]]||[0,0]; mc+=c[0]; ma+=c[1]; steps.push(D.refineNames[ord[i]]); }
+
+  document.getElementById('petLabel').textContent = p.name+'（'+D.tierNames[p.rarity]+' · 满级'+p.maxLv+'）';
+  document.getElementById('fromLabel').textContent = 'Lv.'+s.from;
+  document.getElementById('toLabel').textContent = 'Lv.'+s.to;
+  document.getElementById('fromTierLabel').textContent = D.refineNames[s.fromTier];
+  document.getElementById('toTierLabel').textContent = D.refineNames[s.toTier];
+  document.getElementById('rFood').textContent = fmt(food);
+  document.getElementById('rManual').textContent = fmt(manual);
+  document.getElementById('rPotion').textContent = fmt(potion);
+  document.getElementById('rSerum').textContent = fmt(serum);
+  document.getElementById('rMarkC').textContent = fmt(mc);
+  document.getElementById('rMarkA').textContent = fmt(ma);
+  document.getElementById('foodNote').textContent = 'Lv.'+s.from+' → Lv.'+s.to+' 累计所需宠物食物';
+  document.getElementById('advNote').textContent = nodes.length ? '进阶节点 Lv.'+nodes.join(' / Lv.') : '未跨越进阶节点';
+  document.getElementById('refineNote').textContent = steps.length ? steps.join(' → ') : '无精炼提升';
+}
+
+function loadPet(idx){
+  const p=pets[idx];
+  state.petIdx=idx; state.petId=p.id; state.from=1; state.to=Math.min(10,p.maxLv);
+  state.fromTier='green'; state.toTier='gold';
+  calc();
+}
+
+function openSheet(field){
+  sheetField=field; let opts=[], title='', val=null;
+  if(field==='pet'){ opts=pets.map((x,i)=>({v:i,l:x.name})); title='选择宠物'; val=state.petIdx; }
+  else if(field==='from'||field==='to'){ opts=levelOpts(state.petId); title=field==='from'?'当前等级':'目标等级'; val=field==='from'?state.from:state.to; }
+  else if(field==='fromTier'||field==='toTier'){ opts=tierOpt(); title=field==='fromTier'?'当前品质':'目标品质'; val=field==='fromTier'?state.fromTier:state.toTier; }
+  document.getElementById('sheetTitle').textContent=title;
+  const grid=document.getElementById('sheetGrid'); grid.innerHTML='';
+  opts.forEach(o=>{
+    const el=document.createElement('div');
+    el.className='opt'+(o.v===val?' active':''); el.textContent=o.l;
+    el.addEventListener('click',()=>{ document.getElementById('mask').classList.remove('show'); pick(o.v); });
+    grid.appendChild(el);
+  });
+  document.getElementById('mask').classList.add('show');
+}
+function pick(v){
+  if(sheetField==='pet'){ loadPet(Number(v)); return; }
+  if(sheetField==='from'){ state.from=Number(v); if(state.to<state.from) state.to=state.from; }
+  else if(sheetField==='to'){ state.to=Number(v); if(state.to<state.from) state.to=state.from; }
+  else if(sheetField==='fromTier'){ state.fromTier=v; const o=D.refineOrder; if(o.indexOf(state.toTier)<o.indexOf(v)) state.toTier=v; }
+  else if(sheetField==='toTier'){ state.toTier=v; const o=D.refineOrder; if(o.indexOf(v)<o.indexOf(state.fromTier)) state.toTier=state.fromTier; }
+  calc();
+}
+function init(){
+  ['pickPet','pickFrom','pickTo','pickFromTier','pickToTier'].forEach(id=>{
+    document.getElementById(id).addEventListener('click',e=>openSheet(e.currentTarget.dataset.field));
+  });
+  document.getElementById('resetBtn').addEventListener('click',()=>loadPet(state.petIdx));
+  document.getElementById('mask').addEventListener('click',e=>{ if(e.target.id==='mask') e.currentTarget.classList.remove('show'); });
+  // 主题
+  const saved=localStorage.getItem('winter-theme');
+  if(saved==='day') document.body.classList.add('theme-day');
+  const btn=document.getElementById('themeBtn');
+  function upd(){ btn.textContent=document.body.classList.contains('theme-day')?'☀️ 日间':'🌙 夜间'; }
+  upd();
+  btn.addEventListener('click',()=>{ const day=document.body.classList.toggle('theme-day'); localStorage.setItem('winter-theme',day?'day':'night'); upd(); });
+  loadPet(0);
+}
+init();
+</script>
+</body>
+</html>

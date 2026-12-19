@@ -1,0 +1,80 @@
+<view class="page">
+  <view class="hero">
+    <text class="hero-eyebrow">数值计算器</text>
+    <text class="hero-title">🐾 宠物消耗计算</text>
+    <text class="hero-subtitle">选宠物、设等级与品质区间，一次算全食物、进阶材料与精炼印记</text>
+  </view>
+
+  <!-- 选择宠物 -->
+  <text class="section-title">选择宠物</text>
+  <view class="panel">
+    <view class="picker gsheet-pick" data-field="pet" bindtap="openSheet">{{petName}}（{{petTier}} · 满级{{petMax}}） ▾</view>
+  </view>
+
+  <!-- 等级升级 -->
+  <text class="section-title">① 等级升级</text>
+  <view class="panel">
+    <view class="brow">
+      <view class="bfield">
+        <text class="label">当前等级</text>
+        <view class="picker gsheet-pick" data-field="from" bindtap="openSheet">Lv.{{from}} ▾</view>
+      </view>
+      <view class="bfield">
+        <text class="label">目标等级</text>
+        <view class="picker gsheet-pick" data-field="to" bindtap="openSheet">Lv.{{to}} ▾</view>
+      </view>
+    </view>
+    <view class="kpi">
+      <text class="rk">宠物食物</text>
+      <text class="rv hi">{{result.food}}</text>
+    </view>
+    <view class="note">Lv.{{from}} → Lv.{{to}} 累计所需食物</view>
+  </view>
+
+  <!-- 进阶 / 技能 -->
+  <text class="section-title">② 进阶材料（技能）</text>
+  <view class="panel">
+    <view class="result-grid">
+      <view class="result"><text class="rk">驯兽手册</text><text class="rv">{{result.manual}}</text></view>
+      <view class="result"><text class="rk">活力药水</text><text class="rv">{{result.potion}}</text></view>
+      <view class="result"><text class="rk">强化血清</text><text class="rv">{{result.serum}}</text></view>
+    </view>
+    <view class="note">{{result.advText}}</view>
+    <view class="note">每 10 级进阶一次，同时提升技能档位</view>
+  </view>
+
+  <!-- 精炼 -->
+  <text class="section-title">③ 品质精炼</text>
+  <view class="panel">
+    <view class="brow">
+      <view class="bfield">
+        <text class="label">当前品质</text>
+        <view class="picker gsheet-pick" data-field="fromTier" bindtap="openSheet">{{fromTierLabel}} ▾</view>
+      </view>
+      <view class="bfield">
+        <text class="label">目标品质</text>
+        <view class="picker gsheet-pick" data-field="toTier" bindtap="openSheet">{{toTierLabel}} ▾</view>
+      </view>
+    </view>
+    <view class="result-grid">
+      <view class="result"><text class="rk">普通野性印记</text><text class="rv">{{result.markCommon}}</text></view>
+      <view class="result"><text class="rk">高级野性印记</text><text class="rv">{{result.markAdvanced}}</text></view>
+    </view>
+    <view class="note">{{result.refineText}}</view>
+  </view>
+
+  <view class="reset-btn" bindtap="reset">重置当前宠物</view>
+
+  <!-- 通用选择弹层 -->
+  <view wx:if="{{sheetShow}}" class="gsheet-mask" bindtap="closeSheet">
+    <view class="gsheet" catchtap="noop">
+      <view class="gsheet-title">{{sheetTitle}}</view>
+      <scroll-view scroll-y class="gsheet-scroll">
+        <view class="gsheet-grid">
+          <view wx:for="{{sheetOptions}}" wx:key="v" class="gsheet-item {{sheetValue === item.v ? 'gsheet-active' : ''}}"
+                data-v="{{item.v}}" bindtap="onSheetPick">{{item.l}}</view>
+        </view>
+      </scroll-view>
+    </view>
+  </view>
+</view>

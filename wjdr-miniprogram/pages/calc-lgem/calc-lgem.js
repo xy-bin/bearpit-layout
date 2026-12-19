@@ -23,7 +23,9 @@ Page({
     gemToOpts: [],
     eqFromIdx: 0, eqToIdx: 0, eqPieces: 1,
     gemFromIdx: 0, gemToIdx: 0, gemPieces: 1,
-    eq: {}, gem: {}
+    eq: {}, gem: {},
+    // 通用选择弹层
+    sheetShow: false, sheetTitle: '', sheetOptions: [], sheetValue: null, sheetField: ''
   },
 
   onLoad: function () {
@@ -55,6 +57,42 @@ Page({
   },
   onGemTo: function (e) { this.setData({ gemToIdx: Number(e.detail.value) }, this.recalc); },
   onGemPieces: function (e) { this.setData({ gemPieces: e.detail.value }, this.recalc); },
+
+  // 通用选择弹层
+  openSheet: function (e) {
+    var field = e.currentTarget.dataset.field;
+    var d = this.data;
+    var list, title, value;
+    if (field === 'eqFrom') { list = d.equipStages; title = '装备当前阶段'; value = list[d.eqFromIdx].v; }
+    else if (field === 'eqTo') { list = d.equipToOpts; title = '装备目标阶段'; value = list.length ? list[d.eqToIdx].v : null; }
+    else if (field === 'gemFrom') { list = d.gemLevels; title = '宝石当前等级'; value = list[d.gemFromIdx].v; }
+    else { list = d.gemToOpts; title = '宝石目标等级'; value = list.length ? list[d.gemToIdx].v : null; }
+    var opts = list.map(function (x) { return { v: x.v, l: x.l }; });
+    this.setData({ sheetShow: true, sheetField: field, sheetTitle: title, sheetOptions: opts, sheetValue: value });
+  },
+  onSheetPick: function (e) {
+    var v = Number(e.currentTarget.dataset.v);
+    var field = this.data.sheetField;
+    this.setData({ sheetShow: false });
+    if (field === 'eqFrom') {
+      var idx = -1; L.equipStages.forEach(function (x, i) { if (x.v === v) idx = i; });
+      if (idx < 0) idx = 0;
+      this.setData({ eqFromIdx: idx, equipToOpts: higherThan(L.equipStages, idx), eqToIdx: 0 }, this.recalc); return;
+    }
+    if (field === 'gemFrom') {
+      var gi = -1; L.gemLevels.forEach(function (x, i) { if (x.v === v) gi = i; });
+      if (gi < 0) gi = 0;
+      this.setData({ gemFromIdx: gi, gemToOpts: higherThan(L.gemLevels, gi), gemToIdx: 0 }, this.recalc); return;
+    }
+    var ti = -1;
+    var list = field === 'eqTo' ? this.data.equipToOpts : this.data.gemToOpts;
+    list.forEach(function (x, i) { if (x.v === v) ti = i; });
+    if (ti < 0) ti = 0;
+    if (field === 'eqTo') this.setData({ eqToIdx: ti }, this.recalc);
+    else this.setData({ gemToIdx: ti }, this.recalc);
+  },
+  closeSheet: function () { this.setData({ sheetShow: false }); },
+  noop: function () {},
 
   recalc: function () {
     var d = this.data;

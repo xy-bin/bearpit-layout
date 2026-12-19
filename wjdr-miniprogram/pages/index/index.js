@@ -9,9 +9,10 @@ Page({
       { id: 'bearpit', icon: '🐻', title: '熊坑导出图', desc: '只读展示内置布局导出图，可缩放、保存到相册', path: '/pages/bearpit/bearpit' },
       { id: 'chain', icon: '📝', title: '活动接龙', desc: '查看正在进行的接龙，在线填写提交，内容仅发布人可见', path: '/pages/chain/chain' },
       { id: 'calc-lgem', icon: '💎', title: '装备宝石计算', desc: '领主装备与宝石升级材料、属性战力变化', path: '/pages/calc-lgem/calc-lgem' },
-      { id: 'calc-fire', icon: '🔥', title: '火10建筑计算', desc: '8类建筑火晶消耗与精炼周数推算', path: '/pages/calc-fire/calc-fire' },
+      { id: 'calc-fire', icon: '🔥', title: '火晶建筑计算', desc: '8类建筑火晶消耗与精炼周数推算', path: '/pages/calc-fire/calc-fire' },
       { id: 'calc-t11', icon: '⚔️', title: 'T11科技计算', desc: '10组科技7类资源与加速天数', path: '/pages/calc-t11/calc-t11' },
-      { id: 'calc-expert', icon: '🧠', title: '专家技能计算', desc: '11位专家好感印记与技能书经验', path: '/pages/calc-expert/calc-expert' }
+      { id: 'calc-expert', icon: '🧠', title: '专家升级消耗计算', desc: '11位专家好感印记与技能书经验', path: '/pages/calc-expert/calc-expert' },
+      { id: 'calc-pet', icon: '🐾', title: '宠物消耗计算', desc: '14只宠物食物、进阶材料与精炼印记', path: '/pages/calc-pet/calc-pet' }
     ]
   },
 

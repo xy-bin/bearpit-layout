@@ -1,7 +1,7 @@
 <view class="page">
   <view class="hero">
     <text class="hero-eyebrow">数值计算器</text>
-    <text class="hero-title">🔥 火10建筑计算器</text>
+    <text class="hero-title">🔥 火晶建筑计算器</text>
     <text class="hero-subtitle">1级～火晶10，全建筑资源/火晶/时间一次算全</text>
   </view>
 
@@ -29,15 +29,11 @@
       <view class="brow">
         <view class="bfield">
           <text class="label">当前</text>
-          <picker mode="selector" range="{{levels}}" range-key="l" value="{{item.currentIdx}}" data-idx="{{index}}" bindchange="onCur">
-            <view class="picker">{{levels[item.currentIdx].l}} ▾</view>
-          </picker>
+          <view class="picker picker-tap" data-kind="cur" data-idx="{{index}}" bindtap="onOpenLevel">{{levels[item.currentIdx].l}} ▾</view>
         </view>
         <view class="bfield">
           <text class="label">目标</text>
-          <picker mode="selector" range="{{levels}}" range-key="l" value="{{item.targetIdx}}" data-idx="{{index}}" bindchange="onTgt">
-            <view class="picker">{{levels[item.targetIdx].l}} ▾</view>
-          </picker>
+          <view class="picker picker-tap" data-kind="tgt" data-idx="{{index}}" bindtap="onOpenLevel">{{levels[item.targetIdx].l}} ▾</view>
         </view>
       </view>
     </view>
@@ -59,36 +55,46 @@
     </view>
   </block>
 
-  <text class="section-title">建造加成设置</text>
-  <view class="panel">
-    <view class="brow">
-      <view class="bfield">
-        <text class="label">建造速度%（科技/工程站等）</text>
-        <input class="picker" type="number" value="{{speed}}" data-f="speed" bindinput="onNum" />
+  <view class="sec-head">
+    <text class="section-title">加成设置</text>
+    <text class="sec-hint">点击技能，直接输入加成</text>
+  </view>
+  <view class="panel bonus-panel">
+    <view class="bonus-grid">
+      <view class="bonus-cell">
+        <text class="bcell-label">建造加速</text>
+        <view class="bcell-val-wrap">
+          <input class="bcell-input" type="number" value="{{speed}}" data-f="speed" bindinput="onNum" />
+          <text class="bcell-pct">%</text>
+        </view>
       </view>
-      <view class="bfield">
-        <text class="label">宠物%（鬣狗）</text>
-        <input class="picker" type="number" value="{{pet}}" data-f="pet" bindinput="onNum" />
+      <view class="bonus-cell tappable" data-kind="pet" bindtap="onOpenPicker">
+        <text class="bcell-label">宠物</text>
+        <view class="bcell-val-wrap">
+          <text class="bcell-pick {{pet ? 'active' : ''}}">{{petLabel}}</text>
+          <text class="bcell-arrow">›</text>
+        </view>
+      </view>
+      <view class="bonus-cell tappable" data-kind="jinnman" bindtap="onOpenPicker">
+        <text class="bcell-label">津曼</text>
+        <text class="bcell-sub">资源消耗 -{{jinnman}}%</text>
+        <view class="bcell-val-wrap">
+          <text class="bcell-pick {{jinnman ? 'active' : ''}}">{{jinnmanLabel}}</text>
+          <text class="bcell-arrow">›</text>
+        </view>
+      </view>
+      <view class="bonus-cell switch-cell" data-f="official" bindtap="onToggle">
+        <view class="bcell-label">官职</view>
+        <text class="bcell-sub">建造加成 +10%</text>
+        <view class="ios-switch {{official ? 'on' : ''}}"><view class="ios-knob"></view></view>
+      </view>
+      <view class="bonus-cell switch-cell" data-f="decree" bindtap="onToggle">
+        <view class="bcell-label">律令</view>
+        <text class="bcell-sub">建造时间 -20%</text>
+        <view class="ios-switch {{decree ? 'on' : ''}}"><view class="ios-knob"></view></view>
       </view>
     </view>
-    <view class="brow" style="margin-top:16rpx">
-      <view class="bfield">
-        <text class="label">派遣%（津曼等）</text>
-        <input class="picker" type="number" value="{{dispatch}}" data-f="dispatch" bindinput="onNum" />
-      </view>
-      <view class="bfield">
-        <text class="label">官职加成</text>
-        <view class="mini-switch {{official ? 'on' : ''}}" data-f="official" bindtap="onToggle">{{official ? '+10% 已开' : '未激活'}}</view>
-      </view>
-    </view>
-    <view class="brow" style="margin-top:16rpx">
-      <view class="bfield">
-        <text class="label">律令·加速建造</text>
-        <view class="mini-switch {{decree ? 'on' : ''}}" data-f="decree" bindtap="onToggle">{{decree ? '-20% 已开' : '未激活'}}</view>
-      </view>
-      <view class="bfield"></view>
-    </view>
-    <view class="strat-note">实际时间 = 基础时间 ÷ (1 + 建造速度%) × 律令0.8</view>
+    <view class="strat-note">时间 = 基础时间 ÷ (1+总加速)×律令0.8；总加速含建造加速/宠物/津曼/官职。津曼同时按同%减少生肉·木材·煤·铁（不含火晶/精炼）</view>
   </view>
 
   <text class="section-title">资源消耗合计（全部建筑）</text>
@@ -124,6 +130,19 @@
       <view class="dmeta">
         火晶 {{item.crystal}}<text wx:if="{{item.refine !== '0'}}"> · 精炼 {{item.refine}}</text> · 时间 {{item.sec}}
       </view>
+    </view>
+  </view>
+
+  <!-- 等级/技能选择弹层 -->
+  <view wx:if="{{pickerShow}}" class="sheet-mask" bindtap="onClosePicker">
+    <view class="sheet" catchtap="noop">
+      <view class="sheet-title">{{pickerTitle}}</view>
+      <scroll-view scroll-y class="sheet-scroll {{pickerIsLevel ? 'sheet-scroll-level' : ''}}">
+        <view class="sheet-grid">
+          <view wx:for="{{pickerOptions}}" wx:key="v" class="sheet-item {{pickerValue === item.v ? 'active' : ''}}"
+                data-v="{{item.v}}" bindtap="onPickLevel">{{item.l}}</view>
+        </view>
+      </scroll-view>
     </view>
   </view>
 </view>

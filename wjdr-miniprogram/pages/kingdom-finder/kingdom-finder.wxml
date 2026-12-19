@@ -48,9 +48,7 @@
       <view class="tabs">
         <view class="tab {{activeKind===item.k?'on':''}}" wx:for="{{kinds}}" wx:key="k" data-kind="{{item.k}}" bindtap="setKind">{{item.n}}</view>
       </view>
-      <picker range="{{terms}}" range-key="label" value="{{termIndex}}" bindchange="setTerm">
-        <view class="picker">{{terms[termIndex].label}}</view>
-      </picker>
+      <view class="picker gsheet-pick" bindtap="openSheet">{{terms[termIndex].label}} ▾</view>
       <text class="answer" wx:if="{{group}}">{{group.answer}}</text>
       <view class="gtable" wx:if="{{group}}">
         <view class="tr th"><text>组别</text><text>区号范围</text><text>进度</text><text>有效服</text></view>
@@ -60,4 +58,17 @@
       </view>
     </view>
   </block>
+
+  <!-- 通用选择弹层 -->
+  <view wx:if="{{sheetShow}}" class="gsheet-mask" bindtap="closeSheet">
+    <view class="gsheet" catchtap="noop">
+      <view class="gsheet-title">{{sheetTitle}}</view>
+      <scroll-view scroll-y class="gsheet-scroll">
+        <view class="gsheet-grid">
+          <view wx:for="{{sheetOptions}}" wx:key="v" class="gsheet-item {{sheetValue === item.v ? 'gsheet-active' : ''}}"
+                data-v="{{item.v}}" bindtap="onSheetPick">{{item.l}}</view>
+        </view>
+      </scroll-view>
+    </view>
+  </view>
 </view>

@@ -25,15 +25,11 @@
       <view class="brow">
         <view class="bfield">
           <text class="label">已研究</text>
-          <picker mode="selector" range="{{item.options}}" range-key="l" value="{{item.current}}" data-idx="{{index}}" bindchange="onCur">
-            <view class="picker">{{item.current}} ▾</view>
-          </picker>
+          <view class="picker gsheet-pick" data-field="cur" data-idx="{{index}}" bindtap="openSheet">{{item.current}} ▾</view>
         </view>
         <view class="bfield">
           <text class="label">目标</text>
-          <picker mode="selector" range="{{item.options}}" range-key="l" value="{{item.target}}" data-idx="{{index}}" bindchange="onTgt">
-            <view class="picker">{{item.target}} ▾</view>
-          </picker>
+          <view class="picker gsheet-pick" data-field="tgt" data-idx="{{index}}" bindtap="openSheet">{{item.target}} ▾</view>
         </view>
       </view>
     </view>
@@ -61,6 +57,19 @@
         <text class="iprog">Lv.{{item.current}} → Lv.{{item.target}}</text>
       </view>
       <view class="idetail">加速 {{item.days}} 天 · 颗粒 {{item.particle}} · 钢 {{item.steel}} · 肉 {{item.meat}} · 木 {{item.wood}} · 煤 {{item.coal}} · 铁 {{item.iron}}</view>
+    </view>
+  </view>
+
+  <!-- 通用选择弹层 -->
+  <view wx:if="{{sheetShow}}" class="gsheet-mask" bindtap="closeSheet">
+    <view class="gsheet" catchtap="noop">
+      <view class="gsheet-title">{{sheetTitle}}</view>
+      <scroll-view scroll-y class="gsheet-scroll">
+        <view class="gsheet-grid">
+          <view wx:for="{{sheetOptions}}" wx:key="v" class="gsheet-item {{sheetValue === item.v ? 'gsheet-active' : ''}}"
+                data-v="{{item.v}}" bindtap="onSheetPick">{{item.l}}</view>
+        </view>
+      </scroll-view>
     </view>
   </view>
 </view>

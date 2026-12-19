@@ -10,15 +10,11 @@
     <view class="field-row">
       <view class="field col">
         <text class="label">当前阶段</text>
-        <picker mode="selector" range="{{equipStages}}" range-key="l" value="{{eqFromIdx}}" bindchange="onEqFrom">
-          <view class="picker">{{equipStages[eqFromIdx].l}} ▾</view>
-        </picker>
+        <view class="picker gsheet-pick" data-field="eqFrom" bindtap="openSheet">{{equipStages[eqFromIdx].l}} ▾</view>
       </view>
       <view class="field col">
         <text class="label">目标阶段</text>
-        <picker mode="selector" range="{{equipToOpts}}" range-key="l" value="{{eqToIdx}}" bindchange="onEqTo">
-          <view class="picker">{{equipToOpts.length ? equipToOpts[eqToIdx].l : '已到顶'}} ▾</view>
-        </picker>
+        <view class="picker gsheet-pick" data-field="eqTo" bindtap="openSheet">{{equipToOpts.length ? equipToOpts[eqToIdx].l : '已到顶'}} ▾</view>
       </view>
     </view>
     <view class="field">
@@ -47,15 +43,11 @@
     <view class="field-row">
       <view class="field col">
         <text class="label">当前等级</text>
-        <picker mode="selector" range="{{gemLevels}}" range-key="l" value="{{gemFromIdx}}" bindchange="onGemFrom">
-          <view class="picker">{{gemLevels[gemFromIdx].l}} ▾</view>
-        </picker>
+        <view class="picker gsheet-pick" data-field="gemFrom" bindtap="openSheet">{{gemLevels[gemFromIdx].l}} ▾</view>
       </view>
       <view class="field col">
         <text class="label">目标等级</text>
-        <picker mode="selector" range="{{gemToOpts}}" range-key="l" value="{{gemToIdx}}" bindchange="onGemTo">
-          <view class="picker">{{gemToOpts.length ? gemToOpts[gemToIdx].l : '已到顶'}} ▾</view>
-        </picker>
+        <view class="picker gsheet-pick" data-field="gemTo" bindtap="openSheet">{{gemToOpts.length ? gemToOpts[gemToIdx].l : '已到顶'}} ▾</view>
       </view>
     </view>
     <view class="field">
@@ -76,5 +68,19 @@
       <view class="delta-foot">评分 {{gem.scoreFrom}} → {{gem.scoreTo}}</view>
     </view>
     <view class="note" wx:else>{{gem.attrLine}}</view>
+  </view>
+
+  <!-- 通用选择弹层 -->
+  <view wx:if="{{sheetShow}}" class="gsheet-mask" bindtap="closeSheet">
+    <view class="gsheet" catchtap="noop">
+      <view class="gsheet-title">{{sheetTitle}}</view>
+      <scroll-view scroll-y class="gsheet-scroll">
+        <view class="gsheet-grid">
+          <view wx:for="{{sheetOptions}}" wx:key="v" class="gsheet-item {{sheetValue === item.v ? 'gsheet-active' : ''}}"
+                data-v="{{item.v}}" bindtap="onSheetPick">{{item.l}}</view>
+        </view>
+      </scroll-view>
+      <view wx:if="{{sheetOptions.length === 0}}" class="note" style="text-align:center;margin-top:20rpx">已到顶，无可选项</view>
+    </view>
   </view>
 </view>

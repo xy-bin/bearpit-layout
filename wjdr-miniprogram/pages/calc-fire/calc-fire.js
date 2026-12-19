@@ -15,6 +15,26 @@ var PRESETS = [
   { t: '30→火十', c: 30, g: 40 }
 ];
 
+var PET_LEVELS = [
+  { v: 0, l: '未激活 (0%)' },
+  { v: 5, l: '1级 (5.00%)' },
+  { v: 7, l: '2级 (7.00%)' },
+  { v: 9, l: '3级 (9.00%)' },
+  { v: 12, l: '4级 (12.00%)' },
+  { v: 15, l: '5级 (15.00%)' }
+];
+var JIN_LEVELS = [
+  { v: 0, l: '未激活 (0%)' },
+  { v: 3, l: '1级 (3%)' },
+  { v: 6, l: '2级 (6%)' },
+  { v: 9, l: '3级 (9%)' },
+  { v: 12, l: '4级 (12%)' },
+  { v: 15, l: '5级 (15%)' }
+];
+
+// 等级选择项：value 用 idx（与 currentIdx/targetIdx 对齐）
+var LEVEL_PICK = LEVELS.map(function (l, i) { return { v: i, l: l.l }; });
+
 function lvIdx(v) { return v - 1; }  // v=1 -> idx0
 
 function fmtWan(wan) {
@@ -42,7 +62,11 @@ Page({
     cards: [],
     autoPrereq: true,
     // 加成
-    speed: 0, pet: 0, dispatch: 0, official: false, decree: false,
+    speed: 0, pet: 0, jinnman: 0, official: false, decree: false,
+    petLabel: '未激活 (0%)', jinnmanLabel: '未激活 (0%)',
+    // 等级/技能选择弹层
+    pickerShow: false, pickerKind: '', pickerTitle: '', pickerOptions: [], pickerValue: 0,
+    pickerIsLevel: false, pickerCardIdx: -1,
     // 输出
     furnaceTargetLabel: '火晶5',
     gateNotes: [], prereqNotes: [],
@@ -72,6 +96,69 @@ Page({
     var d = {}; d[f] = !this.data[f];
     this.setData(d, this.recalc);
   },
+
+  // 技能等级弹层（宠物 / 津曼）
+  onOpenPicker: function (e) {
+    var kind = e.currentTarget.dataset.kind;  // pet | jinnman
+    if (kind === 'pet') {
+      this.setData({
+        pickerShow: true, pickerKind: kind, pickerIsLevel: false, pickerCardIdx: -1,
+        pickerTitle: '选择宠物技能等级',
+        pickerOptions: PET_LEVELS, pickerValue: this.data.pet
+      });
+    } else {
+      this.setData({
+        pickerShow: true, pickerKind: kind, pickerIsLevel: false, pickerCardIdx: -1,
+        pickerTitle: '选择津曼技能等级',
+        pickerOptions: JIN_LEVELS, pickerValue: this.data.jinnman
+      });
+    }
+  },
+  // 建筑当前/目标等级弹层
+  onOpenLevel: function (e) {
+    var kind = e.currentTarget.dataset.kind;  // cur | tgt
+    var idx = Number(e.currentTarget.dataset.idx);
+    var card = this.data.cards[idx];
+    var val = kind === 'cur' ? card.currentIdx : card.targetIdx;
+    this.setData({
+      pickerShow: true, pickerKind: kind, pickerIsLevel: true, pickerCardIdx: idx,
+      pickerTitle: card.name + ' · ' + (kind === 'cur' ? '选择当前等级' : '选择目标等级'),
+      pickerOptions: LEVEL_PICK, pickerValue: val
+    });
+  },
+  onPickLevel: function (e) {
+    var v = Number(e.currentTarget.dataset.v);
+    var kind = this.data.pickerKind;
+    if (kind === 'cur' || kind === 'tgt') {
+      this.applyLevel(kind, this.data.pickerCardIdx, v);
+      this.setData({ pickerShow: false });
+      return;
+    }
+    var opts = kind === 'pet' ? PET_LEVELS : JIN_LEVELS;
+    var label = '';
+    for (var i = 0; i < opts.length; i++) if (opts[i].v === v) label = opts[i].l;
+    var d = { pickerShow: false, pickerValue: v };
+    if (kind === 'pet') { d.pet = v; d.petLabel = label; }
+    else { d.jinnman = v; d.jinnmanLabel = label; }
+    this.setData(d, this.recalc);
+  },
+  applyLevel: function (kind, idx, v) {
+    var cards = this.data.cards.map(function (c) {
+      return { key: c.key, name: c.name, currentIdx: c.currentIdx, manualTargetIdx: c.manualTargetIdx, targetIdx: c.targetIdx, auto: c.auto, reqLabel: c.reqLabel };
+    });
+    if (kind === 'cur') {
+      cards[idx].currentIdx = v;
+      if (cards[idx].manualTargetIdx < v) cards[idx].manualTargetIdx = v;
+      if (cards[idx].targetIdx < v) cards[idx].targetIdx = v;
+    } else {
+      if (v < cards[idx].currentIdx) v = cards[idx].currentIdx;
+      cards[idx].manualTargetIdx = v;
+      cards[idx].targetIdx = v;
+    }
+    this.setData({ cards: cards }, this.recalc);
+  },
+  onClosePicker: function () { this.setData({ pickerShow: false }); },
+  noop: function () {},
 
   onCur: function (e) {
     var idx = Number(e.currentTarget.dataset.idx);
@@ -146,7 +233,7 @@ Page({
       states[c.key] = { current: LEVELS[c.currentIdx].v, target: LEVELS[c.targetIdx].v };
     });
     var r = B.calcAll(states, {
-      speed: d.speed, pet: d.pet, dispatch: d.dispatch,
+      speed: d.speed, pet: d.pet, jinnman: d.jinnman,
       official: d.official, decree: d.decree
     });
 
@@ -161,8 +248,10 @@ Page({
         meat: fmtWan(r.meat), wood: fmtWan(r.wood), coal: fmtWan(r.coal), iron: fmtWan(r.iron),
         crystal: C.fmtInt(r.crystal), refine: C.fmtInt(r.refine),
         secBase: fmtDuration(r.secBase), sec: fmtDuration(r.sec),
-        speed: r.speed, decree: r.decree,
-        bonusLine: '建造速度 +' + r.speed + '%' + (r.decree ? ' · 律令×0.8' : ''),
+        speed: r.speed, decree: r.decree, jinnman: r.jinnman,
+        bonusLine: '建造速度 +' + r.speed + '%' +
+          (r.jinnman ? ' · 基础资源 -' + r.jinnman + '%' : '') +
+          (r.decree ? ' · 律令×0.8' : ''),
         rows: r.rows.map(function (row) {
           return {
             name: row.name, current: row.current, target: row.target,

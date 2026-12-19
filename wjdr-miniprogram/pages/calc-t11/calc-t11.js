@@ -12,7 +12,9 @@ Page({
     cards: [],
     speed: 0,
     result: {},
-    totalsFmt: {}
+    totalsFmt: {},
+    // 通用选择弹层
+    sheetShow: false, sheetTitle: '', sheetOptions: [], sheetValue: null, sheetField: '', sheetIdx: -1
   },
 
   onLoad: function () {
@@ -41,6 +43,34 @@ Page({
     cards[idx].target = v;
     this.setData({ cards: cards }, this.recalc);
   },
+
+  // 通用选择弹层
+  openSheet: function (e) {
+    var field = e.currentTarget.dataset.field;
+    var idx = Number(e.currentTarget.dataset.idx);
+    var card = this.data.cards[idx];
+    this.setData({
+      sheetShow: true, sheetField: field, sheetIdx: idx,
+      sheetTitle: card.name + ' · ' + (field === 'cur' ? '已研究等级' : '目标等级'),
+      sheetOptions: card.options, sheetValue: field === 'cur' ? card.current : card.target
+    });
+  },
+  onSheetPick: function (e) {
+    var v = Number(e.currentTarget.dataset.v);
+    var field = this.data.sheetField;
+    var idx = this.data.sheetIdx;
+    var cards = this.data.cards.slice();
+    if (field === 'cur') {
+      cards[idx].current = v;
+      if (cards[idx].target < v) cards[idx].target = v;
+    } else {
+      if (v < cards[idx].current) v = cards[idx].current;
+      cards[idx].target = v;
+    }
+    this.setData({ sheetShow: false, cards: cards }, this.recalc);
+  },
+  closeSheet: function () { this.setData({ sheetShow: false }); },
+  noop: function () {},
 
   applyPreset: function (e) {
     var type = e.currentTarget.dataset.type;

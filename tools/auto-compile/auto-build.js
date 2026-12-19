@@ -165,7 +165,15 @@ async function run() {
       try { data = await pg.data(); } catch (e) {}
       pageErrs = errBucket.slice();
       if (pageErrs.length) { status = 'WARN'; detail = pageErrs.join(' | '); }
-      if (!pg && data === null) { status = 'FAIL'; detail = '页面无法打开'; }
+      if (!pg) { status = 'FAIL'; detail = '页面无法打开'; }
+      else {
+        // 仅页面实例存在不等于渲染成功：模块加载失败时 data 只有框架的 __webviewId__
+        var keys = data ? Object.keys(data).filter(function (k) { return k !== '__webviewId__'; }) : [];
+        if (keys.length === 0) {
+          status = 'FAIL';
+          detail = '页面空白：未取到有效 data（模块加载失败或 WXML 编译错误）';
+        }
+      }
       if (/pages\/(index\/index|chain\/chain|calendar\/calendar|fortress\/fortress)$/.test(route)) {
         var shot = path.join(SHOTDIR, route.replace(/[\\/]/g, '_') + '.png');
         try { await mp.screenshot({ path: shot }); } catch (e) {}

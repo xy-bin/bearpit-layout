@@ -7,7 +7,9 @@ Page({
     kinds: [{ k: 'm', n: '移民' }, { k: 'f', n: '霜龙' }, { k: 's', n: '雪域' }],
     result: null, history: [],
     activeKind: 'm', terms: [], termIndex: 0, group: null,
-    notice: ''
+    notice: '',
+    // 通用选择弹层
+    sheetShow: false, sheetTitle: '', sheetOptions: [], sheetValue: 0
   },
 
   onLoad: function () {
@@ -46,6 +48,22 @@ Page({
     var g = K.groups(this.data.activeKind, idx, r.id);
     this.setData({ termIndex: idx, group: g });
   },
+  // 通用选择弹层
+  openSheet: function () {
+    var d = this.data;
+    var opts = d.terms.map(function (t) { return { v: t.i, l: t.label }; });
+    this.setData({ sheetShow: true, sheetTitle: '选择活动期', sheetOptions: opts, sheetValue: d.termIndex });
+  },
+  onSheetPick: function (e) {
+    var idx = Number(e.currentTarget.dataset.v);
+    var r = this.data.result;
+    this.setData({ sheetShow: false });
+    if (!r) return;
+    var g = K.groups(this.data.activeKind, idx, r.id);
+    this.setData({ termIndex: idx, group: g });
+  },
+  closeSheet: function () { this.setData({ sheetShow: false }); },
+  noop: function () {},
 
   copySummary: function () {
     var r = this.data.result;

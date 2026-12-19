@@ -1,0 +1,18 @@
+.section-title { display: block; margin: 26rpx 4rpx 12rpx; font-size: 28rpx; font-weight: 700; color: #123450; }
+.panel { padding: 24rpx; border-radius: 20rpx; background: #fff; box-shadow: 0 4rpx 16rpx rgba(15,40,70,.05); }
+.brow { display: flex; }
+.bfield { flex: 1; margin-right: 16rpx; }
+.bfield:last-child { margin-right: 0; }
+.label { display: block; font-size: 22rpx; color: #64748b; margin-bottom: 8rpx; }
+.picker { padding: 14rpx 18rpx; border: 2rpx solid #dfe8f0; border-radius: 12rpx; background: #f8fbff; font-size: 26rpx; color: #123450; }
+.gsheet-pick { cursor: pointer; }
+.kpi { display: flex; justify-content: space-between; align-items: center; padding: 18rpx 0 6rpx; border-top: 2rpx solid #eef2f7; margin-top: 18rpx; }
+.rk { font-size: 26rpx; color: #64748b; }
+.rv { font-size: 30rpx; font-weight: 700; color: #0b6fa8; }
+.rv.hi { color: #ea580c; }
+.result-grid { display: flex; flex-wrap: wrap; margin: 8rpx -8rpx 4rpx; }
+.result { box-sizing: border-box; width: 33.33%; padding: 10rpx 8rpx; text-align: center; }
+.result .rk { display: block; font-size: 22rpx; }
+.result .rv { display: block; margin-top: 6rpx; font-size: 30rpx; }
+.note { display: block; margin-top: 12rpx; font-size: 22rpx; color: #94a3b8; line-height: 1.6; }
+.reset-btn { margin: 32rpx 0 0; padding: 22rpx; border-radius: 16rpx; background: #eef4fb; color: #0b6fa8; font-size: 28rpx; text-align: center; font-weight: 600; }
