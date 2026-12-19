@@ -117,7 +117,40 @@ const BattleOCR=(()=>{
       top:card.top+card.height*.76,bottom:card.bottom-card.height*.03},'white');
   }
   function bluePage(c,pixels){let blue=0,n=0;for(let y=Math.floor(c.height*.2);y<c.height*.85;y+=7){const i=(y*c.width+Math.floor(c.width*.01))*4;n++;if(pixels[i+2]>pixels[i]*1.5&&pixels[i]<80)blue++}return blue/n>.7}
+  // 同列同 metric 的三兵种加成通常一致；某值恰为众数漏掉一位数字时按众数修正（如 41→411、13→113）。
+  function missingDigit(short,long){
+    const a=String(short).replace(/[^\d]/g,''),b=String(long).replace(/[^\d]/g,'');
+    if(b.length!==a.length+1)return false;
+    let i=0;for(let j=0;j<b.length&&i<a.length;j++)if(b[j]===a[i])i++;
+    return i===a.length;
+  }
+  function crossCorrect(fields){
+    // 加成：按 side 全局统计。两位整数且恰为某高频三位数漏一位时修正（41→411、13→113）。
+    const grid=[[],[]];for(const f of fields)if(f.type==='bonus'&&f.value!==null&&f.value!==undefined)grid[f.side].push(f);
+    for(let side=0;side<2;side++){
+      const arr=grid[side];if(arr.length<2)continue;
+      const freq={};for(const f of arr){const k=String(f.value);freq[k]=(freq[k]||0)+1}
+      for(const f of arr){
+        const cur=String(f.value);if(String(cur).replace(/[^\d]/g,'').length!==2)continue;
+        for(const [cand,count] of Object.entries(freq)){
+          if(count<2||cand===cur||!missingDigit(cur,cand))continue;
+          f.value=Number(cand);f.raw=(f.raw||'')+'（按同侧'+cand+'修正）';f.state='review';break;
+        }
+      }
+    }
+    // 等级：同侧多数兵种一致时，缺失的那格按众数补全
+    const tiers=[[],[]];for(const f of fields)if(f.type==='tier'&&f.value!==null&&f.value!==undefined)tiers[f.side].push(f);
+    for(let side=0;side<2;side++){
+      const arr=tiers[side];if(arr.length<2)continue;
+      const freq={};for(const f of arr){const k=String(f.value);freq[k]=(freq[k]||0)+1}
+      const best=Object.entries(freq).sort((a,b)=>b[1]-a[1])[0];if(!best||best[1]<2)continue;
+      for(const f of fields)if(f.type==='tier'&&f.side===side&&(f.value===null||f.value===undefined)){
+        f.value=Number(best[0]);f.raw=(f.raw||'')+'（按同侧'+best[0]+'级补全）';f.state='review';
+      }
+    }
+  }
   async function recognize(bitmap,onField,onProgress=()=>{},onDebug=()=>{}){
+    const collected=[];const origEmit=onField;onField=f=>{collected.push(f);origEmit(f)};
     const epoch=generation,check=()=>{if(epoch!==generation)throw Error('识别已取消')};onProgress('正在准备内置离线识别引擎…');const w=await engine(onProgress);check();
     const c=canvas(1000,bitmap.height*1000/bitmap.width);c.getContext('2d').drawImage(bitmap,0,0,c.width,c.height);const pixels=pixelData(c);
     onProgress('正在定位属性名称和兵种头像…');await w.reinitialize(['chi_sim','eng']);await w.setParameters({tessedit_pageseg_mode:'11',tessedit_char_whitelist:'',preserve_interword_spaces:'1'});
@@ -181,6 +214,7 @@ const BattleOCR=(()=>{
       // Missing slots are zero only when all visible cards on that side have an unambiguous identity.
       if(!uncertain[side])for(let kind=0;kind<3;kind++)if(!list.some(f=>f.kind===kind))onField({type:'count',side,kind,value:0,state:'high',confidence:95,raw:'该侧未出征此兵种'});
     }
+    crossCorrect(collected);
     return {anchors:anchors.length,cards:cards.length,blue};
   }
   return {recognize,terminate};
