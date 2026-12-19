@@ -3,7 +3,6 @@
 var C = require('../../utils/calc-core.js');
 var E = require('../../utils/earth-core-data.js');
 var HeroBattle = require('../../utils/earth-engine.js');
-var EC = E.core;
 var STAGES = E.stages;
 var BASE = 'https://wjdr.xybin.top';
 
@@ -63,15 +62,6 @@ Page({
     result: emptyResult(),
     hasResult: false,
 
-    // 优先级
-    priDivisionIdx: 0,
-    priStep: 10,
-    petLink: 'combined',
-    priRunning: false,
-    priStatus: '',
-    priRows: [],
-    hasPri: false,
-
     ocrBusy: false,
     ocrStatus: '',
     enemyLocked: false
@@ -125,7 +115,7 @@ Page({
     this.setData(patch);
   },
   onInput: function (e) {
-    var f = e.currentTarget.dataset.f; // 如 own.counts.0 / enemy.bonus.1.2 / runs / stageNumber / priStep
+    var f = e.currentTarget.dataset.f; // 如 own.counts.0 / enemy.bonus.1.2 / runs / stageNumber
     if (f && f.indexOf('enemy.') === 0) return; // 敌方数据只从关卡库读取，禁止输入
     var v = e.detail.value;
     // 加成编辑走专用写入，强制归一为标准数组，避免历史脏结构导致读取错位
@@ -152,12 +142,6 @@ Page({
     } else if (field === 'division') {
       opts = this.data.divisions.map(function (d, i) { return { v: i, l: d.l }; });
       title = '地心分区'; value = this.data.divisionIdx;
-    } else if (field === 'priDivision') {
-      opts = this.data.divisions.map(function (d, i) { return { v: i, l: d.l }; });
-      title = '提升来源'; value = this.data.priDivisionIdx;
-    } else if (field === 'petLink') {
-      opts = [{ v: 'combined', l: '三兵种攻防六项一起提升' }, { v: 'separate', l: '三兵种攻击、防御分别提升' }];
-      title = '宠物攻防联动'; value = this.data.petLink;
     } else if (field === 'tier') {
       var side = e.currentTarget.dataset.side, k = Number(e.currentTarget.dataset.k);
       if (side === 'enemy') return;
@@ -178,8 +162,6 @@ Page({
     var patch = { sheetShow: false };
     if (field === 'runs') patch.runs = Number(v);
     else if (field === 'division') { patch.divisionIdx = Number(v); }
-    else if (field === 'priDivision') patch.priDivisionIdx = Number(v);
-    else if (field === 'petLink') patch.petLink = v;
     else if (field === 'tier') {
       var side = this.data.sheetSide, k = Number(this.data.sheetK);
       if (side === 'enemy') return;
@@ -558,74 +540,12 @@ Page({
       }
     });
   },
-  /* ---------- 提升优先级分析 ---------- */
-  startPriority: function () {
-    var self = this;
-    if (!this.data.hasResult || this.data.priRunning) {
-      wx.showToast({ title: this.data.priRunning ? '分析中' : '请先完成兵比推演', icon: 'none' });
-      return;
-    }
-    var division = this.data.divisions[this.data.priDivisionIdx];
-    if (!division) { wx.showToast({ title: '请选择有效分区', icon: 'none' }); return; }
-    var div = division.v;
-    var step = Number(this.data.priStep);
-    if (!Number.isFinite(step) || step <= 0) { wx.showToast({ title: '提升增量须大于0', icon: 'none' }); return; }
-    var baseInput;
-    try { baseInput = this.validateInput(); }
-    catch (e) { wx.showToast({ title: e.message, icon: 'none' }); return; }
-
-    var bundles = EC.bundles(div, this.data.petLink);
-    this.setData({ priRunning: true, priStatus: '准备分析 ' + bundles.length + ' 种方案…', priRows: [], hasPri: false });
-
-    var runs = Math.min(baseInput.runs, 20);
-    var baseWin = this.data.result.wins / this.data.result.total; // 基准胜率
-    var rows = [], i = 0;
-    var self2 = this;
-    function next() {
-      if (i >= bundles.length) {
-        rows.sort(function (a, b) { return b.delta - a.delta; });
-        self2.setData({ priRunning: false, priStatus: '分析完成（' + bundles.length + ' 种方案）', priRows: rows, hasPri: true });
-        return;
-      }
-      var bundle = bundles[i++];
-      self2.setData({ priStatus: '分析 ' + i + '/' + bundles.length + '：' + bundle.label + '…' });
-      setTimeout(function () {
-        try {
-          // improved 只处理我方 3x4 面板；对方面板保持不变
-          var improvedOwn = EC.improved(baseInput.bonus[0], bundle, step);
-          var input = {
-            total: baseInput.total, enemy: baseInput.enemy,
-            bonus: [improvedOwn, baseInput.bonus[1]],
-            tiers: baseInput.tiers, runs: runs,
-            seeds: self2.freshSeeds(runs), validationSeeds: null
-          };
-          input.validationSeeds = self2.freshSeeds(runs * 10, input.seeds);
-          self2.runEngine(input, function (msg) {
-            if (msg.type === 'done') {
-              var b = msg.best;
-              rows.push({
-                label: bundle.label,
-                winRate: pct(b.wins, runs * 10),
-                delta: (b.wins / (runs * 10) - baseWin) * 100,
-                ratio: b.p.join('/'),
-                own: fmt(b.ownMean), enemy: fmt(b.enemyMean)
-              });
-            }
-            setTimeout(next, 0);
-          });
-        } catch (e) {
-          self2.setData({ priRunning: false, priStatus: '分析失败：' + (e.message || e) });
-        }
-      }, 30);
-    }
-    setTimeout(next, 50);
-  },
 
   resetAll: function () {
     this.setData({
       source: 'stage', own: sideTemplate(), enemy: sideTemplate(),
       enemySourceText: '尚未选择关卡 · 敌方数据只从关卡库读取',
-      hasResult: false, result: emptyResult(), hasPri: false, priRows: [],
+      hasResult: false, result: emptyResult(),
       ocrStatus: '', stageMatchInfo: '', stageCandidates: [], enemyLocked: false
     });
     this.matchStage();

@@ -157,35 +157,6 @@
       </view>
       <view class="note">胜率来自独立复核样本；排名按胜率与我方剩余排序。</view>
     </view>
-
-    <!-- 优先级 -->
-    <text class="section-title">过关属性提升优先级</text>
-    <view class="panel">
-      <view class="brow">
-        <view class="bfield">
-          <text class="label">提升来源</text>
-          <view class="picker gsheet-pick" data-field="priDivision" bindtap="openSheet">{{divisions[priDivisionIdx].l}} ▾</view>
-        </view>
-        <view class="bfield">
-          <text class="label">每项提升(百分点)</text>
-          <input class="inp" type="digit" value="{{priStep}}" data-f="priStep" bindinput="onInput" />
-        </view>
-      </view>
-      <view wx:if="{{priDivisionIdx===0}}" class="brow">
-        <view class="bfield full">
-          <text class="label">宠物攻防联动</text>
-          <view class="picker gsheet-pick" data-field="petLink" bindtap="openSheet">{{petLink==='combined'?'六项一起提升':'攻防分别提升'}} ▾</view>
-        </view>
-      </view>
-      <view class="run-btn small {{priRunning?'disabled':''}}" bindtap="startPriority">{{priRunning?'分析中…':'分析提升优先级'}}</view>
-      <view class="note">{{priStatus || '按相同百分点增量比较各属性，找出提升收益最大的方向'}}</view>
-      <block wx:if="{{hasPri}}">
-        <view wx:for="{{priRows}}" wx:key="label" class="pri-row">
-          <view class="pri-top"><text class="pri-label">{{item.label}}</text><text class="pri-delta">{{item.delta>=0?'+':''}}{{item.delta}}</text></view>
-          <view class="pri-bottom"><text>胜率 {{item.winRate}}</text><text>兵比 {{item.ratio}}</text></view>
-        </view>
-      </block>
-    </view>
   </block>
 
   <view class="foot-note">战斗计算在本机完成 · OCR 在自有服务器处理 · 结果为模型估计</view>
