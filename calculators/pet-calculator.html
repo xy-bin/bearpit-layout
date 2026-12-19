@@ -57,6 +57,15 @@
     font-size:14px;cursor:pointer;user-select:none}
   .opt.active{border-color:var(--sel);background:var(--sel-bg);color:var(--sel);font-weight:800}
   .foot{text-align:center;color:var(--muted);font-size:12px;margin-top:10px}
+  .miletitle{display:flex;align-items:baseline;justify-content:space-between;gap:8px;font-size:14px;font-weight:700;
+    color:var(--acc2);margin:18px 0 8px}
+  .milehint{font-size:11px;font-weight:400;color:var(--muted)}
+  .milewrap{overflow-x:auto;border:1px solid var(--line);border-radius:12px}
+  .miletable{width:100%;border-collapse:collapse;font-size:13px;min-width:max-content}
+  .miletable th,.miletable td{padding:9px 12px;text-align:center;border-bottom:1px solid var(--line);white-space:nowrap}
+  .miletable th{background:rgba(37,99,235,.12);color:var(--acc2);font-weight:700}
+  .miletable td{color:var(--txt)}
+  .miletable tr:last-child td{border-bottom:none}
 </style>
 </head>
 <body>
@@ -66,7 +75,7 @@
   <div class="card">
     <span class="eyebrow">数值计算器</span>
     <h1>🐾 宠物消耗计算器</h1>
-    <div class="sub">选宠物、设等级与品质区间，一次算全宠物食物、进阶材料（技能）与精炼印记。14 只宠物按稀有度共享消耗表，数据来自 Whiteout Survival Wiki 多源交叉校验。</div>
+    <div class="sub">选宠物、设等级区间，一次算全宠物食物与进阶材料（技能），并展示突破关键等级与洗炼上限。含深渊龙龟（满级150）共 15 只宠物，数据来自游戏实测与 Whiteout Survival Wiki 交叉校验。</div>
   </div>
 
   <div class="card">
@@ -101,23 +110,16 @@
     </div>
     <div class="note" id="advNote"></div>
     <div class="note">每 10 级进阶一次，同时提升技能档位</div>
+    <div class="miletitle">突破关键等级 <span class="milehint">口粮为该级升级单价</span></div>
+    <div class="milewrap"><table class="miletable" id="mileTable"></table></div>
   </div>
 
   <div class="card">
-    <h2>③ 品质精炼</h2>
-    <div class="grid">
-      <div class="field"><label>当前品质</label>
-        <div class="pick" data-field="fromTier" id="pickFromTier"><span id="fromTierLabel"></span><span class="car">▾</span></div>
-      </div>
-      <div class="field"><label>目标品质</label>
-        <div class="pick" data-field="toTier" id="pickToTier"><span id="toTierLabel"></span><span class="car">▾</span></div>
-      </div>
-    </div>
-    <div class="kpis">
-      <div class="kpi"><span class="k">普通野性印记</span><span class="v" id="rMarkC">0</span></div>
-      <div class="kpi"><span class="k">高级野性印记</span><span class="v" id="rMarkA">0</span></div>
-    </div>
-    <div class="note" id="refineNote"></div>
+    <h2>③ 洗炼上限</h2>
+    <div class="sub" id="refineStats">盾兵穿透 · 盾兵生命 · 矛兵穿透 · 矛兵生命 · 射手穿透 · 射手生命</div>
+    <div class="miletitle">每项上限</div>
+    <div class="milewrap"><table class="miletable" id="capTable"></table></div>
+    <div class="note">洗炼属性与上限以游戏内实际内容为准</div>
     <div class="reset" id="resetBtn">重置当前宠物</div>
   </div>
   <div class="foot">永誓盟 · 工具站 · 数据本地计算</div>
@@ -131,51 +133,53 @@
 </div>
 
 <script>
-const D = {"tiers":["Common","Uncommon","Rare","Epic","Legendary"],"tierNames":{"Common":"普通","Uncommon":"稀有","Rare":"精良","Epic":"史诗","Legendary":"传说"},"pets":[{"id":"cave_hyena","name":"洞穴鬣狗","rarity":"Common","maxLv":50},{"id":"arctic_wolf","name":"北极狼","rarity":"Uncommon","maxLv":60},{"id":"musk_ox","name":"麝牛","rarity":"Uncommon","maxLv":60},{"id":"giant_tapir","name":"巨貘","rarity":"Rare","maxLv":70},{"id":"titan_roc","name":"泰坦巨鹰","rarity":"Rare","maxLv":70},{"id":"giant_elk","name":"大角鹿","rarity":"Epic","maxLv":80},{"id":"snow_leopard","name":"雪豹","rarity":"Epic","maxLv":80},{"id":"cave_lion","name":"洞穴狮","rarity":"Legendary","maxLv":100},{"id":"snow_ape","name":"雪猿","rarity":"Legendary","maxLv":100},{"id":"iron_rhino","name":"铁犀","rarity":"Legendary","maxLv":100},{"id":"saber_tiger","name":"剑齿虎","rarity":"Legendary","maxLv":100},{"id":"mammoth","name":"猛犸象","rarity":"Legendary","maxLv":100},{"id":"frost_gorilla","name":"冰霜巨猿","rarity":"Legendary","maxLv":100},{"id":"frostscale_chameleon","name":"霜鳞变色龙","rarity":"Legendary","maxLv":100}],"food":{"Common":{"food":[0,150,160,170,180,190,200,210,220,235,250,265,280,295,310,325,340,355,370,390,410,430,450,470,490,510,530,550,570,600,630,660,690,720,750,780,810,840,870,910,950,990,1030,1070,1110,1150,1190,1230,1270,1320],"cum":[0,0,150,310,480,660,850,1050,1260,1480,1715,1965,2230,2510,2805,3115,3440,3780,4135,4505,4895,5305,5735,6185,6655,7145,7655,8185,8735,9305,9905,10535,11195,11885,12605,13355,14135,14945,15785,16655,17565,18515,19505,20535,21605,22715,23865,25055,26285,27555,28875],"maxLv":50},"Uncommon":{"food":[0,200,220,240,260,280,300,320,340,370,400,430,460,490,520,550,580,610,640,680,720,760,800,840,880,920,960,1000,1040,1100,1160,1220,1280,1340,1400,1460,1520,1580,1640,1720,1800,1880,1960,2040,2120,2200,2280,2360,2440,2540,2640,2740,2840,2940,3040,3140,3240,3340,3440,3560],"cum":[0,0,200,420,660,920,1200,1500,1820,2160,2530,2930,3360,3820,4310,4830,5380,5960,6570,7210,7890,8610,9370,10170,11010,11890,12810,13770,14770,15810,16910,18070,19290,20570,21910,23310,24770,26290,27870,29510,31230,33030,34910,36870,38910,41030,43230,45510,47870,50310,52850,55490,58230,61070,64010,67050,70190,73430,76770,80210,83770],"maxLv":60},"Rare":{"food":[0,300,330,360,390,420,450,480,510,555,600,645,690,735,780,825,870,915,960,1020,1080,1140,1200,1260,1320,1380,1440,1500,1560,1650,1740,1830,1920,2010,2100,2190,2280,2370,2460,2580,2700,2820,2940,3060,3180,3300,3420,3540,3660,3810,3960,4110,4260,4410,4560,4710,4860,5010,5160,5340,5520,5700,5880,6060,6240,6420,6600,6780,6960,7140],"cum":[0,0,300,630,990,1380,1800,2250,2730,3240,3795,4395,5040,5730,6465,7245,8070,8940,9855,10815,11835,12915,14055,15255,16515,17835,19215,20655,22155,23715,25365,27105,28935,30855,32865,34965,37155,39435,41805,44265,46845,49545,52365,55305,58365,61545,64845,68265,71805,75465,79275,83235,87345,91605,96015,100575,105285,110145,115155,120315,125655,131175,136875,142755,148815,155055,161475,168075,174855,181815,188955],"maxLv":70},"Epic":{"food":[0,400,440,480,520,560,600,640,680,740,800,860,920,980,1040,1100,1160,1220,1280,1360,1440,1520,1600,1680,1760,1840,1920,2000,2080,2200,2320,2440,2560,2680,2800,2920,3040,3160,3280,3440,3600,3760,3920,4080,4240,4400,4560,4720,4880,5080,5280,5480,5680,5880,6080,6280,6480,6680,6880,7120,7360,7600,7840,8080,8320,8560,8800,9040,9280,9520,9760,10000,10240,10480,10720,10960,11200,11440,11680,12000],"cum":[0,0,400,840,1320,1840,2400,3000,3640,4320,5060,5860,6720,7640,8620,9660,10760,11920,13140,14420,15780,17220,18740,20340,22020,23780,25620,27540,29540,31620,33820,36140,38580,41140,43820,46620,49540,52580,55740,59020,62460,66060,69820,73740,77820,82060,86460,91020,95740,100620,105700,110980,116460,122140,128020,134100,140380,146860,153540,160420,167540,174900,182500,190340,198420,206740,215300,224100,233140,242420,251940,261700,271700,281940,292420,303140,314100,325300,336740,348420,360420],"maxLv":80},"Legendary":{"food":[0,500,550,600,650,700,750,800,850,925,1000,1075,1150,1225,1300,1375,1450,1525,1600,1700,1800,1900,2000,2100,2200,2300,2400,2500,2600,2750,2900,3050,3200,3350,3500,3650,3800,3950,4100,4300,4500,4700,4900,5100,5300,5500,5700,5900,6100,6350,6600,6850,7100,7350,7600,7850,8100,8350,8600,8900,9200,9500,9800,10100,10400,10700,11000,11300,11600,11900,12200,12500,12800,13100,13400,13700,14000,14300,14600,15000,15400,15800,16200,16600,17000,17400,17800,18200,18600,19000,19400,19800,20200,20600,21000,21400,21800,22200,22600,23100],"cum":[0,0,500,1050,1650,2300,3000,3750,4550,5400,6325,7325,8400,9550,10775,12075,13450,14900,16425,18025,19725,21525,23425,25425,27525,29725,32025,34425,36925,39525,42275,45175,48225,51425,54775,58275,61925,65725,69675,73775,78075,82575,87275,92175,97275,102575,108075,113775,119675,125775,132125,138725,145575,152675,160025,167625,175475,183575,191925,200525,209425,218625,228125,237925,248025,258425,269125,280125,291425,303025,314925,327125,339625,352425,365525,378925,392625,406625,420925,435525,450525,465925,481725,497925,514525,531525,548925,566725,584925,603525,622525,641925,661725,681925,702525,723525,744925,766725,788925,811525,834625],"maxLv":100}},"adv":{"Common":{"10":{"manual":15,"potion":0,"serum":0},"20":{"manual":30,"potion":0,"serum":0},"30":{"manual":45,"potion":10,"serum":0},"40":{"manual":60,"potion":20,"serum":0},"50":{"manual":90,"potion":30,"serum":10}},"Uncommon":{"10":{"manual":20,"potion":0,"serum":0},"20":{"manual":40,"potion":0,"serum":0},"30":{"manual":60,"potion":10,"serum":0},"40":{"manual":90,"potion":20,"serum":0},"50":{"manual":130,"potion":30,"serum":10},"60":{"manual":175,"potion":50,"serum":20}},"Rare":{"10":{"manual":25,"potion":0,"serum":0},"20":{"manual":50,"potion":0,"serum":0},"30":{"manual":75,"potion":10,"serum":0},"40":{"manual":100,"potion":20,"serum":0},"50":{"manual":155,"potion":30,"serum":10},"60":{"manual":200,"potion":50,"serum":20},"70":{"manual":255,"potion":80,"serum":40}},"Epic":{"10":{"manual":30,"potion":0,"serum":0},"20":{"manual":60,"potion":0,"serum":0},"30":{"manual":95,"potion":10,"serum":0},"40":{"manual":125,"potion":20,"serum":0},"50":{"manual":190,"potion":30,"serum":10},"60":{"manual":250,"potion":50,"serum":20},"70":{"manual":310,"potion":80,"serum":40},"80":{"manual":380,"potion":100,"serum":60}},"Legendary":{"10":{"manual":35,"potion":0,"serum":0},"20":{"manual":70,"potion":0,"serum":0},"30":{"manual":110,"potion":15,"serum":0},"40":{"manual":145,"potion":35,"serum":0},"50":{"manual":220,"potion":50,"serum":10},"60":{"manual":290,"potion":65,"serum":20},"70":{"manual":365,"potion":85,"serum":40},"80":{"manual":440,"potion":100,"serum":60},"90":{"manual":585,"potion":115,"serum":80},"100":{"manual":730,"potion":135,"serum":100}}},"refine":{"Common":{"green":[1,0],"blue":[5,0],"purple":[20,0],"gold":[0,4]},"Uncommon":{"green":[2,0],"blue":[8,0],"purple":[30,0],"gold":[0,5]},"Rare":{"green":[3,0],"blue":[12,0],"purple":[40,0],"gold":[0,7]},"Epic":{"green":[4,0],"blue":[15,0],"purple":[50,0],"gold":[0,8]},"Legendary":{"green":[5,0],"blue":[20,0],"purple":[60,0],"gold":[0,10]}},"refineOrder":["green","blue","purple","gold"],"refineNames":{"green":"绿色","blue":"蓝色","purple":"紫色","gold":"金色"}};
+const D = {"tiers":["Common","Uncommon","Rare","Epic","Legendary"],"tierNames":{"Common":"普通","Uncommon":"稀有","Rare":"精良","Epic":"史诗","Legendary":"传说"},"pets":[{"id":"cave_hyena","name":"洞穴鬣狗","rarity":"Common","maxLv":50},{"id":"arctic_wolf","name":"北极狼","rarity":"Uncommon","maxLv":60},{"id":"musk_ox","name":"麝牛","rarity":"Uncommon","maxLv":60},{"id":"giant_tapir","name":"巨貘","rarity":"Rare","maxLv":70},{"id":"titan_roc","name":"泰坦巨鹰","rarity":"Rare","maxLv":70},{"id":"giant_elk","name":"大角鹿","rarity":"Epic","maxLv":80},{"id":"snow_leopard","name":"雪豹","rarity":"Epic","maxLv":80},{"id":"cave_lion","name":"洞穴狮","rarity":"Legendary","maxLv":100},{"id":"snow_ape","name":"雪猿","rarity":"Legendary","maxLv":100},{"id":"iron_rhino","name":"铁犀","rarity":"Legendary","maxLv":100},{"id":"saber_tiger","name":"剑齿虎","rarity":"Legendary","maxLv":100},{"id":"mammoth","name":"猛犸象","rarity":"Legendary","maxLv":100},{"id":"frost_gorilla","name":"冰霜巨猿","rarity":"Legendary","maxLv":100},{"id":"frostscale_chameleon","name":"霜鳞变色龙","rarity":"Legendary","maxLv":100},{"id":"abyss_turtle","name":"深渊龙龟","rarity":"Legendary","maxLv":150,"solo":true}],"food":{"Common":{"food":[0,150,160,170,180,190,200,210,220,235,250,265,280,295,310,325,340,355,370,390,410,430,450,470,490,510,530,550,570,600,630,660,690,720,750,780,810,840,870,910,950,990,1030,1070,1110,1150,1190,1230,1270,1320],"cum":[0,0,150,310,480,660,850,1050,1260,1480,1715,1965,2230,2510,2805,3115,3440,3780,4135,4505,4895,5305,5735,6185,6655,7145,7655,8185,8735,9305,9905,10535,11195,11885,12605,13355,14135,14945,15785,16655,17565,18515,19505,20535,21605,22715,23865,25055,26285,27555,28875],"maxLv":50},"Uncommon":{"food":[0,200,220,240,260,280,300,320,340,370,400,430,460,490,520,550,580,610,640,680,720,760,800,840,880,920,960,1000,1040,1100,1160,1220,1280,1340,1400,1460,1520,1580,1640,1720,1800,1880,1960,2040,2120,2200,2280,2360,2440,2540,2640,2740,2840,2940,3040,3140,3240,3340,3440,3560],"cum":[0,0,200,420,660,920,1200,1500,1820,2160,2530,2930,3360,3820,4310,4830,5380,5960,6570,7210,7890,8610,9370,10170,11010,11890,12810,13770,14770,15810,16910,18070,19290,20570,21910,23310,24770,26290,27870,29510,31230,33030,34910,36870,38910,41030,43230,45510,47870,50310,52850,55490,58230,61070,64010,67050,70190,73430,76770,80210,83770],"maxLv":60},"Rare":{"food":[0,300,330,360,390,420,450,480,510,555,600,645,690,735,780,825,870,915,960,1020,1080,1140,1200,1260,1320,1380,1440,1500,1560,1650,1740,1830,1920,2010,2100,2190,2280,2370,2460,2580,2700,2820,2940,3060,3180,3300,3420,3540,3660,3810,3960,4110,4260,4410,4560,4710,4860,5010,5160,5340,5520,5700,5880,6060,6240,6420,6600,6780,6960,7140],"cum":[0,0,300,630,990,1380,1800,2250,2730,3240,3795,4395,5040,5730,6465,7245,8070,8940,9855,10815,11835,12915,14055,15255,16515,17835,19215,20655,22155,23715,25365,27105,28935,30855,32865,34965,37155,39435,41805,44265,46845,49545,52365,55305,58365,61545,64845,68265,71805,75465,79275,83235,87345,91605,96015,100575,105285,110145,115155,120315,125655,131175,136875,142755,148815,155055,161475,168075,174855,181815,188955],"maxLv":70},"Epic":{"food":[0,400,440,480,520,560,600,640,680,740,800,860,920,980,1040,1100,1160,1220,1280,1360,1440,1520,1600,1680,1760,1840,1920,2000,2080,2200,2320,2440,2560,2680,2800,2920,3040,3160,3280,3440,3600,3760,3920,4080,4240,4400,4560,4720,4880,5080,5280,5480,5680,5880,6080,6280,6480,6680,6880,7120,7360,7600,7840,8080,8320,8560,8800,9040,9280,9520,9760,10000,10240,10480,10720,10960,11200,11440,11680,12000],"cum":[0,0,400,840,1320,1840,2400,3000,3640,4320,5060,5860,6720,7640,8620,9660,10760,11920,13140,14420,15780,17220,18740,20340,22020,23780,25620,27540,29540,31620,33820,36140,38580,41140,43820,46620,49540,52580,55740,59020,62460,66060,69820,73740,77820,82060,86460,91020,95740,100620,105700,110980,116460,122140,128020,134100,140380,146860,153540,160420,167540,174900,182500,190340,198420,206740,215300,224100,233140,242420,251940,261700,271700,281940,292420,303140,314100,325300,336740,348420,360420],"maxLv":80},"Legendary":{"food":[0,500,550,600,650,700,750,800,850,925,1000,1075,1150,1225,1300,1375,1450,1525,1600,1700,1800,1900,2000,2100,2200,2300,2400,2500,2600,2750,2900,3050,3200,3350,3500,3650,3800,3950,4100,4300,4500,4700,4900,5100,5300,5500,5700,5900,6100,6350,6600,6850,7100,7350,7600,7850,8100,8350,8600,8900,9200,9500,9800,10100,10400,10700,11000,11300,11600,11900,12200,12500,12800,13100,13400,13700,14000,14300,14600,15000,15400,15800,16200,16600,17000,17400,17800,18200,18600,19000,19400,19800,20200,20600,21000,21400,21800,22200,22600,23100],"cum":[0,0,500,1050,1650,2300,3000,3750,4550,5400,6325,7325,8400,9550,10775,12075,13450,14900,16425,18025,19725,21525,23425,25425,27525,29725,32025,34425,36925,39525,42275,45175,48225,51425,54775,58275,61925,65725,69675,73775,78075,82575,87275,92175,97275,102575,108075,113775,119675,125775,132125,138725,145575,152675,160025,167625,175475,183575,191925,200525,209425,218625,228125,237925,248025,258425,269125,280125,291425,303025,314925,327125,339625,352425,365525,378925,392625,406625,420925,435525,450525,465925,481725,497925,514525,531525,548925,566725,584925,603525,622525,641925,661725,681925,702525,723525,744925,766725,788925,811525,834625],"maxLv":100}},"adv":{"Common":{"10":{"manual":15,"potion":0,"serum":0},"20":{"manual":30,"potion":0,"serum":0},"30":{"manual":45,"potion":10,"serum":0},"40":{"manual":60,"potion":20,"serum":0},"50":{"manual":90,"potion":30,"serum":10}},"Uncommon":{"10":{"manual":20,"potion":0,"serum":0},"20":{"manual":40,"potion":0,"serum":0},"30":{"manual":60,"potion":10,"serum":0},"40":{"manual":90,"potion":20,"serum":0},"50":{"manual":130,"potion":30,"serum":10},"60":{"manual":175,"potion":50,"serum":20}},"Rare":{"10":{"manual":25,"potion":0,"serum":0},"20":{"manual":50,"potion":0,"serum":0},"30":{"manual":75,"potion":10,"serum":0},"40":{"manual":100,"potion":20,"serum":0},"50":{"manual":155,"potion":30,"serum":10},"60":{"manual":200,"potion":50,"serum":20},"70":{"manual":255,"potion":80,"serum":40}},"Epic":{"10":{"manual":30,"potion":0,"serum":0},"20":{"manual":60,"potion":0,"serum":0},"30":{"manual":95,"potion":10,"serum":0},"40":{"manual":125,"potion":20,"serum":0},"50":{"manual":190,"potion":30,"serum":10},"60":{"manual":250,"potion":50,"serum":20},"70":{"manual":310,"potion":80,"serum":40},"80":{"manual":380,"potion":100,"serum":60}},"Legendary":{"10":{"manual":35,"potion":0,"serum":0},"20":{"manual":70,"potion":0,"serum":0},"30":{"manual":110,"potion":15,"serum":0},"40":{"manual":145,"potion":35,"serum":0},"50":{"manual":220,"potion":50,"serum":10},"60":{"manual":290,"potion":65,"serum":20},"70":{"manual":365,"potion":85,"serum":40},"80":{"manual":440,"potion":100,"serum":60},"90":{"manual":585,"potion":115,"serum":80},"100":{"manual":730,"potion":135,"serum":100}}},"refine":{"Common":{"green":[1,0],"blue":[5,0],"purple":[20,0],"gold":[0,4]},"Uncommon":{"green":[2,0],"blue":[8,0],"purple":[30,0],"gold":[0,5]},"Rare":{"green":[3,0],"blue":[12,0],"purple":[40,0],"gold":[0,7]},"Epic":{"green":[4,0],"blue":[15,0],"purple":[50,0],"gold":[0,8]},"Legendary":{"green":[5,0],"blue":[20,0],"purple":[60,0],"gold":[0,10]}},"refineOrder":["green","blue","purple","gold"],"refineNames":{"green":"绿色","blue":"蓝色","purple":"紫色","gold":"金色"}};
+const SOLO = {"food":{"food":[0,0,748,812,877,941,1006,1070,1135,1199,1263,1589,1743,1896,2050,2203,2357,2510,2664,2817,2971,3175,3383,3591,3798,4006,4214,4422,4629,4837,5045,5374,5682,5990,6298,6606,6914,7222,7530,7838,8146,8573,8981,9389,9798,10206,10614,11022,11431,11839,12247,12772,13280,13789,14297,14806,15314,15823,16331,16840,17348,18000,18600,19200,19800,20400,21000,21600,22200,22800,23400,23939,24557,25175,25793,26411,27029,27647,28265,28883,29501,30400,31200,32000,32800,33600,34400,35200,36000,36800,37600,38338,39156,39974,40793,41611,42429,43247,44066,44884,45702,47114,48022,48930,49838,50746,51654,52562,53470,54378,55286,54800,54800,54800,54800,54800,54800,54800,54800,54800,54800,54800,54800,54800,54800,54800,54800,54800,54800,54800,54800,54800,54800,54800,54800,54800,54800,54800,54800,54800,54800,54800,54800,54800,54800,54800,54800,54800,54800,54800,54800],"cum":[0,0,748,1560,2437,3378,4384,5454,6589,7788,9051,10640,12383,14279,16329,18532,20889,23399,26063,28880,31851,35026,38409,42000,45798,49804,54018,58440,63069,67906,72951,78325,84007,89997,96295,102901,109815,117037,124567,132405,140551,149124,158105,167494,177292,187498,198112,209134,220565,232404,244651,257423,270703,284492,298789,313595,328909,344732,361063,377903,395251,413251,431851,451051,470851,491251,512251,533851,556051,578851,602251,626190,650747,675922,701715,728126,755155,782802,811067,839950,869451,899851,931051,963051,995851,1029451,1063851,1099051,1135051,1171851,1209451,1247789,1286945,1326919,1367712,1409323,1451752,1494999,1539065,1583949,1629651,1676765,1724787,1773717,1823555,1874301,1925955,1978517,2031987,2086365,2141651,2196451,2251251,2306051,2360851,2415651,2470451,2525251,2580051,2634851,2689651,2744451,2799251,2854051,2908851,2963651,3018451,3073251,3128051,3182851,3237651,3292451,3347251,3402051,3456851,3511651,3566451,3621251,3676051,3730851,3785651,3840451,3895251,3950051,4004851,4059651,4114451,4169251,4224051,4278851,4333650],"maxLv":150},"adv":{"10":{"manual":100,"potion":30,"serum":15},"20":{"manual":200,"potion":60,"serum":30},"30":{"manual":350,"potion":110,"serum":60},"40":{"manual":550,"potion":180,"serum":100},"50":{"manual":800,"potion":270,"serum":150},"60":{"manual":1100,"potion":380,"serum":210},"70":{"manual":1500,"potion":500,"serum":270},"80":{"manual":1900,"potion":620,"serum":330},"90":{"manual":2300,"potion":740,"serum":390},"100":{"manual":2700,"potion":860,"serum":450},"110":{"manual":4000,"potion":1400,"serum":800},"120":{"manual":5500,"potion":1700,"serum":1100},"130":{"manual":7000,"potion":2000,"serum":1400},"140":{"manual":8500,"potion":2300,"serum":1700},"150":{"manual":10000,"potion":2700,"serum":2000}},"milestoneFood":{"10":1450,"20":3000,"30":5100,"40":8200,"50":12300,"60":17400,"70":23400,"80":29600,"90":37600,"100":45800,"110":54800,"120":54800,"130":54800,"140":54800,"150":54800},"refineCaps":[{"lv":10,"cap":10.8},{"lv":20,"cap":21.6},{"lv":30,"cap":36},{"lv":40,"cap":50.4},{"lv":50,"cap":68.4},{"lv":70,"cap":90}],"refineStats":["盾兵穿透","盾兵生命","矛兵穿透","矛兵生命","射手穿透","射手生命"]};
 function fmt(n){ return String(Math.round(n||0)).replace(/\B(?=(\d{3})+(?!\d))/g, ','); }
 const pets = D.pets;
-let state = { petIdx:0, petId:pets[0].id, from:1, to:10, fromTier:'green', toTier:'gold' };
+let state = { petIdx:0, petId:pets[0].id, from:1, to:10 };
 let sheetField = '';
 
 function petById(id){ return pets.find(x=>x.id===id) || pets[0]; }
 function levelOpts(id){ const p=petById(id); const a=[]; for(let l=1;l<=p.maxLv;l++) a.push({v:l,l:'Lv.'+l}); return a; }
-function tierOpt(){ return D.refineOrder.map(k=>({v:k,l:D.refineNames[k]})); }
 
 function calc(){
   const s = state, p = petById(s.petId);
-  const cum = D.food[p.rarity].cum;
+  const cum = (p.solo && SOLO) ? SOLO.food.cum : D.food[p.rarity].cum;
   s.from = Math.max(1, Math.min(p.maxLv, s.from|0));
   s.to = Math.max(s.from, Math.min(p.maxLv, s.to|0));
   const food = cum[s.to] - cum[s.from];
   // 进阶
-  const adv = D.adv[p.rarity]; let manual=0,potion=0,serum=0; const nodes=[];
+  const adv = (p.solo && SOLO) ? SOLO.adv : D.adv[p.rarity]; let manual=0,potion=0,serum=0; const nodes=[];
   for(let lv=10; lv<=p.maxLv; lv+=10){ if(s.from<lv && s.to>=lv){ const a=adv[lv]||{manual:0,potion:0,serum:0}; manual+=a.manual; potion+=a.potion; serum+=a.serum; nodes.push(lv); } }
-  // 精炼
-  const rf=D.refine[p.rarity], ord=D.refineOrder;
-  let fi=ord.indexOf(s.fromTier), ti=ord.indexOf(s.toTier); if(fi<0)fi=0; if(ti<fi)ti=fi;
-  let mc=0,ma=0; const steps=[];
-  for(let i=fi+1;i<=ti;i++){ const c=rf[ord[i]]||[0,0]; mc+=c[0]; ma+=c[1]; steps.push(D.refineNames[ord[i]]); }
-
   document.getElementById('petLabel').textContent = p.name+'（'+D.tierNames[p.rarity]+' · 满级'+p.maxLv+'）';
   document.getElementById('fromLabel').textContent = 'Lv.'+s.from;
   document.getElementById('toLabel').textContent = 'Lv.'+s.to;
-  document.getElementById('fromTierLabel').textContent = D.refineNames[s.fromTier];
-  document.getElementById('toTierLabel').textContent = D.refineNames[s.toTier];
   document.getElementById('rFood').textContent = fmt(food);
   document.getElementById('rManual').textContent = fmt(manual);
   document.getElementById('rPotion').textContent = fmt(potion);
   document.getElementById('rSerum').textContent = fmt(serum);
-  document.getElementById('rMarkC').textContent = fmt(mc);
-  document.getElementById('rMarkA').textContent = fmt(ma);
   document.getElementById('foodNote').textContent = 'Lv.'+s.from+' → Lv.'+s.to+' 累计所需宠物食物';
   document.getElementById('advNote').textContent = nodes.length ? '进阶节点 Lv.'+nodes.join(' / Lv.') : '未跨越进阶节点';
-  document.getElementById('refineNote').textContent = steps.length ? steps.join(' → ') : '无精炼提升';
+  // 突破关键等级明细表
+  const a = (p.solo && SOLO) ? SOLO.adv : D.adv[p.rarity];
+  let mile = '<tr><th>等级</th><th>口粮</th><th>手册</th><th>药剂</th><th>血清</th></tr>';
+  for(let lv=10; lv<=p.maxLv; lv+=10){
+    const r=a[lv]||{manual:0,potion:0,serum:0};
+    const f=(p.solo&&SOLO&&SOLO.milestoneFood[lv])?SOLO.milestoneFood[lv]:((p.solo&&SOLO)?SOLO.food.food[lv]:(D.food[p.rarity].food[lv]||0));
+    mile += '<tr><td>Lv.'+lv+'</td><td>'+fmt(f)+'</td><td>'+fmt(r.manual)+'</td><td>'+fmt(r.potion)+'</td><td>'+fmt(r.serum)+'</td></tr>';
+  }
+  document.getElementById('mileTable').innerHTML = mile;
+  // 洗炼上限表
+  let cap = '<tr><th>等级</th><th>每项上限</th></tr>';
+  SOLO.refineCaps.forEach(c=>{ cap += '<tr><td>Lv.'+c.lv+'</td><td>'+c.cap+'%</td></tr>'; });
+  document.getElementById('capTable').innerHTML = cap;
+  document.getElementById('refineStats').textContent = SOLO.refineStats.join(' · ');
 }
 
 function loadPet(idx){
   const p=pets[idx];
   state.petIdx=idx; state.petId=p.id; state.from=1; state.to=Math.min(10,p.maxLv);
-  state.fromTier='green'; state.toTier='gold';
   calc();
 }
 
@@ -183,7 +187,6 @@ function openSheet(field){
   sheetField=field; let opts=[], title='', val=null;
   if(field==='pet'){ opts=pets.map((x,i)=>({v:i,l:x.name})); title='选择宠物'; val=state.petIdx; }
   else if(field==='from'||field==='to'){ opts=levelOpts(state.petId); title=field==='from'?'当前等级':'目标等级'; val=field==='from'?state.from:state.to; }
-  else if(field==='fromTier'||field==='toTier'){ opts=tierOpt(); title=field==='fromTier'?'当前品质':'目标品质'; val=field==='fromTier'?state.fromTier:state.toTier; }
   document.getElementById('sheetTitle').textContent=title;
   const grid=document.getElementById('sheetGrid'); grid.innerHTML='';
   opts.forEach(o=>{
@@ -198,12 +201,10 @@ function pick(v){
   if(sheetField==='pet'){ loadPet(Number(v)); return; }
   if(sheetField==='from'){ state.from=Number(v); if(state.to<state.from) state.to=state.from; }
   else if(sheetField==='to'){ state.to=Number(v); if(state.to<state.from) state.to=state.from; }
-  else if(sheetField==='fromTier'){ state.fromTier=v; const o=D.refineOrder; if(o.indexOf(state.toTier)<o.indexOf(v)) state.toTier=v; }
-  else if(sheetField==='toTier'){ state.toTier=v; const o=D.refineOrder; if(o.indexOf(v)<o.indexOf(state.fromTier)) state.toTier=state.fromTier; }
   calc();
 }
 function init(){
-  ['pickPet','pickFrom','pickTo','pickFromTier','pickToTier'].forEach(id=>{
+  ['pickPet','pickFrom','pickTo'].forEach(id=>{
     document.getElementById(id).addEventListener('click',e=>openSheet(e.currentTarget.dataset.field));
   });
   document.getElementById('resetBtn').addEventListener('click',()=>loadPet(state.petIdx));

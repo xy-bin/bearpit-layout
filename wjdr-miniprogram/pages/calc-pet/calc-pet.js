@@ -11,10 +11,9 @@ Page({
     petMax: 50,
     petTier: '',
     from: 1, to: 50,
-    // 精炼品质
-    refineOptions: P.refineOptions,
-    fromTier: 'green', toTier: 'gold',
-    fromTierLabel: '绿色', toTierLabel: '金色',
+    // 洗炼上限（静态展示）
+    refineCaps: P.refineCaps,
+    refineStatsText: P.refineStats.join(' · '),
     // 结果
     result: {},
     // 通用选择弹层
@@ -30,33 +29,36 @@ Page({
     this.setData({
       petIdx: idx, petId: p.id, petName: p.name, petMax: p.maxLv,
       petTier: P.data.tierNames[p.rarity],
-      from: 1, to: to,
-      fromTier: 'green', toTier: 'gold',
-      fromTierLabel: '绿色', toTierLabel: '金色'
+      from: 1, to: to
     }, this.recalc);
   },
 
   recalc: function () {
     var d = this.data;
-    var r = P.calcAll(d.petId, d.from, d.to, d.fromTier, d.toTier);
+    var r = P.calcAll(d.petId, d.from, d.to, 'green', 'gold');
     var advText = r.advNodes.length
       ? '进阶节点 Lv.' + r.advNodes.join(' / Lv.')
       : '未跨越进阶节点';
-    var rfText = r.refineSteps.length
-      ? r.refineSteps.map(function (s) { return P.data.refineNames[s]; }).join(' → ')
-      : '无精炼提升';
+    var pet = P.petById(d.petId);
+    var foodArr = (pet.solo && P.data.solo) ? P.data.solo.food.food : P.data.food[pet.rarity].food;
+    var milestone = r.milestone.map(function (m) {
+      return {
+        lv: m.lv,
+        food: C.fmtInt(m.food !== null && m.food !== undefined ? m.food : (foodArr[m.lv] || 0)),
+        manual: C.fmtInt(m.manual),
+        potion: C.fmtInt(m.potion),
+        serum: C.fmtInt(m.serum)
+      };
+    });
     this.setData({
       result: {
         food: C.fmtInt(r.food),
         manual: C.fmtInt(r.manual),
         potion: C.fmtInt(r.potion),
         serum: C.fmtInt(r.serum),
-        markCommon: C.fmtInt(r.markCommon),
-        markAdvanced: C.fmtInt(r.markAdvanced),
         advText: advText,
-        refineText: rfText,
-        hasAdv: r.advNodes.length > 0,
-        hasRefine: r.refineSteps.length > 0
+        milestone: milestone,
+        hasAdv: r.advNodes.length > 0
       }
     });
   },
@@ -72,10 +74,6 @@ Page({
       opts = P.levelOptions(this.data.petId);
       title = field === 'from' ? '当前等级' : '目标等级';
       value = field === 'from' ? this.data.from : this.data.to;
-    } else if (field === 'fromTier' || field === 'toTier') {
-      opts = this.data.refineOptions;
-      title = field === 'fromTier' ? '当前品质' : '目标品质';
-      value = field === 'fromTier' ? this.data.fromTier : this.data.toTier;
     }
     this.setData({ sheetShow: true, sheetField: field, sheetTitle: title, sheetOptions: opts, sheetValue: value });
   },
@@ -93,21 +91,6 @@ Page({
       var to2 = Number(v);
       if (to2 < this.data.from) to2 = this.data.from;
       this.setData({ to: to2 }, this.recalc); return;
-    }
-    if (field === 'fromTier') {
-      var ft = v;
-      var tt = this.data.toTier;
-      var order = P.data.refineOrder;
-      if (order.indexOf(tt) < order.indexOf(ft)) tt = ft;
-      this.setData({
-        fromTier: ft, fromTierLabel: P.data.refineNames[ft],
-        toTier: tt, toTierLabel: P.data.refineNames[tt]
-      }, this.recalc); return;
-    }
-    if (field === 'toTier') {
-      var tt2 = v;
-      if (P.data.refineOrder.indexOf(tt2) < P.data.refineOrder.indexOf(this.data.fromTier)) tt2 = this.data.fromTier;
-      this.setData({ toTier: tt2, toTierLabel: P.data.refineNames[tt2] }, this.recalc); return;
     }
   },
   closeSheet: function () { this.setData({ sheetShow: false }); },

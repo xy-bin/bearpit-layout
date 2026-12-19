@@ -2,7 +2,7 @@
   <view class="hero">
     <text class="hero-eyebrow">数值计算器</text>
     <text class="hero-title">🐾 宠物消耗计算</text>
-    <text class="hero-subtitle">选宠物、设等级与品质区间，一次算全食物、进阶材料与精炼印记</text>
+    <text class="hero-subtitle">选宠物、设等级区间，算全食物与进阶材料，展示突破等级与洗炼上限</text>
   </view>
 
   <!-- 选择宠物 -->
@@ -41,26 +41,30 @@
     </view>
     <view class="note">{{result.advText}}</view>
     <view class="note">每 10 级进阶一次，同时提升技能档位</view>
+    <view class="mile-title">突破关键等级 <text class="mile-hint">口粮为该级升级单价</text></view>
+    <view class="mile-wrap">
+      <view class="mile-row mile-head">
+        <text class="mile-c1">等级</text><text class="mile-c">口粮</text><text class="mile-c">手册</text><text class="mile-c">药剂</text><text class="mile-c">血清</text>
+      </view>
+      <view wx:for="{{result.milestone}}" wx:key="lv" class="mile-row">
+        <text class="mile-c1">Lv.{{item.lv}}</text>
+        <text class="mile-c">{{item.food}}</text><text class="mile-c">{{item.manual}}</text><text class="mile-c">{{item.potion}}</text><text class="mile-c">{{item.serum}}</text>
+      </view>
+    </view>
   </view>
 
-  <!-- 精炼 -->
-  <text class="section-title">③ 品质精炼</text>
+  <!-- 洗炼 -->
+  <text class="section-title">③ 洗炼上限</text>
   <view class="panel">
-    <view class="brow">
-      <view class="bfield">
-        <text class="label">当前品质</text>
-        <view class="picker gsheet-pick" data-field="fromTier" bindtap="openSheet">{{fromTierLabel}} ▾</view>
-      </view>
-      <view class="bfield">
-        <text class="label">目标品质</text>
-        <view class="picker gsheet-pick" data-field="toTier" bindtap="openSheet">{{toTierLabel}} ▾</view>
+    <view class="note note-top">{{refineStatsText}}</view>
+    <view class="mile-title">每项上限</view>
+    <view class="mile-wrap mile-cap">
+      <view class="mile-row mile-head"><text class="mile-cap-c">等级</text><text class="mile-cap-c">每项上限</text></view>
+      <view wx:for="{{refineCaps}}" wx:key="lv" class="mile-row">
+        <text class="mile-cap-c">Lv.{{item.lv}}</text><text class="mile-cap-c">{{item.cap}}%</text>
       </view>
     </view>
-    <view class="result-grid">
-      <view class="result"><text class="rk">普通野性印记</text><text class="rv">{{result.markCommon}}</text></view>
-      <view class="result"><text class="rk">高级野性印记</text><text class="rv">{{result.markAdvanced}}</text></view>
-    </view>
-    <view class="note">{{result.refineText}}</view>
+    <view class="note">洗炼属性与上限以游戏内实际内容为准</view>
   </view>
 
   <view class="reset-btn" bindtap="reset">重置当前宠物</view>
