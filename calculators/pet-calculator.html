@@ -220,19 +220,20 @@ function pick(v){
   else if(sheetField==='to'){ state.to=Number(v); if(state.to<state.from) state.to=state.from; }
   calc();
 }
+function lsGet(k){ try{ return localStorage.getItem(k); }catch(e){ return null; } }
+function lsSet(k,v){ try{ localStorage.setItem(k,v); }catch(e){} }
 function init(){
   ['pickPet','pickFrom','pickTo'].forEach(id=>{
     document.getElementById(id).addEventListener('click',e=>openSheet(e.currentTarget.dataset.field));
   });
   document.getElementById('resetBtn').addEventListener('click',()=>loadPet(state.petIdx));
   document.getElementById('mask').addEventListener('click',e=>{ if(e.target.id==='mask') e.currentTarget.classList.remove('show'); });
-  // 主题
-  const saved=localStorage.getItem('winter-theme');
-  if(saved==='day') document.body.classList.add('theme-day');
+  // 主题（localStorage 在 iframe/file 下可能不可用，需保护）
+  if(lsGet('winter-theme')==='day') document.body.classList.add('theme-day');
   const btn=document.getElementById('themeBtn');
   function upd(){ btn.textContent=document.body.classList.contains('theme-day')?'☀️ 日间':'🌙 夜间'; }
   upd();
-  btn.addEventListener('click',()=>{ const day=document.body.classList.toggle('theme-day'); localStorage.setItem('winter-theme',day?'day':'night'); upd(); });
+  btn.addEventListener('click',()=>{ const day=document.body.classList.toggle('theme-day'); lsSet('winter-theme',day?'day':'night'); upd(); });
   loadPet(0);
 }
 init();
