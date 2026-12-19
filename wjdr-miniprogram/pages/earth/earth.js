@@ -83,6 +83,7 @@ Page({
   onUnload: function () {
     if (this.worker) { try { this.worker.terminate(); } catch (e) {} this.worker = null; }
     this.timers.forEach(function (t) { clearTimeout(t); });
+    if (this._matchTimer) clearTimeout(this._matchTimer);
   },
   /* ---------- 输入编辑 ---------- */
   onSourceChange: function (e) {
@@ -135,6 +136,14 @@ Page({
     if (m) { this.setBonusCell(m[1], Number(m[2]), Number(m[3]), v); return; }
     var patch = {};
     patch[f] = v;
+    // 关卡编号变更：清空旧候选，防止误点旧候选载入旧数据；防抖自动匹配
+    if (f === 'stageNumber') {
+      patch.stageCandidates = [];
+      patch.stageMatchInfo = '编号已修改，正在匹配…';
+      var self = this;
+      if (this._matchTimer) clearTimeout(this._matchTimer);
+      this._matchTimer = setTimeout(function () { self.matchStage(); }, 350);
+    }
     this.setData(patch);
   },
   // 弹层打开：等级、分区、次数、提升来源
