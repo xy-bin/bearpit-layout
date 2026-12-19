@@ -72,7 +72,8 @@ Page({
     var field = e.currentTarget.dataset.field;
     var opts = [], title = '', value = null;
     if (field === 'pet') {
-      opts = this.data.pets;
+      // 选项 v 用索引数字，与 petIdx / loadPet(Number(v)) 对齐
+      opts = this.data.pets.map(function (p, i) { return { v: i, l: p.l }; });
       title = '选择宠物'; value = this.data.petIdx;
     } else if (field === 'from' || field === 'to') {
       opts = P.levelOptions(this.data.petId);
