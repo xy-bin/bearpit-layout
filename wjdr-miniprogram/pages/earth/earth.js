@@ -222,32 +222,47 @@ Page({
         stage: s
       };
     });
+    // 当前分区有精确编号匹配就直接载入该分区关卡，无需再点选。
+    // 即使其它分区也有同编号（如 17-10 四个分区都有），也只认当前所选分区。
+    var exact = list.filter(function (s) { return String(s.number) === num; });
+    if (exact.length >= 1) {
+      var pick = cands.filter(function (c) { return c.stage.id === exact[0].id; })[0] || cands[0];
+      this.applyStage(pick.stage, pick.label);
+      return;
+    }
+    // 只有模糊匹配（编号前缀）时才列出候选让用户点选
     this.setData({
       stageCandidates: cands,
-      stageMatchInfo: '匹配到 ' + list.length + ' 个关卡，点选载入敌方数据'
+      stageMatchInfo: '无精确编号，匹配到 ' + list.length + ' 个相近关卡，请点选下方载入敌方数据'
+    });
+  },
+  // 把关卡敌方数据写入并锁定（唯一入口，供自动载入与点选共用）
+  applyStage: function (s, label) {
+    var bonus = s.panel.map(function (row) {
+      return row.map(function (v) { return String(v); });
+    });
+    var countsText = '盾' + fmt(s.counts[0]) + ' / 矛' + fmt(s.counts[1]) + ' / 射' + fmt(s.counts[2]);
+    // 先构造完整 enemy 对象再整体写入，避免路径写法在部分基础库下未合并进 enemy
+    var enemy = {
+      mode: 'counts', total: '',
+      counts: s.counts.map(String),
+      tiers: s.tiers.slice(),
+      bonus: bonus
+    };
+    this.setData({
+      enemy: enemy,
+      enemyLocked: true,
+      enemySourceText: '已载入 ' + label + ' · T' + s.tiers.join('/T') + ' · ' + countsText,
+      stageMatchInfo: '已载入：' + label + '（敌方数据已锁定为关卡原值）',
+      stageCandidates: [],
+      hasResult: false, result: emptyResult()
     });
   },
   pickStage: function (e) {
     var idx = Number(e.currentTarget.dataset.idx);
     var cand = this.data.stageCandidates[idx];
     if (!cand) return;
-    var s = cand.stage;
-    var enemy = this.data.enemy;
-    // panel: 三兵种×四属性（百分比点）
-    var bonus = s.panel.map(function (row) {
-      return row.map(function (v) { return String(v); });
-    });
-    var countsText = '盾' + fmt(s.counts[0]) + ' / 矛' + fmt(s.counts[1]) + ' / 射' + fmt(s.counts[2]);
-    this.setData({
-      'enemy.counts': s.counts.map(String),
-      'enemy.tiers': s.tiers.slice(),
-      'enemy.bonus': bonus,
-      'enemy.mode': 'counts',
-      enemyLocked: true,
-      enemySourceText: '已载入 ' + cand.label + ' · T' + s.tiers.join('/T') + ' · ' + countsText,
-      stageMatchInfo: '已载入：' + cand.label + '（敌方数据已锁定为关卡原值）',
-      hasResult: false, result: emptyResult()
-    });
+    this.applyStage(cand.stage, cand.label);
   },
 
   /* ---------- OCR 传图 ---------- */

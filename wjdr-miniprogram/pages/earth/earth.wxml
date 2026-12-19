@@ -28,11 +28,11 @@
       </view>
       <view class="bfield">
         <text class="label">关卡编号</text>
-        <input class="inp" type="text" value="{{stageNumber}}" data-f="stageNumber" bindinput="onInput" placeholder="如 183=18-3" />
+        <input class="inp" type="text" value="{{stageNumber}}" data-f="stageNumber" bindinput="onInput" placeholder="如 1710=17-10" />
       </view>
     </view>
     <view class="text-button" bindtap="matchStage">匹配关卡</view>
-    <view class="note">{{stageMatchInfo}}</view>
+    <view class="note">{{stageMatchInfo || '输入编号后自动载入当前分区关卡的敌方数据，无需再点选'}}</view>
     <view wx:for="{{stageCandidates}}" wx:key="idx" class="cand" data-idx="{{item.idx}}" bindtap="pickStage">
       <text class="cand-l">{{item.label}}</text><text class="cand-d">{{item.detail}}</text>
     </view>
