@@ -2,7 +2,7 @@
   <view class="hero">
     <text class="hero-eyebrow">无尽冬日 · 兵比推演</text>
     <text class="hero-title">{{'选关卡或传战报，\n找到过关提升方向。'}}</text>
-    <text class="hero-subtitle">读取双方兵数、兵种等级与属性加成，遍历盾、矛、射全部 5,151 种整数比例。</text>
+    <text class="hero-subtitle">敌方数据从关卡库读取，我方录入或识图，遍历盾、矛、射全部 5,151 种整数比例。</text>
     <view class="hero-badge">🜨 地心推演　T10 / T11 · 零火晶 · 无英雄</view>
   </view>
 
@@ -13,15 +13,14 @@
       <text class="mode-src">客户端关卡库 · 1.17.9</text>
     </view>
     <view class="seg">
-      <view class="seg-item {{source==='manual'?'active':''}}" data-src="manual" bindtap="onSourceChange">录入双方属性</view>
       <view class="seg-item {{source==='stage'?'active':''}}" data-src="stage" bindtap="onSourceChange">选择关卡</view>
       <view class="seg-item {{source==='ocr'?'active':''}}" data-src="ocr" bindtap="onSourceChange">传图识别</view>
     </view>
-    <view class="stage-note">三种方式在同一页面切换：18-3 直接写作 183 关，1-1 写作 11 关。</view>
+    <view class="stage-note">敌方数据只从关卡库读取，避免填错；我方数据可手动录入或由战报识别。18-3 写作 183 关。</view>
   </view>
 
-  <!-- 关卡录入 -->
-  <view wx:if="{{source==='stage'}}" class="panel">
+  <!-- 关卡录入（敌方数据唯一来源，始终显示） -->
+  <view class="panel">
     <view class="brow">
       <view class="bfield">
         <text class="label">地心分区</text>
@@ -39,10 +38,10 @@
     </view>
   </view>
 
-  <!-- OCR 录入 -->
+  <!-- OCR 录入（只识别我方） -->
   <view wx:if="{{source==='ocr'}}" class="panel">
-    <view class="ocr-btn {{ocrBusy?'disabled':''}}" bindtap="chooseImage">{{ocrBusy?'识别中…':'📷 选择战报截图'}}</view>
-    <view class="note">{{ocrStatus || '上传战斗详情截图，自动识别双方兵数与加成，结果可手动修正'}}</view>
+    <view class="ocr-btn {{ocrBusy?'disabled':''}}" bindtap="chooseImage">{{ocrBusy?'识别中…':'📷 选择我方战报截图'}}</view>
+    <view class="note">{{ocrStatus || '上传我方战斗详情截图，自动识别我方兵数与加成；敌方数据请在上方选择关卡。识别结果可手动修正。'}}</view>
   </view>
 
   <!-- 参数 -->
@@ -96,45 +95,26 @@
     </block>
   </view>
 
-  <!-- 对方数据 -->
-  <text class="section-title">对方数据</text>
+  <!-- 对方数据（只读，来自关卡库） -->
+  <text class="section-title">对方数据 · 来自关卡</text>
   <view class="panel">
-    <view class="army-head">
-      <text class="army-label">录入模式</text>
-      <block wx:if="{{enemyLocked}}">
-        <view class="unlock-btn" bindtap="unlockEnemy">解锁编辑</view>
-      </block>
-      <block wx:else>
-        <view class="mini-seg">
-          <view class="mini-item {{enemy.mode==='counts'?'on':''}}" data-side="enemy" bindtap="onToggleMode">按兵种</view>
-          <view class="mini-item {{enemy.mode==='total'?'on':''}}" data-side="enemy" bindtap="onToggleMode">按总量</view>
-        </view>
-      </block>
-    </view>
-    <view wx:if="{{enemy.mode==='total'}}" class="field-row">
-      <text class="fl">总兵量</text>
-      <input class="inp" type="number" value="{{enemy.total}}" data-f="enemy.total" bindinput="onInput" placeholder="总兵量" disabled="{{enemyLocked}}" />
-    </view>
-    <block wx:for="{{troopNames}}" wx:key="*this" wx:for-index="k">
-      <view class="troop-card">
-        <view class="troop-title">{{item}}</view>
-        <view wx:if="{{enemy.mode==='counts'}}" class="field-row">
-          <text class="fl">兵数</text>
-          <input class="inp" type="number" value="{{enemy.counts[k]}}" data-f="enemy.counts.{{k}}" bindinput="onInput" placeholder="未出征填0" disabled="{{enemyLocked}}" />
-        </view>
-        <view class="field-row">
-          <text class="fl">等级</text>
-          <view wx:if="{{enemyLocked}}" class="picker disabled">T{{enemy.tiers[k]}}</view>
-          <view wx:else class="picker gsheet-pick" data-field="tier" data-side="enemy" data-k="{{k}}" bindtap="openSheet">T{{enemy.tiers[k]}} ▾</view>
-        </view>
-        <view class="bonus-grid">
-          <view wx:for="{{metricNames}}" wx:key="*this" wx:for-index="j" class="bonus-cell">
-            <text class="bl">{{item}}%</text>
-            <input class="inp-sm" type="digit" value="{{enemy.bonus[k][j]}}" data-f="enemy.bonus.{{k}}.{{j}}" bindinput="onInput" placeholder="0" disabled="{{enemyLocked}}" />
+    <view class="enemy-src {{enemyLocked?'ok':'warn'}}">{{enemySourceText}}</view>
+    <block wx:if="{{enemyLocked}}">
+      <block wx:for="{{troopNames}}" wx:key="*this" wx:for-index="k">
+        <view class="troop-card">
+          <view class="troop-title">{{item}}</view>
+          <view class="field-row"><text class="fl">兵数</text><text class="ro-val">{{enemy.counts[k]}}</text></view>
+          <view class="field-row"><text class="fl">等级</text><text class="ro-val">T{{enemy.tiers[k]}}</text></view>
+          <view class="bonus-grid">
+            <view wx:for="{{metricNames}}" wx:key="*this" wx:for-index="j" class="bonus-cell">
+              <text class="bl">{{item}}%</text>
+              <text class="ro-val-sm">{{enemy.bonus[k][j]}}</text>
+            </view>
           </view>
         </view>
-      </view>
+      </block>
     </block>
+    <view wx:else class="note">请先在上方选择关卡并点选载入，敌方数据将自动填入并锁定，无需手动填写。</view>
   </view>
 
   <!-- 计算 -->

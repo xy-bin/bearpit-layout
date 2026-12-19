@@ -38,9 +38,10 @@ function pct(w, total) {
 
 Page({
   data: {
-    source: 'manual',
+    source: 'stage',
     own: sideTemplate(),
     enemy: sideTemplate(),
+    enemySourceText: '尚未选择关卡 · 敌方数据只从关卡库读取',
     runs: 20,
     runsOptions: RUNS.map(function (r) { return { v: r, l: fmt(r) + ' 次' }; }),
     troopNames: troopNames, metricNames: metricNames,
@@ -88,18 +89,14 @@ Page({
   /* ---------- 输入编辑 ---------- */
   onSourceChange: function (e) {
     var src = e.currentTarget.dataset.src;
-    this.setData({ source: src, hasResult: false, result: emptyResult(), enemyLocked: false });
-    if (src === 'stage') this.matchStage();
-  },
-  unlockEnemy: function () {
-    this.setData({ enemyLocked: false });
+    // 只有两种录入方式：选择关卡（敌方数据唯一来源）/ 传图识别（仅我方）。
+    // 切换来源不影响已载入的敌方关卡数据。
+    this.setData({ source: src, hasResult: false, result: emptyResult() });
+    if (src === 'stage' && !this.data.enemyLocked) this.matchStage();
   },
   onToggleMode: function (e) {
     var side = e.currentTarget.dataset.side; // own / enemy
-    if (side === 'enemy' && this.data.enemyLocked) {
-      wx.showToast({ title: '敌方数据已锁定，请先解锁', icon: 'none' });
-      return;
-    }
+    if (side === 'enemy') return; // 敌方数据只从关卡库读取，禁止编辑
     var key = side + '.mode';
     var next = this.data[side].mode === 'counts' ? 'total' : 'counts';
     var patch = {};
@@ -129,7 +126,7 @@ Page({
   },
   onInput: function (e) {
     var f = e.currentTarget.dataset.f; // 如 own.counts.0 / enemy.bonus.1.2 / runs / stageNumber / priStep
-    if (this.data.enemyLocked && f.indexOf('enemy.') === 0) return;
+    if (f && f.indexOf('enemy.') === 0) return; // 敌方数据只从关卡库读取，禁止输入
     var v = e.detail.value;
     // 加成编辑走专用写入，强制归一为标准数组，避免历史脏结构导致读取错位
     var m = /^(own|enemy)\.bonus\.(\d)\.(\d)$/.exec(f);
@@ -163,7 +160,7 @@ Page({
       title = '宠物攻防联动'; value = this.data.petLink;
     } else if (field === 'tier') {
       var side = e.currentTarget.dataset.side, k = Number(e.currentTarget.dataset.k);
-      if (side === 'enemy' && this.data.enemyLocked) return;
+      if (side === 'enemy') return;
       opts = [{ v: 10, l: 'T10' }, { v: 11, l: 'T11' }];
       title = (side === 'own' ? '我方' : '对方') + troopNames[k] + '兵种等级';
       value = this.data[side].tiers[k];
@@ -185,7 +182,7 @@ Page({
     else if (field === 'petLink') patch.petLink = v;
     else if (field === 'tier') {
       var side = this.data.sheetSide, k = Number(this.data.sheetK);
-      if (side === 'enemy' && this.data.enemyLocked) return;
+      if (side === 'enemy') return;
       patch[side + '.tiers[' + k + ']'] = Number(v);
     }
     this.setData(patch, function () {
@@ -240,12 +237,14 @@ Page({
     var bonus = s.panel.map(function (row) {
       return row.map(function (v) { return String(v); });
     });
+    var countsText = '盾' + fmt(s.counts[0]) + ' / 矛' + fmt(s.counts[1]) + ' / 射' + fmt(s.counts[2]);
     this.setData({
       'enemy.counts': s.counts.map(String),
       'enemy.tiers': s.tiers.slice(),
       'enemy.bonus': bonus,
       'enemy.mode': 'counts',
       enemyLocked: true,
+      enemySourceText: '已载入 ' + cand.label + ' · T' + s.tiers.join('/T') + ' · ' + countsText,
       stageMatchInfo: '已载入：' + cand.label + '（敌方数据已锁定为关卡原值）',
       hasResult: false, result: emptyResult()
     });
@@ -356,10 +355,11 @@ Page({
       return Number.isFinite(n) ? n : null;
     };
     var own = this.data.own, enemy = this.data.enemy;
-    var sides = { own: own, enemy: enemy };
-    var grid = { own: null, enemy: null };
-    // 先把两侧结构归一为合法 3×4 / 3 / 3，杜绝脏字段把数组写成对象
-    ['own', 'enemy'].forEach(function (name) {
+    // 敌方数据只从关卡库读取，OCR 只写我方；识别结果里的敌方字段一律忽略。
+    var sides = { own: own };
+    var grid = { own: null };
+    // 先把结构归一为合法 3×4 / 3 / 3，杜绝脏字段把数组写成对象
+    ['own'].forEach(function (name) {
       var s = sides[name];
       var bonus = Array.isArray(s.bonus) ? s.bonus.map(function (row) {
         return Array.isArray(row) && row.length === 4 ? row.slice() : ['0', '0', '0', '0'];
@@ -374,6 +374,7 @@ Page({
     fields.forEach(function (f) {
       if (!f) return;
       var name = (f.side === 1 || f.side === '1') ? 'enemy' : 'own';
+      if (name === 'enemy') return; // 敌方只走关卡库
       var target = grid[name];
       var side = sides[name];
       var k = Number(f.kind), j = Number(f.metric), v = num(f.value);
@@ -391,11 +392,11 @@ Page({
         if (f.value === 'counts' || f.value === 'total') side.mode = f.value;
       }
     });
-    ['own', 'enemy'].forEach(function (name) {
+    ['own'].forEach(function (name) {
       var s = sides[name], t = grid[name];
       s.bonus = t.bonus; s.counts = t.counts; s.tiers = t.tiers;
     });
-    this.setData({ own: own, enemy: enemy });
+    this.setData({ own: own });
   },
   /* ---------- 计算 ---------- */
   validateInput: function () {
@@ -404,6 +405,8 @@ Page({
   },
   readFields: function () {
     var own = this.data.own, enemy = this.data.enemy;
+    // 敌方数据唯一来源是关卡库：未载入关卡不允许推演，避免手填/识别填错红绿列。
+    if (!this.data.enemyLocked) throw new Error('请先在上方选择关卡载入敌方数据');
     var num = function (v, label) {
       var s = String(v === null || v === undefined ? '' : v).trim();
       if (s === '') throw new Error('请补全' + label);
@@ -605,9 +608,11 @@ Page({
 
   resetAll: function () {
     this.setData({
-      source: 'manual', own: sideTemplate(), enemy: sideTemplate(),
+      source: 'stage', own: sideTemplate(), enemy: sideTemplate(),
+      enemySourceText: '尚未选择关卡 · 敌方数据只从关卡库读取',
       hasResult: false, result: emptyResult(), hasPri: false, priRows: [],
-      ocrStatus: '', stageMatchInfo: '', enemyLocked: false
+      ocrStatus: '', stageMatchInfo: '', stageCandidates: [], enemyLocked: false
     });
+    this.matchStage();
   }
 });
