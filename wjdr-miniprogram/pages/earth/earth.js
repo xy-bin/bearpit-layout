@@ -269,7 +269,10 @@ Page({
   applyOcrFields: function (fields) {
     if (!Array.isArray(fields)) return;
     var num = function (v) {
-      var n = Number(v);
+      var s = String(v === null || v === undefined ? '' : v).trim();
+      if (/[a-zA-Z]/.test(s)) s = s.replace(/[oOnN]/g, '0').replace(/[lI]/g, '1').replace(/[^\d.]/g, '');
+      if (s === '') return null;
+      var n = Number(s);
       return Number.isFinite(n) ? n : null;
     };
     var own = this.data.own, enemy = this.data.enemy;
@@ -322,8 +325,11 @@ Page({
   readFields: function () {
     var own = this.data.own, enemy = this.data.enemy;
     var num = function (v, label) {
-      if (String(v).trim() === '') throw new Error('请补全' + label);
-      var n = Number(v);
+      var s = String(v === null || v === undefined ? '' : v).trim();
+      if (s === '') throw new Error('请补全' + label);
+      // OCR 常把 0 读成 n/o、1 读成 l/I，含字母时先纠错再校验
+      if (/[a-zA-Z]/.test(s)) s = s.replace(/[oOnN]/g, '0').replace(/[lI]/g, '1').replace(/[^\d.]/g, '');
+      var n = Number(s);
       if (!Number.isFinite(n) || n < 0) throw new Error(label + '不是有效数字');
       return n;
     };
@@ -336,12 +342,21 @@ Page({
     }
     if (!Number.isSafeInteger(total) || total <= 0) throw new Error('我方总兵量须大于0');
     var enemyCounts = enemy.counts.map(function (v, k) { return num(v, '对方' + troopNames[k] + '兵数'); });
+    // 加成结构自愈：历史版本用方括号路径写入会把 bonus 写成对象，
+    // WXML 里 bonus[k][j] 仍能显示，但 Array.isArray 为 false。这里归一为 3×4 数组。
     var bonus = [own, enemy].map(function (side, si) {
-      if (!Array.isArray(side.bonus) || side.bonus.length !== 3 ||
-          !side.bonus.every(function (row) { return Array.isArray(row) && row.length === 4; })) {
-        throw new Error((si === 0 ? '我方' : '对方') + '加成数据格式异常，请点重置后重新录入');
+      var raw = side.bonus;
+      var normalized = [];
+      for (var k = 0; k < 3; k++) {
+        var row = (Array.isArray(raw) ? raw[k] : (raw && raw[k]));
+        var out = [];
+        for (var j = 0; j < 4; j++) {
+          var v = Array.isArray(row) ? row[j] : (row && row[j]);
+          out.push(v === undefined || v === null ? '' : v);
+        }
+        normalized.push(out);
       }
-      return side.bonus.map(function (row, k) {
+      return normalized.map(function (row, k) {
         return row.map(function (v, j) {
           if (String(v).trim() === '') throw new Error('请补全' + (si === 0 ? '我方' : '对方') + troopNames[k] + metricNames[j] + '加成');
           return num(v, '');
