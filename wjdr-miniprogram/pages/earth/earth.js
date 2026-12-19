@@ -112,9 +112,11 @@ Page({
     if (field === 'runs') {
       opts = this.data.runsOptions; title = '每组重复次数'; value = this.data.runs;
     } else if (field === 'division') {
-      opts = this.data.divisions; title = '地心分区'; value = this.data.divisionIdx;
+      opts = this.data.divisions.map(function (d, i) { return { v: i, l: d.l }; });
+      title = '地心分区'; value = this.data.divisionIdx;
     } else if (field === 'priDivision') {
-      opts = this.data.divisions; title = '提升来源'; value = this.data.priDivisionIdx;
+      opts = this.data.divisions.map(function (d, i) { return { v: i, l: d.l }; });
+      title = '提升来源'; value = this.data.priDivisionIdx;
     } else if (field === 'petLink') {
       opts = [{ v: 'combined', l: '三兵种攻防六项一起提升' }, { v: 'separate', l: '三兵种攻击、防御分别提升' }];
       title = '宠物攻防联动'; value = this.data.petLink;
@@ -149,7 +151,12 @@ Page({
   },
   /* ---------- 关卡匹配 ---------- */
   matchStage: function () {
-    var div = this.data.divisions[this.data.divisionIdx].v;
+    var division = this.data.divisions[this.data.divisionIdx];
+    if (!division) {
+      this.setData({ stageCandidates: [], stageMatchInfo: '请选择有效分区' });
+      return;
+    }
+    var div = division.v;
     var num = String(this.data.stageNumber || '').replace(/\D/g, '');
     if (!num) { this.setData({ stageCandidates: [], stageMatchInfo: '请输入关卡编号（如 183 表示 18-3）' }); return; }
     var list = STAGES.stages.filter(function (s) {
@@ -410,7 +417,9 @@ Page({
       wx.showToast({ title: this.data.priRunning ? '分析中' : '请先完成兵比推演', icon: 'none' });
       return;
     }
-    var div = this.data.divisions[this.data.priDivisionIdx].v;
+    var division = this.data.divisions[this.data.priDivisionIdx];
+    if (!division) { wx.showToast({ title: '请选择有效分区', icon: 'none' }); return; }
+    var div = division.v;
     var step = Number(this.data.priStep);
     if (!Number.isFinite(step) || step <= 0) { wx.showToast({ title: '提升增量须大于0', icon: 'none' }); return; }
     var baseInput;

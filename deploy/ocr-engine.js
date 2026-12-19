@@ -107,7 +107,7 @@ const BattleOCR=(()=>{
   }
   function vector(c,box){const out=canvas(24,24);out.getContext('2d').drawImage(c,box.left+box.width*.08,box.top+box.height*.08,box.width*.84,box.height*.64,0,0,24,24);return pixelData(out)}
   async function classify(c,card){
-    if(!templates)templates=await Promise.all(TEMPLATES_RAW.map(async t=>{const img=await loadImage(Buffer.from(t.image,'base64'));const p=canvas(img.width,img.height);p.getContext('2d').drawImage(img,0,0);img.close();return {...t,vector:vector(p,{left:0,top:0,width:p.width,height:p.height})}}));
+    if(!templates)templates=await Promise.all(TEMPLATES_RAW.map(async t=>{const img=await loadImage(Buffer.from(t.image,'base64'));const p=canvas(img.width,img.height);p.getContext('2d').drawImage(img,0,0);return {...t,vector:vector(p,{left:0,top:0,width:p.width,height:p.height})}}));
     const v=vector(c,card),rank=templates.map(t=>{let sum=0;for(let i=0;i<v.length;i++)if(i%4!==3)sum+=(v[i]-t.vector[i])**2;return {...t,distance:Math.sqrt(sum/(24*24*3))/255}}).sort((a,b)=>a.distance-b.distance),best=rank[0],other=rank.find(t=>t.kind!==best.kind);
     const accepted=best.distance<.18&&other.distance-best.distance>.018;
     return {kind:accepted?best.kind:null,tier:accepted?best.tier:null,distance:best.distance,margin:other.distance-best.distance};
