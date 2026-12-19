@@ -128,8 +128,7 @@
 
   <div class="card">
     <h2>③ 洗炼上限</h2>
-    <div class="sub" id="refineStats">盾兵穿透 · 盾兵生命 · 矛兵穿透 · 矛兵生命 · 射手穿透 · 射手生命</div>
-    <div class="miletitle">每项上限</div>
+    <div class="sub" id="refinePet"></div>
     <div class="milewrap"><table class="miletable" id="capTable"></table></div>
     <div class="note">洗炼属性与上限以游戏内实际内容为准</div>
     <div class="reset" id="resetBtn">重置当前宠物</div>
@@ -187,11 +186,12 @@ function calc(){
     mile += '<tr><td>Lv.'+lv+'</td><td>'+fmt(f)+'</td><td>'+fmt(r.manual)+'</td><td>'+fmt(r.potion)+'</td><td>'+fmt(r.serum)+'</td></tr>';
   }
   document.getElementById('mileTable').innerHTML = mile;
-  // 洗炼上限表
-  let cap = '<tr><th>等级</th><th>每项上限</th></tr>';
-  SOLO.refineCaps.forEach(c=>{ cap += '<tr><td>Lv.'+c.lv+'</td><td>'+c.cap+'%</td></tr>'; });
+  // 洗炼上限表（跟随当前宠物）
+  const capVal = cx.cap || '—';
+  let cap = '<tr><th>属性</th><th>上限</th></tr>';
+  SOLO.refineStats.forEach(st=>{ cap += '<tr><td>'+st+'</td><td>+'+capVal+'</td></tr>'; });
   document.getElementById('capTable').innerHTML = cap;
-  document.getElementById('refineStats').textContent = SOLO.refineStats.join(' · ');
+  document.getElementById('refinePet').textContent = p.name+' · 每项洗炼上限 +'+capVal;
 }
 
 function loadPet(idx){

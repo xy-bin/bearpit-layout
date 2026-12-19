@@ -64,12 +64,11 @@
   <!-- 洗炼 -->
   <text class="section-title">③ 洗炼上限</text>
   <view class="panel">
-    <view class="note note-top">{{refineStatsText}}</view>
-    <view class="mile-title">每项上限</view>
+    <view class="note note-top">{{petName}} · 每项洗炼上限 +{{codex.cap}}</view>
     <view class="mile-wrap mile-cap">
-      <view class="mile-row mile-head"><text class="mile-cap-c">等级</text><text class="mile-cap-c">每项上限</text></view>
-      <view wx:for="{{refineCaps}}" wx:key="lv" class="mile-row">
-        <text class="mile-cap-c">Lv.{{item.lv}}</text><text class="mile-cap-c">{{item.cap}}%</text>
+      <view class="mile-row mile-head"><text class="mile-cap-c">属性</text><text class="mile-cap-c">上限</text></view>
+      <view wx:for="{{refineRows}}" wx:key="stat" class="mile-row">
+        <text class="mile-cap-c">{{item.stat}}</text><text class="mile-cap-c">+{{item.cap}}</text>
       </view>
     </view>
     <view class="note">洗炼属性与上限以游戏内实际内容为准</view>

@@ -12,9 +12,8 @@ Page({
     petTier: '',
     codex: {},
     from: 1, to: 50,
-    // 洗炼上限（静态展示）
-    refineCaps: P.refineCaps,
-    refineStatsText: P.refineStats.join(' · '),
+    // 洗炼上限（跟随当前宠物）
+    refineRows: [],
     // 结果
     result: {},
     // 通用选择弹层
@@ -27,10 +26,13 @@ Page({
   loadPet: function (idx) {
     var p = P.data.pets[idx];
     var to = Math.min(10, p.maxLv);
+    var cx = p.codex || {};
+    var refineRows = P.refineStats.map(function (s) { return { stat: s, cap: cx.cap || '—' }; });
     this.setData({
       petIdx: idx, petId: p.id, petName: p.name, petMax: p.maxLv,
       petTier: P.data.tierNames[p.rarity],
-      codex: p.codex || {},
+      codex: cx,
+      refineRows: refineRows,
       from: 1, to: to
     }, this.recalc);
   },
