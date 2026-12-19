@@ -9,7 +9,9 @@
     "import": "node import-kv.js"
   },
   "dependencies": {
-    "mysql2": "^3.11.0"
+    "mysql2": "^3.11.0",
+    "tesseract.js": "^7.0.0",
+    "@napi-rs/canvas": "^1.2.1"
   },
   "engines": {
     "node": ">=20"

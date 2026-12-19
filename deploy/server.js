@@ -6,7 +6,33 @@
 
 const http = require('http');
 const crypto = require('crypto');
+const fs = require('fs');
+const path = require('path');
 const { init: initDb, kv } = require('./db');
+
+/* ---- 地心推演 OCR：懒加载，缺依赖也不影响其它 API ----
+   仅小程序 /api/ocr 使用；网站 earth 页面仍走浏览器本地识别，未改动。 */
+const OCR_SITE_ROOT = process.env.OCR_SITE_ROOT || path.join(__dirname, '..', 'earth');
+const OCR_LANG_PATH = path.join(OCR_SITE_ROOT, 'runtime', 'battle-ocr');
+let ocrEnginePromise = null, ocrTemplates = null, ocrLock = Promise.resolve();
+function getOcrEngine() {
+  if (!ocrEnginePromise) {
+    ocrEnginePromise = (async () => {
+      const { create } = require('./ocr-engine.js');
+      if (!ocrTemplates) {
+        ocrTemplates = JSON.parse(fs.readFileSync(path.join(__dirname, 'ocr-templates.json'), 'utf8'));
+      }
+      return create({ langPath: OCR_LANG_PATH, templates: ocrTemplates });
+    })().catch(e => { ocrEnginePromise = null; throw e; });
+  }
+  return ocrEnginePromise;
+}
+/* 单例 worker 必须串行，避免并发互相 terminate；同时控制内存峰值 */
+function withOcrLock(task) {
+  const run = ocrLock.then(task, task);
+  ocrLock = run.catch(() => {});
+  return run;
+}
 
 /* 管理口令哈希：与 worker.js 完全一致。
    沿用同一个哈希意味着管理口令无需更改。若需更换，见 README 文末。 */
@@ -34,11 +60,12 @@ function send(res, obj, status) {
   res.end(body);
 }
 
-function readBody(req) {
+function readBody(req, maxBytes) {
+  const limit = maxBytes || 16 * 1024 * 1024;
   return new Promise(resolve => {
     const chunks = [];
     let size = 0;
-    req.on('data', c => { size += c.length; if (size <= 16 * 1024 * 1024) chunks.push(c); });
+    req.on('data', c => { size += c.length; if (size <= limit) chunks.push(c); });
     req.on('end', () => {
       try { resolve(chunks.length ? JSON.parse(Buffer.concat(chunks).toString('utf8')) : {}); }
       catch (e) { resolve({}); }
@@ -49,6 +76,31 @@ function readBody(req) {
 /* ---- 路由处理 ---- */
 async function handleApi(req, res, url) {
   const p = url.pathname, m = req.method, q = url.searchParams;
+
+  /* ===== 地心推演 OCR /api/ocr ===== */
+  if (p === '/api/ocr') {
+    if (m !== 'POST') return send(res, { error: 'METHOD_NOT_ALLOWED' }, 405);
+    try {
+      const b = await readBody(req, 12 * 1024 * 1024);
+      const dataUrl = String(b.image || '');
+      const mm = dataUrl.match(/^data:image\/(?:png|jpe?g|webp);base64,(.+)$/i);
+      const b64 = mm ? mm[1] : dataUrl;
+      if (!b64 || b64.length > 12 * 1024 * 1024 || !/^[A-Za-z0-9+/=]+$/.test(b64))
+        return send(res, { error: 'INVALID_IMAGE' }, 400);
+      const { loadImage } = require('@napi-rs/canvas');
+      const image = await loadImage(Buffer.from(b64, 'base64'));
+      const result = await withOcrLock(async () => {
+        const ocr = await getOcrEngine();
+        const fields = [];
+        const meta = await ocr.recognize(image, f => fields.push(f));
+        await ocr.terminate();
+        return { fields, meta };
+      });
+      return send(res, { ok: true, fields: result.fields, meta: result.meta });
+    } catch (e) {
+      return send(res, { error: 'OCR_FAILED', message: String(e.message || e) }, 200);
+    }
+  }
 
   /* ===== 接龙 /api/chain/* ===== */
   if (p === '/api/chain/acts' && m === 'GET')

@@ -1,0 +1,474 @@
+/* 地心推演：T10/T11 兵比推演。引擎在 workers/earth-optimizer.js，关卡/匹配在 utils/earth-core-data.js。
+   OCR 走自有服务器 /api/ocr（网站 earth 页面不动）。 */
+var C = require('../../utils/calc-core.js');
+var E = require('../../utils/earth-core-data.js');
+var HeroBattle = require('../../utils/earth-engine.js');
+var EC = E.core;
+var STAGES = E.stages;
+var BASE = 'https://wjdr.xybin.top';
+
+var troopNames = ['盾兵', '矛兵', '射手'];
+var metricNames = ['攻击', '防御', '穿透', '生命'];
+var RUNS = [5, 10, 20, 50, 100, 200, 500, 1000, 2000, 5000];
+var DIVISIONS = [
+  { v: 'pet', l: '宠物' }, { v: 'gems', l: '宝石' },
+  { v: 'research', l: '研究所' }, { v: 'gear', l: '领主装备' }
+];
+
+function sideTemplate() {
+  return {
+    mode: 'counts', total: '', counts: ['', '', ''], tiers: [11, 11, 11],
+    bonus: [
+      ['', '', '', ''], ['', '', '', ''], ['', '', '', '']
+    ]
+  };
+}
+function emptyResult() {
+  return { best: null, top: [], distribution: '', wins: '', own: '', enemy: '' };
+}
+
+function fmt(n) {
+  n = Number(n) || 0;
+  return String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+}
+function pct(w, total) {
+  if (!total) return '0.0%';
+  return (w / total * 100).toFixed(1) + '%';
+}
+
+Page({
+  data: {
+    source: 'manual',
+    own: sideTemplate(),
+    enemy: sideTemplate(),
+    runs: 20,
+    runsOptions: RUNS.map(function (r) { return { v: r, l: fmt(r) + ' 次' }; }),
+    troopNames: troopNames, metricNames: metricNames,
+
+    // 关卡模式
+    divisions: DIVISIONS,
+    divisionIdx: 0,
+    stageNumber: '11',
+    stageCandidates: [],
+    stageMatchInfo: '',
+
+    // 弹层（统一 gsheet）
+    sheetShow: false, sheetTitle: '', sheetField: '', sheetValue: null, sheetOptions: [],
+    sheetSide: '', sheetK: null,
+
+    // 计算
+    calculating: false,
+    progress: { percent: 0, phase: '', groups: '', elapsed: '', remaining: '' },
+    result: emptyResult(),
+    hasResult: false,
+
+    // 优先级
+    priDivisionIdx: 0,
+    priStep: 10,
+    petLink: 'combined',
+    priRunning: false,
+    priStatus: '',
+    priRows: [],
+    hasPri: false,
+
+    ocrBusy: false,
+    ocrStatus: ''
+  },
+
+  onLoad: function () {
+    this.worker = null;
+    this.timers = [];
+  },
+  onUnload: function () {
+    if (this.worker) { try { this.worker.terminate(); } catch (e) {} this.worker = null; }
+    this.timers.forEach(function (t) { clearTimeout(t); });
+  },
+  /* ---------- 输入编辑 ---------- */
+  onSourceChange: function (e) {
+    var src = e.currentTarget.dataset.src;
+    this.setData({ source: src, hasResult: false, result: emptyResult() });
+    if (src === 'stage') this.matchStage();
+  },
+  onToggleMode: function (e) {
+    var side = e.currentTarget.dataset.side; // own / enemy
+    var key = side + '.mode';
+    var next = this.data[side].mode === 'counts' ? 'total' : 'counts';
+    var patch = {};
+    patch[key] = next;
+    this.setData(patch);
+  },
+  onInput: function (e) {
+    var f = e.currentTarget.dataset.f; // 如 own.counts.0 / enemy.bonus.1.2 / runs / stageNumber / priStep
+    var v = e.detail.value;
+    var parts = f.split('.');
+    var patch = {};
+    patch[f] = v;
+    this.setData(patch);
+  },
+  // 弹层打开：等级、分区、次数、提升来源
+  openSheet: function (e) {
+    var field = e.currentTarget.dataset.field;
+    var opts = [], title = '', value = null;
+    if (field === 'runs') {
+      opts = this.data.runsOptions; title = '每组重复次数'; value = this.data.runs;
+    } else if (field === 'division') {
+      opts = this.data.divisions; title = '地心分区'; value = this.data.divisionIdx;
+    } else if (field === 'priDivision') {
+      opts = this.data.divisions; title = '提升来源'; value = this.data.priDivisionIdx;
+    } else if (field === 'petLink') {
+      opts = [{ v: 'combined', l: '三兵种攻防六项一起提升' }, { v: 'separate', l: '三兵种攻击、防御分别提升' }];
+      title = '宠物攻防联动'; value = this.data.petLink;
+    } else if (field === 'tier') {
+      var side = e.currentTarget.dataset.side, k = Number(e.currentTarget.dataset.k);
+      opts = [{ v: 10, l: 'T10' }, { v: 11, l: 'T11' }];
+      title = (side === 'own' ? '我方' : '对方') + troopNames[k] + '兵种等级';
+      value = this.data[side].tiers[k];
+    }
+    this.setData({
+      sheetShow: true, sheetField: field, sheetTitle: title, sheetOptions: opts, sheetValue: value,
+      sheetSide: e.currentTarget.dataset.side || '', sheetK: e.currentTarget.dataset.k
+    });
+  },
+  closeSheet: function () { this.setData({ sheetShow: false }); },
+  noop: function () {},
+  onSheetPick: function (e) {
+    var v = e.currentTarget.dataset.v;
+    var field = this.data.sheetField;
+    var patch = { sheetShow: false };
+    if (field === 'runs') patch.runs = Number(v);
+    else if (field === 'division') { patch.divisionIdx = Number(v); }
+    else if (field === 'priDivision') patch.priDivisionIdx = Number(v);
+    else if (field === 'petLink') patch.petLink = v;
+    else if (field === 'tier') {
+      var side = this.data.sheetSide, k = Number(this.data.sheetK);
+      patch[side + '.tiers[' + k + ']'] = Number(v);
+    }
+    this.setData(patch, function () {
+      if (field === 'division' && this.data.source === 'stage') this.matchStage();
+    }.bind(this));
+  },
+  /* ---------- 关卡匹配 ---------- */
+  matchStage: function () {
+    var div = this.data.divisions[this.data.divisionIdx].v;
+    var num = String(this.data.stageNumber || '').replace(/\D/g, '');
+    if (!num) { this.setData({ stageCandidates: [], stageMatchInfo: '请输入关卡编号（如 183 表示 18-3）' }); return; }
+    var list = STAGES.stages.filter(function (s) {
+      return s.division === div && String(s.number) === num;
+    });
+    if (!list.length) {
+      // 模糊：同分区按编号包含
+      list = STAGES.stages.filter(function (s) {
+        return s.division === div && String(s.number).indexOf(num) === 0;
+      }).slice(0, 30);
+    }
+    if (!list.length) {
+      this.setData({ stageCandidates: [], stageMatchInfo: '未匹配到关卡，请检查分区与编号' });
+      return;
+    }
+    var self = this;
+    var cands = list.slice(0, 12).map(function (s, i) {
+      return {
+        idx: i,
+        label: s.chapter ? ('第' + s.chapter[0] + '-' + s.chapter[1] + '关') : ('关' + s.number),
+        detail: '盾' + fmt(s.counts[0]) + ' 矛' + fmt(s.counts[1]) + ' 射' + fmt(s.counts[2]) +
+          ' · T' + s.tiers.join('/T'),
+        stage: s
+      };
+    });
+    this.setData({
+      stageCandidates: cands,
+      stageMatchInfo: '匹配到 ' + list.length + ' 个关卡，点选载入敌方数据'
+    });
+  },
+  pickStage: function (e) {
+    var idx = Number(e.currentTarget.dataset.idx);
+    var cand = this.data.stageCandidates[idx];
+    if (!cand) return;
+    var s = cand.stage;
+    var enemy = this.data.enemy;
+    // panel: 三兵种×四属性（百分比点）
+    var bonus = s.panel.map(function (row) {
+      return row.map(function (v) { return String(v); });
+    });
+    this.setData({
+      'enemy.counts': s.counts.map(String),
+      'enemy.tiers': s.tiers.slice(),
+      'enemy.bonus': bonus,
+      'enemy.mode': 'counts',
+      stageMatchInfo: '已载入：' + cand.label + '（敌方数据可手动修正）',
+      hasResult: false, result: emptyResult()
+    });
+  },
+
+  /* ---------- OCR 传图 ---------- */
+  chooseImage: function () {
+    var self = this;
+    wx.chooseMedia({
+      count: 1, mediaType: ['image'], sourceType: ['album', 'camera'],
+      sizeType: ['compressed'],
+      success: function (res) {
+        var file = res.tempFiles && res.tempFiles[0];
+        if (!file) return;
+        self.setData({ ocrBusy: true, ocrStatus: '正在读取图片…', hasResult: false });
+        wx.getFileSystemManager().readFile({
+          filePath: file.tempFilePath, encoding: 'base64',
+          success: function (fr) {
+            self.doOcr(fr.data);
+          },
+          fail: function () {
+            self.setData({ ocrBusy: false, ocrStatus: '图片读取失败' });
+          }
+        });
+      }
+    });
+  },
+  doOcr: function (base64) {
+    var self = this;
+    this.setData({ ocrStatus: '正在识别战报（首次约需 20 秒）…' });
+    wx.request({
+      url: BASE + '/api/ocr',
+      method: 'POST',
+      header: { 'content-type': 'application/json' },
+      timeout: 180000,
+      data: { image: 'data:image/png;base64,' + base64 },
+      success: function (res) {
+        var d = res.data || {};
+        if (!d.ok) {
+          self.setData({ ocrBusy: false, ocrStatus: '识别失败：' + (d.message || d.error || '未知错误') });
+          return;
+        }
+        self.applyOcrFields(d.fields || []);
+        self.setData({
+          ocrBusy: false,
+          ocrStatus: '识别完成，请核对下方数据（红色为待核对项）'
+        });
+      },
+      fail: function (e) {
+        self.setData({ ocrBusy: false, ocrStatus: '识别请求失败：' + (e.errMsg || '网络错误') });
+      }
+    });
+  },
+  applyOcrFields: function (fields) {
+    var own = this.data.own, enemy = this.data.enemy;
+    var patch = {};
+    fields.forEach(function (f) {
+      if (f.value === null || f.value === undefined) return;
+      var side = f.side === 1 ? enemy : own;
+      var prefix = f.side === 1 ? 'enemy' : 'own';
+      if (f.type === 'bonus') {
+        patch[prefix + '.bonus[' + f.kind + '][' + f.metric + ']'] = String(f.value);
+      } else if (f.type === 'count') {
+        patch[prefix + '.counts[' + f.kind + ']'] = String(f.value);
+      } else if (f.type === 'tier') {
+        patch[prefix + '.tiers[' + f.kind + ']'] = f.value;
+      } else if (f.type === 'mode') {
+        patch[prefix + '.mode'] = f.value;
+      }
+    });
+    this.setData(patch);
+  },
+  /* ---------- 计算 ---------- */
+  validateInput: function () {
+    var input = this.readFields();
+    return input;
+  },
+  readFields: function () {
+    var own = this.data.own, enemy = this.data.enemy;
+    var num = function (v, label) {
+      if (String(v).trim() === '') throw new Error('请补全' + label);
+      var n = Number(v);
+      if (!Number.isFinite(n) || n < 0) throw new Error(label + '不是有效数字');
+      return n;
+    };
+    var total;
+    if (own.mode === 'total') {
+      total = num(own.total, '我方总兵量');
+    } else {
+      var oc = own.counts.map(function (v, k) { return num(v, '我方' + troopNames[k] + '兵数'); });
+      total = oc.reduce(function (a, b) { return a + b; }, 0);
+    }
+    if (!Number.isSafeInteger(total) || total <= 0) throw new Error('我方总兵量须大于0');
+    var enemyCounts = enemy.counts.map(function (v, k) { return num(v, '对方' + troopNames[k] + '兵数'); });
+    var bonus = [own, enemy].map(function (side) {
+      return side.bonus.map(function (row, k) {
+        return row.map(function (v, j) {
+          if (String(v).trim() === '') throw new Error('请补全' + (side === own ? '我方' : '对方') + troopNames[k] + metricNames[j] + '加成');
+          return num(v, '');
+        });
+      });
+    });
+    return {
+      total: total,
+      enemy: enemyCounts,
+      bonus: bonus,
+      tiers: [own.tiers.slice(), enemy.tiers.slice()],
+      runs: this.data.runs
+    };
+  },
+  freshSeeds: function (n, exclude) {
+    var used = new Set(exclude || []), seeds = [], i = 1;
+    while (seeds.length < n) {
+      var s = String(i++);
+      if (!used.has(s)) { seeds.push(s); used.add(s); }
+    }
+    return seeds;
+  },
+  // 同步计算（引擎为纯 JS，直接调用；用 setTimeout 让"计算中"先渲染）
+  runEngine: function (input, onDone) {
+    var __t0 = Date.now();
+    var units = ['infantry', 'lancer', 'marksman'];
+    var stats = function (sIdx) {
+      var o = {};
+      units.forEach(function (u, k) {
+        o[u] = { attack: input.bonus[sIdx][k][0], defense: input.bonus[sIdx][k][1],
+          lethality: input.bonus[sIdx][k][2], health: input.bonus[sIdx][k][3] };
+      });
+      return o;
+    };
+    var defenderTroops = {};
+    units.forEach(function (u, k) {
+      var t = input.enemy[k];
+      if (t > 0) defenderTroops[u + '_t' + input.tiers[1][k]] = t;
+    });
+    var battleInput = {
+      engagement_type: 'labyrinth', maxRounds: 1500,
+      attacker: { troops: { ['infantry_t' + input.tiers[0][0]]: input.total }, stats: stats(0), heroes: [] },
+      defender: { troops: defenderTroops, stats: stats(1), heroes: [] }
+    };
+    var result = HeroBattle.optimize(battleInput, {
+      repeats: input.runs, seed: 'ground-local', totalTroops: input.total,
+      tiers: input.tiers[0], sampleSeeds: input.seeds, progress: function () {}
+    });
+    var candidates = result.top.slice(0, 10);
+    var reviewed = HeroBattle.validateCandidates(battleInput, candidates, {
+      totalTroops: input.total, tiers: input.tiers[0], sampleSeeds: input.validationSeeds,
+      progress: function () {}
+    });
+    onDone({
+      type: 'done', best: reviewed.rows[0], top: reviewed.rows,
+      tested: result.tested, runs: input.runs, elapsedMs: Date.now() - __t0
+    });
+  },
+  startCalc: function () {
+    var self = this;
+    if (this.data.calculating) return;
+    var input;
+    try { input = this.validateInput(); }
+    catch (e) { wx.showToast({ title: e.message, icon: 'none' }); return; }
+    input.seeds = this.freshSeeds(input.runs);
+    input.validationSeeds = this.freshSeeds(input.runs * 10, input.seeds);
+    this.setData({ calculating: true, hasResult: false, calcError: '', result: emptyResult(),
+      progress: { percent: 5, phase: '搜索兵比', groups: '遍历 5,151 组…', elapsed: '计算中', remaining: '请稍候' } });
+    // 延迟一帧让 UI 渲染"计算中"，再同步执行引擎
+    setTimeout(function () {
+      try {
+        self.runEngine(input, function (msg) {
+          self.showResult(msg);
+        });
+      } catch (e) {
+        self.setData({ calculating: false, calcError: '计算失败：' + (e.message || e) });
+      }
+    }, 50);
+  },
+  stopCalc: function () {
+    // 同步计算无法中断，仅重置状态提示
+    this.setData({ calculating: false });
+  },
+  showResult: function (m) {
+    var b = m.best;
+    var top = (m.top || []).map(function (row, i) {
+      return {
+        rank: i + 1,
+        ratio: row.p.join(' / '),
+        winRate: pct(row.wins, m.runs * 10),
+        wins: row.wins + '/' + (m.runs * 10),
+        own: fmt(row.ownMean), enemy: fmt(row.enemyMean)
+      };
+    });
+    var status = b.wins === m.runs * 10 ? '全胜' : (b.wins > 0 ? '部分获胜' : '未获胜');
+    this.setData({
+      calculating: false,
+      hasResult: true,
+      result: {
+        bestRatio: b.p.join(' / '),
+        status: status,
+        winRate: pct(b.wins, m.runs * 10),
+        wins: b.wins,
+        total: m.runs * 10,
+        own: fmt(b.ownMean),
+        enemy: fmt(b.enemyMean),
+        top: top,
+        tested: fmt(m.tested || 0),
+        elapsed: Math.round((m.elapsedMs || 0) / 1000) + '秒'
+      }
+    });
+  },
+  /* ---------- 提升优先级分析 ---------- */
+  startPriority: function () {
+    var self = this;
+    if (!this.data.hasResult || this.data.priRunning) {
+      wx.showToast({ title: this.data.priRunning ? '分析中' : '请先完成兵比推演', icon: 'none' });
+      return;
+    }
+    var div = this.data.divisions[this.data.priDivisionIdx].v;
+    var step = Number(this.data.priStep);
+    if (!Number.isFinite(step) || step <= 0) { wx.showToast({ title: '提升增量须大于0', icon: 'none' }); return; }
+    var baseInput;
+    try { baseInput = this.validateInput(); }
+    catch (e) { wx.showToast({ title: e.message, icon: 'none' }); return; }
+
+    var bundles = EC.bundles(div, this.data.petLink);
+    this.setData({ priRunning: true, priStatus: '准备分析 ' + bundles.length + ' 种方案…', priRows: [], hasPri: false });
+
+    var runs = Math.min(baseInput.runs, 20);
+    var baseWin = this.data.result.wins / this.data.result.total; // 基准胜率
+    var rows = [], i = 0;
+    var self2 = this;
+    function next() {
+      if (i >= bundles.length) {
+        rows.sort(function (a, b) { return b.delta - a.delta; });
+        self2.setData({ priRunning: false, priStatus: '分析完成（' + bundles.length + ' 种方案）', priRows: rows, hasPri: true });
+        return;
+      }
+      var bundle = bundles[i++];
+      self2.setData({ priStatus: '分析 ' + i + '/' + bundles.length + '：' + bundle.label + '…' });
+      setTimeout(function () {
+        try {
+          // improved 只处理我方 3x4 面板；对方面板保持不变
+          var improvedOwn = EC.improved(baseInput.bonus[0], bundle, step);
+          var input = {
+            total: baseInput.total, enemy: baseInput.enemy,
+            bonus: [improvedOwn, baseInput.bonus[1]],
+            tiers: baseInput.tiers, runs: runs,
+            seeds: self2.freshSeeds(runs), validationSeeds: null
+          };
+          input.validationSeeds = self2.freshSeeds(runs * 10, input.seeds);
+          self2.runEngine(input, function (msg) {
+            if (msg.type === 'done') {
+              var b = msg.best;
+              rows.push({
+                label: bundle.label,
+                winRate: pct(b.wins, runs * 10),
+                delta: (b.wins / (runs * 10) - baseWin) * 100,
+                ratio: b.p.join('/'),
+                own: fmt(b.ownMean), enemy: fmt(b.enemyMean)
+              });
+            }
+            setTimeout(next, 0);
+          });
+        } catch (e) {
+          self2.setData({ priRunning: false, priStatus: '分析失败：' + (e.message || e) });
+        }
+      }, 30);
+    }
+    setTimeout(next, 50);
+  },
+
+  resetAll: function () {
+    this.setData({
+      source: 'manual', own: sideTemplate(), enemy: sideTemplate(),
+      hasResult: false, result: emptyResult(), hasPri: false, priRows: [],
+      ocrStatus: '', stageMatchInfo: ''
+    });
+  }
+});
