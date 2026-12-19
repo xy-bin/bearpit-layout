@@ -9,6 +9,14 @@
   <text class="section-title">选择宠物</text>
   <view class="panel">
     <view class="picker gsheet-pick" data-field="pet" bindtap="openSheet">{{petName}}（{{petTier}} · 满级{{petMax}}） ▾</view>
+    <view class="codex-box">
+      <view class="result-grid">
+        <view class="result"><text class="rk">攻击加成</text><text class="rv hi">{{codex.atk}}</text></view>
+        <view class="result"><text class="rk">防御加成</text><text class="rv hi">{{codex.def}}</text></view>
+      </view>
+      <view class="codex-line"><text class="codex-k">洗练上限</text><text class="codex-v">穿透 +{{codex.cap}} · 生命 +{{codex.cap}}</text></view>
+      <view class="codex-line"><text class="codex-k">技能</text><text class="codex-v">{{codex.skill}}</text></view>
+    </view>
   </view>
 
   <!-- 等级升级 -->

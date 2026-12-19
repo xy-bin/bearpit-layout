@@ -10,6 +10,7 @@ Page({
     petName: '',
     petMax: 50,
     petTier: '',
+    codex: {},
     from: 1, to: 50,
     // 洗炼上限（静态展示）
     refineCaps: P.refineCaps,
@@ -29,6 +30,7 @@ Page({
     this.setData({
       petIdx: idx, petId: p.id, petName: p.name, petMax: p.maxLv,
       petTier: P.data.tierNames[p.rarity],
+      codex: p.codex || {},
       from: 1, to: to
     }, this.recalc);
   },

@@ -28,3 +28,8 @@
 .mile-cap .mile-cap-c { flex:1; text-align:center; font-size:24rpx; color:#123450; padding:14rpx 0; }
 .mile-cap .mile-head .mile-cap-c { color:#0b6fa8; font-weight:700; }
 .note-top { margin-top:0; color:#64748b; font-size:24rpx; line-height:1.7; }
+.codex-box { margin-top:16rpx; padding-top:8rpx; border-top:2rpx solid #eef2f7; }
+.codex-box .result { width:50%; }
+.codex-line { display:flex; align-items:flex-start; padding:12rpx 8rpx; border-top:2rpx solid #f1f5f9; }
+.codex-k { flex:0 0 130rpx; font-size:24rpx; color:#64748b; }
+.codex-v { flex:1; font-size:24rpx; color:#123450; line-height:1.6; }
