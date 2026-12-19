@@ -267,23 +267,52 @@ Page({
     });
   },
   applyOcrFields: function (fields) {
+    if (!Array.isArray(fields)) return;
+    var num = function (v) {
+      var n = Number(v);
+      return Number.isFinite(n) ? n : null;
+    };
     var own = this.data.own, enemy = this.data.enemy;
-    var patch = {};
+    var sides = { own: own, enemy: enemy };
+    var grid = { own: null, enemy: null };
+    // 先把两侧结构归一为合法 3×4 / 3 / 3，杜绝脏字段把数组写成对象
+    ['own', 'enemy'].forEach(function (name) {
+      var s = sides[name];
+      var bonus = Array.isArray(s.bonus) ? s.bonus.map(function (row) {
+        return Array.isArray(row) && row.length === 4 ? row.slice() : ['0', '0', '0', '0'];
+      }) : [];
+      while (bonus.length < 3) bonus.push(['0', '0', '0', '0']);
+      grid[name] = {
+        bonus: bonus.slice(0, 3),
+        counts: Array.isArray(s.counts) && s.counts.length === 3 ? s.counts.slice() : ['', '', ''],
+        tiers: Array.isArray(s.tiers) && s.tiers.length === 3 ? s.tiers.slice() : [11, 11, 11]
+      };
+    });
     fields.forEach(function (f) {
-      if (f.value === null || f.value === undefined) return;
-      var side = f.side === 1 ? enemy : own;
-      var prefix = f.side === 1 ? 'enemy' : 'own';
+      if (!f) return;
+      var name = (f.side === 1 || f.side === '1') ? 'enemy' : 'own';
+      var target = grid[name];
+      var side = sides[name];
+      var k = Number(f.kind), j = Number(f.metric), v = num(f.value);
       if (f.type === 'bonus') {
-        patch[prefix + '.bonus[' + f.kind + '][' + f.metric + ']'] = String(f.value);
+        if (!(k >= 0 && k < 3 && j >= 0 && j < 4) || v === null) return;
+        target.bonus[k][j] = String(v);
       } else if (f.type === 'count') {
-        patch[prefix + '.counts[' + f.kind + ']'] = String(f.value);
+        if (!(k >= 0 && k < 3) || v === null || v < 0) return;
+        target.counts[k] = String(Math.round(v));
+        side.mode = 'counts';
       } else if (f.type === 'tier') {
-        patch[prefix + '.tiers[' + f.kind + ']'] = f.value;
+        if (!(k >= 0 && k < 3) || (v !== 10 && v !== 11)) return;
+        target.tiers[k] = v;
       } else if (f.type === 'mode') {
-        patch[prefix + '.mode'] = f.value;
+        if (f.value === 'counts' || f.value === 'total') side.mode = f.value;
       }
     });
-    this.setData(patch);
+    ['own', 'enemy'].forEach(function (name) {
+      var s = sides[name], t = grid[name];
+      s.bonus = t.bonus; s.counts = t.counts; s.tiers = t.tiers;
+    });
+    this.setData({ own: own, enemy: enemy });
   },
   /* ---------- 计算 ---------- */
   validateInput: function () {
@@ -307,10 +336,14 @@ Page({
     }
     if (!Number.isSafeInteger(total) || total <= 0) throw new Error('我方总兵量须大于0');
     var enemyCounts = enemy.counts.map(function (v, k) { return num(v, '对方' + troopNames[k] + '兵数'); });
-    var bonus = [own, enemy].map(function (side) {
+    var bonus = [own, enemy].map(function (side, si) {
+      if (!Array.isArray(side.bonus) || side.bonus.length !== 3 ||
+          !side.bonus.every(function (row) { return Array.isArray(row) && row.length === 4; })) {
+        throw new Error((si === 0 ? '我方' : '对方') + '加成数据格式异常，请点重置后重新录入');
+      }
       return side.bonus.map(function (row, k) {
         return row.map(function (v, j) {
-          if (String(v).trim() === '') throw new Error('请补全' + (side === own ? '我方' : '对方') + troopNames[k] + metricNames[j] + '加成');
+          if (String(v).trim() === '') throw new Error('请补全' + (si === 0 ? '我方' : '对方') + troopNames[k] + metricNames[j] + '加成');
           return num(v, '');
         });
       });
