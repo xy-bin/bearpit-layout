@@ -13,8 +13,7 @@ Page({
       { id: 'calc-t11', icon: '⚔️', title: 'T11科技计算', desc: '10组科技7类资源与加速天数', path: '/pages/calc-t11/calc-t11' },
       { id: 'calc-expert', icon: '🧠', title: '专家升级消耗计算', desc: '11位专家好感印记与技能书经验', path: '/pages/calc-expert/calc-expert' },
       { id: 'calc-pet', icon: '🐾', title: '宠物消耗计算', desc: '15只宠物食物、进阶材料与洗炼上限', path: '/pages/calc-pet/calc-pet' },
-      { id: 'earth', icon: '🜨', title: '地心推演', desc: 'T10/T11兵比推演，敌方按关卡读取，5,151组搜索', path: '/pages/earth/earth' },
-      { id: 'giftcode', icon: '🎁', title: '兑换码助手', desc: '兑换码一键复制、自建码本地保存、直达官方兑换页', path: '/pages/giftcode/giftcode' }
+      { id: 'earth', icon: '🜨', title: '地心推演', desc: 'T10/T11兵比推演，敌方按关卡读取，5,151组搜索', path: '/pages/earth/earth' }
     ]
   },
 

@@ -12,8 +12,7 @@
     "pages/calc-t11/calc-t11",
     "pages/calc-expert/calc-expert",
     "pages/calc-pet/calc-pet",
-    "pages/earth/earth",
-    "pages/giftcode/giftcode"
+    "pages/earth/earth"
   ],
   "window": {
     "navigationBarTitleText": "永誓盟 · 工具站",
