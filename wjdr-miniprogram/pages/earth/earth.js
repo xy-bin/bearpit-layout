@@ -105,10 +105,34 @@ Page({
     patch[key] = next;
     this.setData(patch);
   },
+  // 把任意历史结构的 bonus 归一为标准 3×4 字符串数组（数组 / 数字 key 对象 / 方括号 key 都能读）
+  normalizeBonus: function (raw) {
+    var out = [];
+    for (var k = 0; k < 3; k++) {
+      var row = [];
+      var src = Array.isArray(raw) ? raw[k] : (raw && (raw[k] != null ? raw[k] : raw[String(k)]));
+      for (var j = 0; j < 4; j++) {
+        var v = Array.isArray(src) ? src[j] : (src && (src[j] != null ? src[j] : src[String(j)]));
+        row.push(v == null ? '' : String(v));
+      }
+      out.push(row);
+    }
+    return out;
+  },
+  setBonusCell: function (side, k, j, value) {
+    var bonus = this.normalizeBonus(this.data[side].bonus);
+    bonus[k][j] = value;
+    var patch = {};
+    patch[side + '.bonus'] = bonus;
+    this.setData(patch);
+  },
   onInput: function (e) {
     var f = e.currentTarget.dataset.f; // 如 own.counts.0 / enemy.bonus.1.2 / runs / stageNumber / priStep
     if (this.data.enemyLocked && f.indexOf('enemy.') === 0) return;
     var v = e.detail.value;
+    // 加成编辑走专用写入，强制归一为标准数组，避免历史脏结构导致读取错位
+    var m = /^(own|enemy)\.bonus\.(\d)\.(\d)$/.exec(f);
+    if (m) { this.setBonusCell(m[1], Number(m[2]), Number(m[3]), v); return; }
     var patch = {};
     patch[f] = v;
     this.setData(patch);
@@ -266,8 +290,55 @@ Page({
       }
     });
   },
+  // 服务端 OCR 交叉修正的兜底：同侧众数修正两位漏位（41→411、13→113）、补全缺失等级。
+  // 服务端已部署 c9ce846 时此逻辑幂等，不会误伤；未部署时也能在本端修正。
+  correctOcrFields: function (fields) {
+    if (!Array.isArray(fields)) return fields;
+    var digits = function (v) { return String(v === null || v === undefined ? '' : v).replace(/[^\d]/g, ''); };
+    var missingDigit = function (short, long) {
+      var a = digits(short), b = digits(long);
+      if (b.length !== a.length + 1) return false;
+      var i = 0;
+      for (var j = 0; j < b.length && i < a.length; j++) if (b[j] === a[i]) i++;
+      return i === a.length;
+    };
+    var sideOf = function (f) { return (f.side === 1 || f.side === '1') ? 1 : 0; };
+    // 加成：同侧两位整数若是某高频三位数漏一位，修正为三位数
+    var bonus = [[], []];
+    fields.forEach(function (f) {
+      if (f && f.type === 'bonus' && f.value !== null && f.value !== undefined) bonus[sideOf(f)].push(f);
+    });
+    bonus.forEach(function (arr) {
+      if (arr.length < 2) return;
+      var freq = {};
+      arr.forEach(function (f) { var k = String(f.value); freq[k] = (freq[k] || 0) + 1; });
+      arr.forEach(function (f) {
+        if (digits(f.value).length !== 2) return;
+        Object.keys(freq).forEach(function (cand) {
+          if (freq[cand] < 2 || cand === String(f.value) || !missingDigit(f.value, cand)) return;
+          f.value = Number(cand);
+        });
+      });
+    });
+    // 等级：同侧多数一致时补全缺失格
+    var tiers = [[], []];
+    fields.forEach(function (f) {
+      if (f && f.type === 'tier' && f.value !== null && f.value !== undefined) tiers[sideOf(f)].push(f);
+    });
+    fields.forEach(function (f) {
+      if (!f || f.type !== 'tier' || (f.value !== null && f.value !== undefined)) return;
+      var arr = tiers[sideOf(f)];
+      if (arr.length < 2) return;
+      var freq = {};
+      arr.forEach(function (x) { var k = String(x.value); freq[k] = (freq[k] || 0) + 1; });
+      var best = Object.keys(freq).sort(function (a, b) { return freq[b] - freq[a]; })[0];
+      if (best && freq[best] >= 2) f.value = Number(best);
+    });
+    return fields;
+  },
   applyOcrFields: function (fields) {
     if (!Array.isArray(fields)) return;
+    fields = this.correctOcrFields(fields);
     var num = function (v) {
       var s = String(v === null || v === undefined ? '' : v).trim();
       if (/[a-zA-Z]/.test(s)) s = s.replace(/[oOnN]/g, '0').replace(/[lI]/g, '1').replace(/[^\d.]/g, '');
@@ -343,22 +414,13 @@ Page({
     if (!Number.isSafeInteger(total) || total <= 0) throw new Error('我方总兵量须大于0');
     var enemyCounts = enemy.counts.map(function (v, k) { return num(v, '对方' + troopNames[k] + '兵数'); });
     // 加成结构自愈：历史版本用方括号路径写入会把 bonus 写成对象，
-    // WXML 里 bonus[k][j] 仍能显示，但 Array.isArray 为 false。这里归一为 3×4 数组。
+    // WXML 里 bonus[k][j] 仍能显示，但结构并非标准数组。统一归一后再读取。
+    var self = this;
     var bonus = [own, enemy].map(function (side, si) {
-      var raw = side.bonus;
-      var normalized = [];
-      for (var k = 0; k < 3; k++) {
-        var row = (Array.isArray(raw) ? raw[k] : (raw && raw[k]));
-        var out = [];
-        for (var j = 0; j < 4; j++) {
-          var v = Array.isArray(row) ? row[j] : (row && row[j]);
-          out.push(v === undefined || v === null ? '' : v);
-        }
-        normalized.push(out);
-      }
-      return normalized.map(function (row, k) {
-        return row.map(function (v, j) {
-          if (String(v).trim() === '') throw new Error('请补全' + (si === 0 ? '我方' : '对方') + troopNames[k] + metricNames[j] + '加成');
+      return self.normalizeBonus(side.bonus).map(function (row) {
+        return row.map(function (v) {
+          // 加成默认 0，留空不阻断推演
+          if (String(v).trim() === '') return 0;
           return num(v, '');
         });
       });
